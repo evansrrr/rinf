@@ -50,6 +50,27 @@ rinf/
 └── LICENSE
 ```
 
+## Getting started
+
+Prerequisites: Node.js 20+, [pnpm](https://pnpm.io) 9+.
+
+```bash
+pnpm install    # install dependencies
+pnpm dev        # start the local dev server
+pnpm build      # production build
+pnpm test       # unit tests
+pnpm typecheck  # type checking
+pnpm lint       # linting
+```
+
+The web app stores posts in a Cloudflare D1 database bound as `DB`:
+
+1. Sign in to Cloudflare: `wrangler login`.
+2. `cd apps/web && wrangler d1 create rinf` to create the database.
+3. Copy the returned `database_id` into `apps/web/wrangler.jsonc`.
+4. `wrangler d1 migrations apply rinf --local` to apply migrations.
+5. `pnpm deploy` to ship to Cloudflare Workers.
+
 ## Documentation
 
 - [Project plan](./docs/PLAN.md) — architecture, roadmap, and maintenance plan

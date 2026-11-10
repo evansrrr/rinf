@@ -29,4 +29,7 @@ coverage/
 Thumbs.db
 .idea/
 .vscode/
+
+# local workspace state
+.workbuddy/
 .workbuddy/
