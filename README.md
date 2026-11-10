@@ -1,0 +1,61 @@
+# rinf
+
+A lightweight, fast, and modular community platform for schools — forum, bulletin board, and confession wall — built to run entirely on the Cloudflare free tier.
+
+> **Status:** pre-alpha — MVP scaffold in progress. The minimal system supports posting only; everything else is a plugin.
+
+## What is rinf?
+
+rinf is an open-source, self-hostable community system designed for school students. It combines three familiar forms in one codebase:
+
+- **Forum / bulletin board** — public boards, posts, and tags
+- **Confession wall (表白墙)** — anonymous posting with pre-publication review
+
+The platform is **plugin-first**: the minimal installable system supports only *posting*. Authentication, comments, moderation, admin identity, GitHub integration, QQ bot, analytics, and levels are all optional plugins developed on top of the core.
+
+## Principles
+
+- **Lightweight & fast** — runs entirely on serverless (Cloudflare Workers, D1, R2)
+- **Simple & beautiful** — a clean UI inspired by the DEV / forem aesthetic
+- **Plugin-first** — a tiny core; every feature beyond posting is a plugin
+- **Free to run** — zero hosting cost on Cloudflare's free tier
+- **Reliable** — compile-time modular architecture, no runtime plugin loading
+
+## Stack
+
+| Layer | Choice |
+|-------|--------|
+| Framework | React Router 7 (Remix) — single Workers app (SSR + API) |
+| Database | Cloudflare D1 (SQLite) |
+| Storage | Cloudflare R2 |
+| Scheduling | Cloudflare Cron Triggers |
+| AI moderation | Cloudflare Workers AI (optional) |
+| Styling | Tailwind CSS |
+
+## Project structure
+
+```
+rinf/
+├── apps/
+│   └── web/                 # React Router 7 application (deployable Workers app)
+├── packages/
+│   ├── core/                # data model, plugin registry, event bus, permissions
+│   ├── ui/                  # shared UI components (forem-style design system)
+│   └── plugins/             # optional feature plugins (auth, comments, ...)
+├── docs/
+├── .github/
+├── README.md
+├── CONTRIBUTING.md
+├── CODE_OF_CONDUCT.md
+└── LICENSE
+```
+
+## Documentation
+
+- [Project plan](./docs/PLAN.md) — architecture, roadmap, and maintenance plan
+- [Contributing](./CONTRIBUTING.md) — development workflow and conventions
+- [Code of Conduct](./CODE_OF_CONDUCT.md)
+
+## License
+
+[GNU AGPL-3.0](./LICENSE)

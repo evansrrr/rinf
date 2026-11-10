@@ -1,0 +1,32 @@
+# dependencies
+node_modules/
+.pnpm-store/
+
+# build output
+dist/
+build/
+public/build/
+.server/
+.vercel/
+.netlify/
+
+# cloudflare
+.wrangler/
+.dev.vars
+.react-router/
+
+# environment & secrets
+.env
+.env.*
+!.env.example
+
+# logs & coverage
+*.log
+coverage/
+
+# editors & OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+.workbuddy/
