@@ -1,6 +1,6 @@
 # rinf — Project Plan
 
-> Status: **Phase 3 (auth)** · Last updated: 2026-11-10
+> Status: **Phase 4 (comments)** · Last updated: 2026-11-10
 
 ## 1. Overview
 
