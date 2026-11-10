@@ -16,7 +16,7 @@ export default function App() {
         <Meta />
         <Links />
       </head>
-      <body className="min-h-screen bg-white text-neutral-900 antialiased">
+      <body className="min-h-screen bg-canvas text-neutral-900 antialiased">
         <Navbar />
         <Outlet />
         <ScrollRestoration />

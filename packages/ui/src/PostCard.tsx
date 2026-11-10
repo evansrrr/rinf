@@ -17,7 +17,7 @@ export function PostCard({ title, excerpt, createdAt }: PostCardProps) {
         <time className="text-sm text-neutral-500">{timeAgo(createdAt)}</time>
       </div>
 
-      <h2 className="mt-2 text-xl font-bold leading-snug text-neutral-900 group-hover:text-primary sm:text-2xl">
+      <h2 className="mt-2 text-2xl font-bold leading-tight text-neutral-900 group-hover:text-primary">
         {title}
       </h2>
 

@@ -1,7 +1,7 @@
 import { Link, useLoaderData } from "react-router";
 import type { LoaderFunctionArgs } from "react-router";
 import { PostRepository } from "@rinf/core";
-import { PostCard } from "@rinf/ui";
+import { Avatar, PostCard } from "@rinf/ui";
 
 export async function loader({ context }: LoaderFunctionArgs) {
   const repo = new PostRepository(context.cloudflare.env.DB);
@@ -14,12 +14,13 @@ export default function Index() {
 
   return (
     <section>
-      <header className="mb-4 flex items-center justify-between">
-        <h1 className="text-xl font-bold text-neutral-900">Posts</h1>
-        <Link to="/posts/new" className="text-sm font-medium text-primary hover:underline">
-          Write a post
-        </Link>
-      </header>
+      <Link
+        to="/posts/new"
+        className="mb-5 flex items-center gap-3 rounded-lg border border-neutral-300 bg-white p-3 transition-colors hover:border-primary"
+      >
+        <Avatar name="Anonymous" size="sm" />
+        <span className="text-neutral-500">What's on your mind?</span>
+      </Link>
 
       {posts.length === 0 ? (
         <div className="rounded-lg border border-dashed border-neutral-300 p-12 text-center">
@@ -35,7 +36,7 @@ export default function Index() {
           </Link>
         </div>
       ) : (
-        <div className="divide-y divide-neutral-100 rounded-lg border border-neutral-200 bg-white">
+        <div className="divide-y divide-neutral-100 rounded-lg bg-white shadow-sm">
           {posts.map((post) => (
             <Link key={post.id} to={`/posts/${post.id}`} className="group block">
               <PostCard title={post.title} excerpt={post.content} createdAt={post.created_at} />
