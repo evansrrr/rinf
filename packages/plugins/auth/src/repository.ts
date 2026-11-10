@@ -1,0 +1,102 @@
+import type { D1DatabaseLike } from "@rinf/core";
+
+export interface UserRow {
+  id: string;
+  username: string;
+  display_name: string | null;
+  bio: string | null;
+  avatar_url: string | null;
+  email: string | null;
+  password_hash: string | null;
+  created_at: number;
+  updated_at: number;
+}
+
+export interface NewUser {
+  username: string;
+  displayName?: string;
+  bio?: string;
+  avatarUrl?: string;
+  passwordHash?: string;
+}
+
+export interface SessionRow {
+  id: string;
+  token_hash: string;
+  user_id: string;
+  expires_at: number;
+  created_at: number;
+}
+
+export class UserRepository {
+  constructor(private db: D1DatabaseLike) {}
+
+  async findByUsername(username: string): Promise<UserRow | null> {
+    return this.db
+      .prepare("SELECT * FROM users WHERE username = ? COLLATE NOCASE")
+      .bind(username)
+      .first<UserRow>();
+  }
+
+  async findById(id: string): Promise<UserRow | null> {
+    return this.db.prepare("SELECT * FROM users WHERE id = ?").bind(id).first<UserRow>();
+  }
+
+  async create(user: NewUser): Promise<UserRow> {
+    const now = Date.now();
+    const row: UserRow = {
+      id: crypto.randomUUID(),
+      username: user.username,
+      display_name: user.displayName ?? null,
+      bio: user.bio ?? null,
+      avatar_url: user.avatarUrl ?? null,
+      email: null,
+      password_hash: user.passwordHash ?? null,
+      created_at: now,
+      updated_at: now,
+    };
+
+    await this.db
+      .prepare(
+        "INSERT INTO users (id, username, display_name, bio, avatar_url, email, password_hash, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
+      )
+      .bind(
+        row.id,
+        row.username,
+        row.display_name,
+        row.bio,
+        row.avatar_url,
+        row.email,
+        row.password_hash,
+        row.created_at,
+        row.updated_at
+      )
+      .run();
+
+    return row;
+  }
+}
+
+export class SessionRepository {
+  constructor(private db: D1DatabaseLike) {}
+
+  async create(userId: string, tokenHash: string, expiresAt: number): Promise<void> {
+    await this.db
+      .prepare(
+        "INSERT INTO sessions (id, token_hash, user_id, expires_at, created_at) VALUES (?, ?, ?, ?, ?)"
+      )
+      .bind(crypto.randomUUID(), tokenHash, userId, expiresAt, Date.now())
+      .run();
+  }
+
+  async findByTokenHash(tokenHash: string, now: number): Promise<SessionRow | null> {
+    return this.db
+      .prepare("SELECT * FROM sessions WHERE token_hash = ? AND expires_at > ?")
+      .bind(tokenHash, now)
+      .first<SessionRow>();
+  }
+
+  async deleteByTokenHash(tokenHash: string): Promise<void> {
+    await this.db.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(tokenHash).run();
+  }
+}

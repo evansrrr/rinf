@@ -1,18 +1,26 @@
 import { Avatar } from "./Avatar";
 import { readTimeMinutes, timeAgo } from "./format";
 
+export interface PostAuthor {
+  name: string;
+  avatarUrl?: string | null;
+}
+
 export interface PostCardProps {
   title: string;
   excerpt: string;
   createdAt: number;
+  author?: PostAuthor | null;
 }
 
-export function PostCard({ title, excerpt, createdAt }: PostCardProps) {
+export function PostCard({ title, excerpt, createdAt, author }: PostCardProps) {
+  const authorName = author?.name ?? "Anonymous";
+
   return (
     <article className="px-4 py-4 transition-colors hover:bg-neutral-50 sm:px-5">
       <div className="flex items-center gap-2">
-        <Avatar name="Anonymous" size="sm" />
-        <span className="text-sm text-neutral-700">Anonymous</span>
+        <Avatar name={authorName} src={author?.avatarUrl ?? undefined} size="sm" />
+        <span className="text-sm text-neutral-700">{authorName}</span>
         <span className="text-sm text-neutral-300">·</span>
         <time className="text-sm text-neutral-500">{timeAgo(createdAt)}</time>
       </div>

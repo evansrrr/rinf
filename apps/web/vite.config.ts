@@ -6,6 +6,6 @@ import { defineConfig } from "vite";
 export default defineConfig({
   plugins: [cloudflareDevProxy(), tailwindcss(), reactRouter()],
   ssr: {
-    noExternal: ["@rinf/core", "@rinf/ui"],
+    noExternal: ["@rinf/core", "@rinf/ui", "@rinf/plugin-auth"],
   },
 });

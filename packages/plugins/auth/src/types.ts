@@ -1,0 +1,31 @@
+export interface PublicUser {
+  id: string;
+  username: string;
+  displayName: string;
+  avatarUrl: string | null;
+}
+
+/**
+ * Feature flags for the account system. Every toggleable capability — profile
+ * fields, credential methods, OAuth connectors, anonymous posting — maps to a
+ * `SettingsStore` key under the `auth.*` namespace. `username` is the only
+ * field that is always present and never gated.
+ */
+export interface AuthSettings {
+  enabled: boolean;
+  anonymousPosting: boolean;
+  profile: {
+    nickname: boolean;
+    bio: boolean;
+    avatar: boolean;
+    userPage: boolean;
+  };
+  credential: {
+    password: boolean;
+    email: boolean;
+  };
+  connector: {
+    github: boolean;
+    google: boolean;
+  };
+}

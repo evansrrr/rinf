@@ -18,22 +18,53 @@ export class PostRepository {
     return this.db.prepare("SELECT * FROM posts WHERE id = ?").bind(id).first<Post>();
   }
 
+  async listByAuthor(authorId: string, limit = 50, offset = 0): Promise<Post[]> {
+    const result = await this.db
+      .prepare(
+        "SELECT * FROM posts WHERE author_id = ? AND status = 'published' ORDER BY created_at DESC LIMIT ? OFFSET ?"
+      )
+      .bind(authorId, limit, offset)
+      .all<Post>();
+    return result.results;
+  }
+
   async create(input: NewPost): Promise<Post> {
     const post: Post = {
       id: crypto.randomUUID(),
       title: input.title,
       content: input.content,
       status: input.status ?? "published",
+      author_id: input.authorId ?? null,
       created_at: Date.now(),
       updated_at: Date.now(),
     };
 
-    await this.db
-      .prepare(
-        "INSERT INTO posts (id, title, content, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)"
-      )
-      .bind(post.id, post.title, post.content, post.status, post.created_at, post.updated_at)
-      .run();
+    // The `author_id` column is added by the auth plugin, so it only exists
+    // when auth is installed. Include it only when an author is provided so
+    // the minimal (auth-less) build never references the column.
+    if (input.authorId) {
+      await this.db
+        .prepare(
+          "INSERT INTO posts (id, title, content, status, author_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)"
+        )
+        .bind(
+          post.id,
+          post.title,
+          post.content,
+          post.status,
+          post.author_id,
+          post.created_at,
+          post.updated_at
+        )
+        .run();
+    } else {
+      await this.db
+        .prepare(
+          "INSERT INTO posts (id, title, content, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)"
+        )
+        .bind(post.id, post.title, post.content, post.status, post.created_at, post.updated_at)
+        .run();
+    }
 
     return post;
   }

@@ -2,27 +2,32 @@ import { useLoaderData } from "react-router";
 import type { LoaderFunctionArgs } from "react-router";
 import { PostRepository } from "@rinf/core";
 import { Avatar, readTimeMinutes } from "@rinf/ui";
+import { postAuthors } from "../plugins.server";
 
 export async function loader({ params, context }: LoaderFunctionArgs) {
-  const repo = new PostRepository(context.cloudflare.env.DB);
-  const post = await repo.get(params.id ?? "");
+  const db = context.cloudflare.env.DB;
+  const post = await new PostRepository(db).get(params.id ?? "");
 
   if (!post) {
     throw new Response("Not Found", { status: 404 });
   }
 
-  return { post };
+  const authors = await postAuthors(db, [post]);
+  const author = post.author_id ? authors.get(post.author_id) : undefined;
+
+  return { post, author };
 }
 
 export default function PostPage() {
-  const { post } = useLoaderData<typeof loader>();
+  const { post, author } = useLoaderData<typeof loader>();
+  const authorName = author?.displayName ?? "Anonymous";
 
   return (
     <article className="rounded-lg border border-neutral-200 bg-white p-6 sm:p-8">
       <div className="flex items-center gap-3">
-        <Avatar name="Anonymous" />
+        <Avatar name={authorName} src={author?.avatarUrl ?? undefined} />
         <div>
-          <p className="text-sm font-medium text-neutral-800">Anonymous</p>
+          <p className="text-sm font-medium text-neutral-800">{authorName}</p>
           <p className="text-xs text-neutral-500">
             {new Date(post.created_at).toLocaleDateString("en-US", {
               month: "long",

@@ -1,0 +1,29 @@
+/**
+ * Schema owned by the auth plugin. Applied idempotently by the core
+ * `applySchema` helper. `author_id` on `posts` is nullable so anonymous posts
+ * from before auth was installed are preserved.
+ */
+export const AUTH_SCHEMA = `
+CREATE TABLE IF NOT EXISTS users (
+  id            TEXT PRIMARY KEY,
+  username      TEXT NOT NULL,
+  display_name  TEXT,
+  bio           TEXT,
+  avatar_url    TEXT,
+  email         TEXT,
+  password_hash TEXT,
+  created_at    INTEGER NOT NULL,
+  updated_at    INTEGER NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username ON users (username COLLATE NOCASE);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email ON users (email);
+CREATE TABLE IF NOT EXISTS sessions (
+  id         TEXT PRIMARY KEY,
+  token_hash TEXT NOT NULL,
+  user_id    TEXT NOT NULL REFERENCES users(id),
+  expires_at INTEGER NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_sessions_token ON sessions (token_hash);
+ALTER TABLE posts ADD COLUMN author_id TEXT REFERENCES users(id);
+`;

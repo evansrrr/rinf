@@ -2,15 +2,17 @@ import { Link, useLoaderData } from "react-router";
 import type { LoaderFunctionArgs } from "react-router";
 import { PostRepository } from "@rinf/core";
 import { Avatar, PostCard } from "@rinf/ui";
+import { postAuthors } from "../plugins.server";
 
 export async function loader({ context }: LoaderFunctionArgs) {
-  const repo = new PostRepository(context.cloudflare.env.DB);
-  const posts = await repo.list();
-  return { posts };
+  const db = context.cloudflare.env.DB;
+  const posts = await new PostRepository(db).list();
+  const authors = await postAuthors(db, posts);
+  return { posts, authors: Object.fromEntries(authors) };
 }
 
 export default function Index() {
-  const { posts } = useLoaderData<typeof loader>();
+  const { posts, authors } = useLoaderData<typeof loader>();
 
   return (
     <section>
@@ -37,11 +39,21 @@ export default function Index() {
         </div>
       ) : (
         <div className="divide-y divide-neutral-100 rounded-lg bg-white shadow-sm">
-          {posts.map((post) => (
-            <Link key={post.id} to={`/posts/${post.id}`} className="group block">
-              <PostCard title={post.title} excerpt={post.content} createdAt={post.created_at} />
-            </Link>
-          ))}
+          {posts.map((post) => {
+            const author = post.author_id ? authors[post.author_id] : undefined;
+            return (
+              <Link key={post.id} to={`/posts/${post.id}`} className="group block">
+                <PostCard
+                  title={post.title}
+                  excerpt={post.content}
+                  createdAt={post.created_at}
+                  author={
+                    author ? { name: author.displayName, avatarUrl: author.avatarUrl } : undefined
+                  }
+                />
+              </Link>
+            );
+          })}
         </div>
       )}
     </section>

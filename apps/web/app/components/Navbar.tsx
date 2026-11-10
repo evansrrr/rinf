@@ -1,7 +1,12 @@
 import { Link } from "react-router";
-import { Avatar } from "@rinf/ui";
+import { UserNav, type AuthSettings, type PublicUser } from "@rinf/plugin-auth";
 
-export function Navbar() {
+export interface NavbarProps {
+  user: PublicUser | null;
+  settings: AuthSettings;
+}
+
+export function Navbar({ user, settings }: NavbarProps) {
   return (
     <header className="sticky top-0 z-10 border-b border-neutral-200 bg-white">
       <div className="mx-auto flex h-14 max-w-[1280px] items-center gap-4 px-4">
@@ -28,7 +33,7 @@ export function Navbar() {
           >
             Create Post
           </Link>
-          <Avatar name="Anonymous" size="sm" />
+          <UserNav user={user} settings={settings} />
         </div>
       </div>
     </header>

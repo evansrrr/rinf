@@ -2,8 +2,12 @@ import { Form, Link, redirect, useActionData } from "react-router";
 import type { ActionFunctionArgs } from "react-router";
 import { PostRepository } from "@rinf/core";
 import { Button } from "@rinf/ui";
+import { authSettings, boot, currentUser } from "../plugins.server";
 
 export async function action({ request, context }: ActionFunctionArgs) {
+  const db = context.cloudflare.env.DB;
+  await boot(db);
+
   const formData = await request.formData();
   const title = String(formData.get("title") ?? "").trim();
   const content = String(formData.get("content") ?? "").trim();
@@ -12,8 +16,14 @@ export async function action({ request, context }: ActionFunctionArgs) {
     return { error: "Title and content are required." };
   }
 
-  const repo = new PostRepository(context.cloudflare.env.DB);
-  const post = await repo.create({ title, content });
+  const user = await currentUser(db, request);
+  const settings = await authSettings(db);
+  if (!user && !settings.anonymousPosting) {
+    return { error: "You must sign in to post." };
+  }
+
+  const repo = new PostRepository(db);
+  const post = await repo.create({ title, content, authorId: user?.id ?? null });
 
   return redirect(`/posts/${post.id}`);
 }

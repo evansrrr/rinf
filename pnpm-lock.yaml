@@ -190,6 +190,9 @@ importers:
       '@rinf/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@rinf/plugin-auth':
+        specifier: workspace:*
+        version: link:../../packages/plugins/auth
       '@rinf/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -236,6 +239,40 @@ importers:
       '@cloudflare/workers-types':
         specifier: ^4.0.0
         version: 4.20260702.1
+      typescript:
+        specifier: ^5.9.0
+        version: 5.9.3
+      vitest:
+        specifier: ^5.1.0
+        version: 5.1.0(vite@7.3.8(jiti@2.7.0)(lightningcss@1.33.0))
+
+  packages/plugins/auth:
+    dependencies:
+      '@rinf/core':
+        specifier: workspace:*
+        version: link:../../core
+      '@rinf/ui':
+        specifier: workspace:*
+        version: link:../../ui
+    devDependencies:
+      '@cloudflare/workers-types':
+        specifier: ^4.0.0
+        version: 4.20260702.1
+      '@types/react':
+        specifier: ^18.3.0
+        version: 18.3.31
+      '@types/react-dom':
+        specifier: ^18.3.0
+        version: 18.3.7(@types/react@18.3.31)
+      react:
+        specifier: ^18.3.0
+        version: 18.3.1
+      react-dom:
+        specifier: ^18.3.0
+        version: 18.3.1(react@18.3.1)
+      react-router:
+        specifier: 7.8.2
+        version: 7.8.2(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       typescript:
         specifier: ^5.9.0
         version: 5.9.3
