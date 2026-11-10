@@ -11,9 +11,19 @@ import {
   getCurrentUser as readCurrentUser,
   getPostAuthors as readPostAuthors,
   getUserByUsername as readUserByUsername,
+  getUserEmail as readUserEmail,
+  getUserProfile as readUserProfile,
+  getUsersByIds as readUsersByIds,
+  hasPassword as readHasPassword,
   type AuthSettings,
   type PublicUser,
+  type UserProfile,
 } from "@rinf/plugin-auth";
+import {
+  commentsPlugin,
+  getCommentSettings as readCommentSettings,
+  type CommentSettings,
+} from "@rinf/plugin-comments";
 
 /**
  * Boots the plugin runtime: registers bundled plugins and applies their
@@ -31,6 +41,7 @@ export function boot(db: D1Database): Promise<void> {
         settings: new D1SettingsStore(db),
       });
       registry.register(authPlugin);
+      registry.register(commentsPlugin);
       await registry.init();
       await applySchema(db, CORE_SCHEMA + registry.getSchema());
     })();
@@ -59,4 +70,29 @@ export async function postAuthors(
 export async function userByUsername(db: D1Database, username: string): Promise<PublicUser | null> {
   await boot(db);
   return readUserByUsername(db, username);
+}
+
+export async function userProfile(db: D1Database, username: string): Promise<UserProfile | null> {
+  await boot(db);
+  return readUserProfile(db, username);
+}
+
+export async function accountEmail(db: D1Database, userId: string): Promise<string | null> {
+  await boot(db);
+  return readUserEmail(db, userId);
+}
+
+export async function accountHasPassword(db: D1Database, userId: string): Promise<boolean> {
+  await boot(db);
+  return readHasPassword(db, userId);
+}
+
+export async function usersById(db: D1Database, ids: string[]): Promise<Map<string, PublicUser>> {
+  await boot(db);
+  return readUsersByIds(db, ids);
+}
+
+export async function commentSettings(db: D1Database): Promise<CommentSettings> {
+  await boot(db);
+  return readCommentSettings(new D1SettingsStore(db));
 }

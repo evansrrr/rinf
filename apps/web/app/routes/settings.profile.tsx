@@ -78,8 +78,8 @@ export default function ProfileSettings() {
   }
 
   return (
-    <main className="mx-auto max-w-2xl px-4 py-8">
-      <h1 className="text-2xl font-bold text-neutral-900">Edit profile</h1>
+    <section>
+      <h2 className="text-lg font-semibold text-neutral-800">Edit profile</h2>
       <p className="mt-1 text-sm text-neutral-600">@{user.username}</p>
 
       <form onSubmit={handleSubmit} className="mt-6 space-y-6">
@@ -156,6 +156,6 @@ export default function ProfileSettings() {
 
         <Button type="submit">Save changes</Button>
       </form>
-    </main>
+    </section>
   );
 }

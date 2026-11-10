@@ -89,6 +89,12 @@ export default function Login() {
         <Button type="submit" className="w-full">
           Log in
         </Button>
+
+        <p className="text-right">
+          <Link to="/auth/reset-password" className="text-sm text-primary hover:underline">
+            Forgot password?
+          </Link>
+        </p>
       </Form>
 
       {settings.credential.email && (

@@ -8,7 +8,7 @@ Planned plugins (each is a workspace package under `packages/plugins/`):
 | Plugin | Purpose | Depends on | Status |
 |--------|---------|------------|--------|
 | `auth` | users, sessions, password + email-code login, avatar upload, edit profile, OAuth connector abstraction, anonymous-posting toggle | — | done |
-| `comments` | threaded comments on posts | `auth` | planned |
+| `comments` | threaded comments on posts | `auth` | done |
 | `moderation` | pre-publication review queue, reports | `auth` | planned |
 | `admin` | role/permission identity system | `auth` | planned |
 | `github` | GitHub OAuth connector | `auth` | planned |
@@ -41,3 +41,9 @@ Implemented capabilities:
 - **User page** (`auth.profile.user_page`) — public `/users/:username`.
 - **Anonymous posting** (`auth.anonymous_posting`) — allow or require sign-in to
   post.
+
+## comments
+
+Threaded comments on posts, rendered as top-level comments plus one level of
+replies. Authorship is resolved through the `auth` plugin's user resolver.
+Comments require sign-in by default, toggleable via `comments.allow_anonymous`.

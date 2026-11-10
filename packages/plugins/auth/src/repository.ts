@@ -105,6 +105,30 @@ export class UserRepository {
 
     return this.findById(id);
   }
+
+  /** Binds an email to a user. Returns false if another user already uses it. */
+  async setEmail(id: string, email: string): Promise<boolean> {
+    const existing = await this.findByEmail(email);
+    if (existing && existing.id !== id) return false;
+
+    await this.db
+      .prepare("UPDATE users SET email = ?, updated_at = ? WHERE id = ?")
+      .bind(email, Date.now(), id)
+      .run();
+
+    return true;
+  }
+
+  async setPassword(id: string, passwordHash: string): Promise<void> {
+    await this.db
+      .prepare("UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?")
+      .bind(passwordHash, Date.now(), id)
+      .run();
+  }
+
+  async delete(id: string): Promise<void> {
+    await this.db.prepare("DELETE FROM users WHERE id = ?").bind(id).run();
+  }
 }
 
 export class SessionRepository {
@@ -128,5 +152,9 @@ export class SessionRepository {
 
   async deleteByTokenHash(tokenHash: string): Promise<void> {
     await this.db.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(tokenHash).run();
+  }
+
+  async deleteByUserId(userId: string): Promise<void> {
+    await this.db.prepare("DELETE FROM sessions WHERE user_id = ?").bind(userId).run();
   }
 }

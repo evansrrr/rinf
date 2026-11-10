@@ -7,10 +7,17 @@ export default [
     route("users/:username", "routes/users.$username.tsx"),
   ]),
   route("posts/new", "routes/posts.new.tsx"),
+  route("posts/:id/comments", "routes/posts.$id.comments.tsx"),
   route("login", "routes/login.tsx"),
   route("register", "routes/register.tsx"),
   route("logout", "routes/logout.tsx"),
   route("auth/request-code", "routes/auth.request-code.tsx"),
   route("auth/verify-code", "routes/auth.verify-code.tsx"),
-  route("settings/profile", "routes/settings.profile.tsx"),
+  route("auth/reset-password", "routes/auth.reset-password.tsx"),
+  route("settings", "routes/_settings.tsx", [
+    route("profile", "routes/settings.profile.tsx"),
+    route("email", "routes/settings.email.tsx"),
+    route("password", "routes/settings.password.tsx"),
+    route("account", "routes/settings.account.tsx"),
+  ]),
 ] satisfies RouteConfig;

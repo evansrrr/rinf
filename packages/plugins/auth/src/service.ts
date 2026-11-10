@@ -3,6 +3,7 @@ import { sha256 } from "./crypto";
 import { hashPassword, verifyPassword } from "./password";
 import { SessionRepository, UserRepository, type UserRow } from "./repository";
 import type { PublicUser } from "./types";
+import { isValidEmail } from "./verification";
 
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 export const SESSION_COOKIE = "rinf_session";
@@ -134,6 +135,31 @@ export async function getUserByUsername(
   return row ? toPublicUser(row) : null;
 }
 
+export interface UserProfile extends PublicUser {
+  bio: string | null;
+}
+
+export async function getUserProfile(
+  db: D1DatabaseLike,
+  username: string
+): Promise<UserProfile | null> {
+  const row = await new UserRepository(db).findByUsername(username);
+  if (!row) return null;
+  return { ...toPublicUser(row), bio: row.bio };
+}
+
+/** Returns the user's bound email, or null. Only for the account owner. */
+export async function getUserEmail(db: D1DatabaseLike, userId: string): Promise<string | null> {
+  const row = await new UserRepository(db).findById(userId);
+  return row?.email ?? null;
+}
+
+/** Whether the account has a password set (email-only accounts do not). */
+export async function hasPassword(db: D1DatabaseLike, userId: string): Promise<boolean> {
+  const row = await new UserRepository(db).findById(userId);
+  return Boolean(row?.password_hash);
+}
+
 export interface UpdateProfileInput {
   displayName?: string | null;
   bio?: string | null;
@@ -153,17 +179,99 @@ export async function updateProfile(
   return row ? toPublicUser(row) : null;
 }
 
+/** Resolves a map of user id -> public user for a list of ids. */
+export async function getUsersByIds(
+  db: D1DatabaseLike,
+  ids: string[]
+): Promise<Map<string, PublicUser>> {
+  const users = new UserRepository(db);
+  const map = new Map<string, PublicUser>();
+  for (const id of new Set(ids)) {
+    const row = await users.findById(id);
+    if (row) map.set(id, toPublicUser(row));
+  }
+  return map;
+}
+
 /** Resolves a map of author id -> public user for a list of posts. */
 export async function getPostAuthors(
   db: D1DatabaseLike,
   posts: Array<{ author_id?: string | null }>
 ): Promise<Map<string, PublicUser>> {
-  const ids = [...new Set(posts.map((post) => post.author_id).filter((id): id is string => Boolean(id)))];
+  const ids = posts.map((post) => post.author_id).filter((id): id is string => Boolean(id));
+  return getUsersByIds(db, ids);
+}
+
+export type BindEmailResult = { ok: true } | { ok: false; error: string };
+
+export async function setUserEmail(
+  db: D1DatabaseLike,
+  userId: string,
+  email: string
+): Promise<BindEmailResult> {
+  const normalized = email.trim().toLowerCase();
+  if (!isValidEmail(normalized)) return { ok: false, error: "That email address is not valid." };
+  const bound = await new UserRepository(db).setEmail(userId, normalized);
+  if (!bound) return { ok: false, error: "That email is already in use." };
+  return { ok: true };
+}
+
+export type ChangePasswordResult = { ok: true } | { ok: false; error: string };
+
+export async function changePassword(
+  db: D1DatabaseLike,
+  userId: string,
+  currentPassword: string,
+  newPassword: string
+): Promise<ChangePasswordResult> {
   const users = new UserRepository(db);
-  const map = new Map<string, PublicUser>();
-  for (const id of ids) {
-    const row = await users.findById(id);
-    if (row) map.set(id, toPublicUser(row));
+  const row = await users.findById(userId);
+  if (!row) return { ok: false, error: "User not found." };
+
+  // A password-less account (email-only) may set a password without a current one.
+  if (row.password_hash && !(await verifyPassword(currentPassword, row.password_hash))) {
+    return { ok: false, error: "Current password is incorrect." };
   }
-  return map;
+
+  if (!newPassword || newPassword.length < 8) {
+    return { ok: false, error: "New password must be at least 8 characters." };
+  }
+
+  await users.setPassword(userId, await hashPassword(newPassword));
+  return { ok: true };
+}
+
+export async function resetPassword(
+  db: D1DatabaseLike,
+  email: string,
+  newPassword: string
+): Promise<boolean> {
+  if (!newPassword || newPassword.length < 8) return false;
+
+  const users = new UserRepository(db);
+  const row = await users.findByEmail(email.trim().toLowerCase());
+  if (!row) return false;
+
+  await users.setPassword(row.id, await hashPassword(newPassword));
+  return true;
+}
+
+/**
+ * Deletes a user and everything tied to their identity. Posts are anonymized
+ * (author_id set to null) so community content is preserved; sessions and
+ * verification codes are removed.
+ */
+export async function deleteAccount(db: D1DatabaseLike, userId: string): Promise<void> {
+  const users = new UserRepository(db);
+  const user = await users.findById(userId);
+  if (!user) return;
+
+  await db.prepare("UPDATE posts SET author_id = NULL WHERE author_id = ?").bind(userId).run();
+
+  await new SessionRepository(db).deleteByUserId(userId);
+  if (user.email) {
+    await db.prepare("DELETE FROM verification_codes WHERE email = ?").bind(user.email).run();
+  }
+
+  await users.delete(userId);
 }

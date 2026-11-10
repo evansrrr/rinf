@@ -2,7 +2,7 @@ import { Link, useLoaderData } from "react-router";
 import type { LoaderFunctionArgs } from "react-router";
 import { PostRepository } from "@rinf/core";
 import { Avatar, PostCard } from "@rinf/ui";
-import { authSettings, userByUsername } from "../plugins.server";
+import { authSettings, userProfile } from "../plugins.server";
 
 export async function loader({ params, context }: LoaderFunctionArgs) {
   const db = context.cloudflare.env.DB;
@@ -11,7 +11,7 @@ export async function loader({ params, context }: LoaderFunctionArgs) {
     throw new Response("Not Found", { status: 404 });
   }
 
-  const user = await userByUsername(db, params.username ?? "");
+  const user = await userProfile(db, params.username ?? "");
   if (!user) {
     throw new Response("Not Found", { status: 404 });
   }
@@ -30,6 +30,7 @@ export default function UserPage() {
         <div>
           <h1 className="text-2xl font-bold text-neutral-900">{user.displayName}</h1>
           <p className="text-sm text-neutral-500">@{user.username}</p>
+          {user.bio && <p className="mt-2 text-sm text-neutral-700">{user.bio}</p>}
         </div>
       </div>
 

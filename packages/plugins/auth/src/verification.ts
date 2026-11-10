@@ -5,8 +5,20 @@ import { UserRepository, type UserRow } from "./repository";
 const CODE_TTL_MS = 10 * 60 * 1000; // 10 minutes
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+export type VerificationPurpose = "login" | "bind_email" | "reset_password";
+
+export const VERIFICATION_PURPOSES: readonly VerificationPurpose[] = [
+  "login",
+  "bind_email",
+  "reset_password",
+];
+
 export function isValidEmail(email: string): boolean {
   return EMAIL_PATTERN.test(email);
+}
+
+export function isVerificationPurpose(value: string): value is VerificationPurpose {
+  return (VERIFICATION_PURPOSES as readonly string[]).includes(value);
 }
 
 /** Generates a cryptographically-random 6-digit code. */
@@ -24,7 +36,7 @@ export function generateCode(): string {
 export async function createVerificationCode(
   db: D1DatabaseLike,
   email: string,
-  purpose = "login"
+  purpose: VerificationPurpose = "login"
 ): Promise<{ code: string }> {
   const normalized = email.trim().toLowerCase();
   const code = generateCode();
@@ -50,7 +62,7 @@ export async function consumeVerificationCode(
   db: D1DatabaseLike,
   email: string,
   code: string,
-  purpose = "login"
+  purpose: VerificationPurpose = "login"
 ): Promise<boolean> {
   const normalized = email.trim().toLowerCase();
   const codeHash = await sha256(code.trim());
