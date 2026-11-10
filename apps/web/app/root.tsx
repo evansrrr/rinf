@@ -1,5 +1,6 @@
 import { Links, Meta, Outlet, Scripts, ScrollRestoration } from "react-router";
 import type { LinksFunction } from "react-router";
+import { Navbar } from "./components/Navbar";
 import appStylesHref from "./app.css?url";
 
 export const links: LinksFunction = () => [
@@ -15,7 +16,8 @@ export default function App() {
         <Meta />
         <Links />
       </head>
-      <body className="bg-white text-gray-900">
+      <body className="min-h-screen bg-white text-neutral-900 antialiased">
+        <Navbar />
         <Outlet />
         <ScrollRestoration />
         <Scripts />

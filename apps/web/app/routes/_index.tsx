@@ -13,30 +13,36 @@ export default function Index() {
   const { posts } = useLoaderData<typeof loader>();
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-8">
-      <header className="mb-6 flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">rinf</h1>
-        <Link
-          to="/posts/new"
-          className="rounded-lg bg-blue-600 px-4 py-2 text-white transition-colors hover:bg-blue-700"
-        >
-          New post
+    <section>
+      <header className="mb-4 flex items-center justify-between">
+        <h1 className="text-xl font-bold text-neutral-900">Posts</h1>
+        <Link to="/posts/new" className="text-sm font-medium text-primary hover:underline">
+          Write a post
         </Link>
       </header>
 
       {posts.length === 0 ? (
-        <p className="text-gray-500">No posts yet. Be the first to share something.</p>
+        <div className="rounded-lg border border-dashed border-neutral-300 p-12 text-center">
+          <p className="text-lg font-semibold text-neutral-700">No posts yet</p>
+          <p className="mt-1 text-sm text-neutral-500">
+            Be the first to share something with your community.
+          </p>
+          <Link
+            to="/posts/new"
+            className="mt-4 inline-block rounded-md bg-primary px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary-hover"
+          >
+            Write the first post
+          </Link>
+        </div>
       ) : (
-        <ul className="space-y-4">
+        <div className="divide-y divide-neutral-100 rounded-lg border border-neutral-200 bg-white">
           {posts.map((post) => (
-            <li key={post.id}>
-              <Link to={`/posts/${post.id}`} className="block">
-                <PostCard title={post.title} excerpt={post.content} createdAt={post.created_at} />
-              </Link>
-            </li>
+            <Link key={post.id} to={`/posts/${post.id}`} className="group block">
+              <PostCard title={post.title} excerpt={post.content} createdAt={post.created_at} />
+            </Link>
           ))}
-        </ul>
+        </div>
       )}
-    </main>
+    </section>
   );
 }

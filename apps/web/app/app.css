@@ -1,1 +1,6 @@
 @import "tailwindcss";
+
+@theme {
+  --color-primary: #3b49df;
+  --color-primary-hover: #2f3ab2;
+}
