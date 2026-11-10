@@ -1,4 +1,5 @@
 import type { D1DatabaseLike } from "@rinf/core";
+import { sha256 } from "./crypto";
 import { hashPassword, verifyPassword } from "./password";
 import { SessionRepository, UserRepository, type UserRow } from "./repository";
 import type { PublicUser } from "./types";
@@ -73,11 +74,6 @@ export async function loginUser(
   return toPublicUser(row);
 }
 
-async function sha256(input: string): Promise<string> {
-  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(input));
-  return Array.from(new Uint8Array(bytes), (b) => b.toString(16).padStart(2, "0")).join("");
-}
-
 /** Creates a session and returns the raw opaque token to set in the cookie. */
 export async function createSession(db: D1DatabaseLike, userId: string): Promise<string> {
   const token = crypto.randomUUID().replace(/-/g, "") + crypto.randomUUID().replace(/-/g, "");
@@ -135,6 +131,25 @@ export async function getUserByUsername(
   username: string
 ): Promise<PublicUser | null> {
   const row = await new UserRepository(db).findByUsername(username);
+  return row ? toPublicUser(row) : null;
+}
+
+export interface UpdateProfileInput {
+  displayName?: string | null;
+  bio?: string | null;
+  avatarUrl?: string | null;
+}
+
+export async function updateProfile(
+  db: D1DatabaseLike,
+  userId: string,
+  input: UpdateProfileInput
+): Promise<PublicUser | null> {
+  const row = await new UserRepository(db).update(userId, {
+    display_name: input.displayName,
+    bio: input.bio,
+    avatar_url: input.avatarUrl,
+  });
   return row ? toPublicUser(row) : null;
 }
 

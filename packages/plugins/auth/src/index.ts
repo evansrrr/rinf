@@ -1,4 +1,5 @@
 export * from "./connectors";
+export * from "./crypto";
 export * from "./password";
 export * from "./permissions";
 export * from "./plugin";
@@ -7,4 +8,5 @@ export * from "./schema";
 export * from "./service";
 export * from "./settings";
 export * from "./types";
+export * from "./verification";
 export { UserNav } from "./components/UserNav";

@@ -10,4 +10,7 @@ export default [
   route("login", "routes/login.tsx"),
   route("register", "routes/register.tsx"),
   route("logout", "routes/logout.tsx"),
+  route("auth/request-code", "routes/auth.request-code.tsx"),
+  route("auth/verify-code", "routes/auth.verify-code.tsx"),
+  route("settings/profile", "routes/settings.profile.tsx"),
 ] satisfies RouteConfig;

@@ -7,7 +7,7 @@ Planned plugins (each is a workspace package under `packages/plugins/`):
 
 | Plugin | Purpose | Depends on | Status |
 |--------|---------|------------|--------|
-| `auth` | users, sessions, password login, OAuth connector abstraction, anonymous-posting toggle | — | in progress |
+| `auth` | users, sessions, password + email-code login, avatar upload, edit profile, OAuth connector abstraction, anonymous-posting toggle | — | done |
 | `comments` | threaded comments on posts | `auth` | planned |
 | `moderation` | pre-publication review queue, reports | `auth` | planned |
 | `admin` | role/permission identity system | `auth` | planned |
@@ -16,7 +16,10 @@ Planned plugins (each is a workspace package under `packages/plugins/`):
 | `analytics` | visit and engagement statistics | — | planned |
 | `levels` | gamification / levels | `auth` | planned |
 
-### auth
+Each plugin implements the `Plugin` interface exported by `@rinf/core` and is
+wired into the app's plugin registry at build time.
+
+## auth
 
 The account system is a feature-flag-driven plugin: `username` is the only
 mandatory field, and every other capability (nickname, bio, avatar, user page,
@@ -26,5 +29,15 @@ strategy/connector abstraction, so GitHub/Google OAuth drop in without touching
 the login flow. Sessions are opaque tokens stored in D1; passwords are hashed
 with WebCrypto PBKDF2-SHA256.
 
-Each plugin implements the `Plugin` interface exported by `@rinf/core` and is
-wired into the app's plugin registry at build time.
+Implemented capabilities:
+
+- **Password login** (`auth.credential.password`) — username + password.
+- **Email verification codes** (`auth.credential.email`) — passwordless login via
+  a one-time code sent through Resend (`RESEND_API_KEY`).
+- **Profile fields** (`auth.profile.nickname` / `.bio` / `.avatar`) — edit on the
+  `/settings/profile` page.
+- **Avatar upload** — stored in R2 (`AVATARS` binding), compressed client-side
+  with a selectable tier (`auth.profile.avatar_compression`).
+- **User page** (`auth.profile.user_page`) — public `/users/:username`.
+- **Anonymous posting** (`auth.anonymous_posting`) — allow or require sign-in to
+  post.

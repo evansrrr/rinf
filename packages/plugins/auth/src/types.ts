@@ -18,6 +18,7 @@ export interface AuthSettings {
     nickname: boolean;
     bio: boolean;
     avatar: boolean;
+    avatarCompression: boolean;
     userPage: boolean;
   };
   credential: {

@@ -1,10 +1,21 @@
-import { Form, Link, redirect, useActionData } from "react-router";
-import type { ActionFunctionArgs } from "react-router";
+import { Form, Link, redirect, useActionData, useLoaderData } from "react-router";
+import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { Button } from "@rinf/ui";
 import { createSession, loginUser, sessionCookie } from "@rinf/plugin-auth";
-import { boot } from "../plugins.server";
+import { authSettings, boot } from "../plugins.server";
 
 const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 30;
+
+export async function loader({ request, context }: LoaderFunctionArgs) {
+  const url = new URL(request.url);
+  const settings = await authSettings(context.cloudflare.env.DB);
+  return {
+    settings,
+    emailSent: url.searchParams.get("sent") === "1",
+    email: url.searchParams.get("email") ?? "",
+    error: url.searchParams.get("error") ?? null,
+  };
+}
 
 export async function action({ request, context }: ActionFunctionArgs) {
   const db = context.cloudflare.env.DB;
@@ -30,7 +41,14 @@ export async function action({ request, context }: ActionFunctionArgs) {
   });
 }
 
+const ERROR_MESSAGES: Record<string, string> = {
+  invalid_email: "That email address is not valid.",
+  email_failed: "We could not send the email. Please try again.",
+  invalid_code: "That code is invalid or expired.",
+};
+
 export default function Login() {
+  const { settings, emailSent, email, error } = useLoaderData<typeof loader>();
   const actionData = useActionData<typeof action>();
 
   return (
@@ -73,7 +91,66 @@ export default function Login() {
         </Button>
       </Form>
 
-      <p className="mt-4 text-sm text-neutral-600">
+      {settings.credential.email && (
+        <div className="mt-8 border-t border-neutral-200 pt-6">
+          <h2 className="text-sm font-semibold text-neutral-700">Or continue with email</h2>
+
+          {error && <p className="mt-3 text-sm text-red-600">{ERROR_MESSAGES[error] ?? "Something went wrong."}</p>}
+
+          {emailSent ? (
+            <Form method="post" action="/auth/verify-code" className="mt-4 space-y-4">
+              <p className="text-sm text-neutral-600">
+                We sent a 6-digit code to <span className="font-medium text-neutral-800">{email}</span>.
+              </p>
+              <input type="hidden" name="email" value={email} />
+              <div>
+                <label htmlFor="code" className="mb-1.5 block text-sm font-medium text-neutral-700">
+                  Verification code
+                </label>
+                <input
+                  id="code"
+                  name="code"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  required
+                  placeholder="123456"
+                  className="w-full rounded-md border border-neutral-300 px-3 py-2.5 text-center text-lg tracking-widest placeholder:text-neutral-400 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                />
+              </div>
+              <Button type="submit" variant="secondary" className="w-full">
+                Verify and log in
+              </Button>
+              <p className="text-center text-sm text-neutral-500">
+                <Link to="/login" className="hover:text-primary">
+                  Use a different email
+                </Link>
+              </p>
+            </Form>
+          ) : (
+            <Form method="post" action="/auth/request-code" className="mt-4 space-y-4">
+              <div>
+                <label htmlFor="email" className="mb-1.5 block text-sm font-medium text-neutral-700">
+                  Email
+                </label>
+                <input
+                  id="email"
+                  name="email"
+                  type="email"
+                  autoComplete="email"
+                  required
+                  placeholder="you@school.edu"
+                  className="w-full rounded-md border border-neutral-300 px-3 py-2.5 placeholder:text-neutral-400 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                />
+              </div>
+              <Button type="submit" variant="secondary" className="w-full">
+                Send code
+              </Button>
+            </Form>
+          )}
+        </div>
+      )}
+
+      <p className="mt-6 text-sm text-neutral-600">
         No account yet?{" "}
         <Link to="/register" className="font-medium text-primary hover:underline">
           Create one

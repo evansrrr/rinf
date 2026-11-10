@@ -2,7 +2,7 @@
 
 A lightweight, fast, and modular community platform for schools — forum, bulletin board, and confession wall — built to run entirely on the Cloudflare free tier.
 
-> **Status:** pre-alpha — MVP scaffold in progress. The minimal system supports posting only; everything else is a plugin.
+> **Status:** pre-alpha — the posting core and the feature-flag-driven account system (auth) are implemented. Comments, moderation, admin, and integrations are upcoming plugins.
 
 ## What is rinf?
 
@@ -63,13 +63,22 @@ pnpm typecheck  # type checking
 pnpm lint       # linting
 ```
 
-The web app stores posts in a Cloudflare D1 database bound as `DB`:
+The web app stores data in a Cloudflare D1 database bound as `DB`:
 
 1. Sign in to Cloudflare: `wrangler login`.
 2. `cd apps/web && wrangler d1 create rinf` to create the database.
 3. Copy the returned `database_id` into `apps/web/wrangler.jsonc`.
 4. `wrangler d1 migrations apply rinf --local` to apply migrations.
 5. `pnpm deploy` to ship to Cloudflare Workers.
+
+Optional capabilities (feature-flagged in the `auth` plugin):
+
+- **Avatars** — create an R2 bucket (`wrangler r2 bucket create rinf-avatars`); it is
+  bound as `AVATARS` in `wrangler.jsonc`. Avatars are compressed client-side with a
+  selectable tier (small / medium / large).
+- **Email verification codes** — set the Resend secret
+  (`wrangler secret put RESEND_API_KEY`, plus optional `RESEND_FROM`). Without a key,
+  verification codes are logged to the console for local testing.
 
 ## Documentation
 

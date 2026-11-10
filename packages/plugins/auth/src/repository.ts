@@ -17,7 +17,14 @@ export interface NewUser {
   displayName?: string;
   bio?: string;
   avatarUrl?: string;
+  email?: string;
   passwordHash?: string;
+}
+
+export interface UserPatch {
+  display_name?: string | null;
+  bio?: string | null;
+  avatar_url?: string | null;
 }
 
 export interface SessionRow {
@@ -38,6 +45,13 @@ export class UserRepository {
       .first<UserRow>();
   }
 
+  async findByEmail(email: string): Promise<UserRow | null> {
+    return this.db
+      .prepare("SELECT * FROM users WHERE email = ? COLLATE NOCASE")
+      .bind(email)
+      .first<UserRow>();
+  }
+
   async findById(id: string): Promise<UserRow | null> {
     return this.db.prepare("SELECT * FROM users WHERE id = ?").bind(id).first<UserRow>();
   }
@@ -50,7 +64,7 @@ export class UserRepository {
       display_name: user.displayName ?? null,
       bio: user.bio ?? null,
       avatar_url: user.avatarUrl ?? null,
-      email: null,
+      email: user.email ?? null,
       password_hash: user.passwordHash ?? null,
       created_at: now,
       updated_at: now,
@@ -74,6 +88,22 @@ export class UserRepository {
       .run();
 
     return row;
+  }
+
+  async update(id: string, patch: UserPatch): Promise<UserRow | null> {
+    const current = await this.findById(id);
+    if (!current) return null;
+
+    const displayName = patch.display_name !== undefined ? patch.display_name : current.display_name;
+    const bio = patch.bio !== undefined ? patch.bio : current.bio;
+    const avatarUrl = patch.avatar_url !== undefined ? patch.avatar_url : current.avatar_url;
+
+    await this.db
+      .prepare("UPDATE users SET display_name = ?, bio = ?, avatar_url = ?, updated_at = ? WHERE id = ?")
+      .bind(displayName, bio, avatarUrl, Date.now(), id)
+      .run();
+
+    return this.findById(id);
   }
 }
 

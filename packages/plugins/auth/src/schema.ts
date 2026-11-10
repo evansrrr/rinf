@@ -25,5 +25,14 @@ CREATE TABLE IF NOT EXISTS sessions (
   created_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_sessions_token ON sessions (token_hash);
+CREATE TABLE IF NOT EXISTS verification_codes (
+  id         TEXT PRIMARY KEY,
+  email      TEXT NOT NULL,
+  code_hash  TEXT NOT NULL,
+  purpose    TEXT NOT NULL DEFAULT 'login',
+  expires_at INTEGER NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_verification_codes_email ON verification_codes (email, purpose);
 ALTER TABLE posts ADD COLUMN author_id TEXT REFERENCES users(id);
 `;

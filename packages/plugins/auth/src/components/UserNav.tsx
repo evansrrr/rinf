@@ -45,6 +45,12 @@ export function UserNav({ user, settings }: UserNavProps) {
       ) : (
         avatar
       )}
+      <Link
+        to="/settings/profile"
+        className="hidden text-sm font-medium text-neutral-700 transition-colors hover:text-primary sm:inline"
+      >
+        Edit profile
+      </Link>
       <Form method="post" action="/logout">
         <Button type="submit" variant="ghost" size="sm">
           Log out
