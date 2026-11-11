@@ -30,21 +30,26 @@ import {
   approvePost,
   assignRoleToUser,
   createRole,
+  createReport,
   deleteRole,
+  dismissReport,
   getModerationSettings as readModerationSettings,
   getRole,
   getUserPermissions as readUserPermissions,
   hasPermission as readHasPermission,
   isSuperAdmin as readIsSuperAdmin,
   listPendingPosts,
+  listPendingReports,
   listRoleMemberIds,
   listRoles,
   listUserRoleIds,
   rejectPost,
   removeRoleFromUser,
   renameRole,
+  resolveReport,
   setRolePermissions,
   type ModerationSettings,
+  type NewReport,
 } from "@rinf/plugin-admin";
 
 /**
@@ -239,4 +244,26 @@ export async function adminApprovePost(db: D1Database, id: string) {
 export async function adminRejectPost(db: D1Database, id: string) {
   await boot(db);
   return rejectPost(db, id);
+}
+
+// ---- reports ----
+
+export async function adminCreateReport(db: D1Database, input: NewReport) {
+  await boot(db);
+  return createReport(db, input);
+}
+
+export async function adminPendingReports(db: D1Database) {
+  await boot(db);
+  return listPendingReports(db);
+}
+
+export async function adminResolveReport(db: D1Database, id: string) {
+  await boot(db);
+  return resolveReport(db, id);
+}
+
+export async function adminDismissReport(db: D1Database, id: string) {
+  await boot(db);
+  return dismissReport(db, id);
 }

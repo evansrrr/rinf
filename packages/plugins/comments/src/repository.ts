@@ -14,6 +14,10 @@ export class CommentRepository {
     return result.results;
   }
 
+  async findById(id: string): Promise<Comment | null> {
+    return this.db.prepare("SELECT * FROM comments WHERE id = ?").bind(id).first<Comment>();
+  }
+
   async create(input: NewComment): Promise<Comment> {
     const now = Date.now();
     const comment: Comment = {

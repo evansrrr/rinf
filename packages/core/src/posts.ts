@@ -28,6 +28,14 @@ export class PostRepository {
     return result.results;
   }
 
+  /** Soft-deletes a post by marking it hidden (kept for moderation audit). */
+  async softDelete(id: string): Promise<void> {
+    await this.db
+      .prepare("UPDATE posts SET status = 'hidden', updated_at = ? WHERE id = ?")
+      .bind(Date.now(), id)
+      .run();
+  }
+
   async create(input: NewPost): Promise<Post> {
     const post: Post = {
       id: crypto.randomUUID(),

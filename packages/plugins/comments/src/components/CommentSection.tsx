@@ -12,14 +12,22 @@ export interface CommentSectionProps {
   comments: Comment[];
   authors: Record<string, CommentAuthor>;
   canComment: boolean;
+  /** Which comments the viewer is allowed to delete (comment id -> allowed). */
+  deletableComments?: Record<string, boolean>;
+  /** Whether the viewer can report comments. */
+  canReport?: boolean;
 }
 
 function CommentBody({
   comment,
   author,
+  canDelete,
+  canReport,
 }: {
   comment: Comment;
   author: CommentAuthor | undefined;
+  canDelete?: boolean;
+  canReport?: boolean;
 }) {
   const name = author?.name ?? "Anonymous";
 
@@ -30,6 +38,29 @@ function CommentBody({
         <span className="text-sm font-medium text-neutral-800">{name}</span>
         <span className="text-xs text-neutral-300">·</span>
         <time className="text-xs text-neutral-500">{timeAgo(comment.created_at)}</time>
+
+        {(canDelete || canReport) && (
+          <span className="ml-auto flex items-center gap-3">
+            {canReport && (
+              <a
+                href={`/report?type=comment&id=${comment.id}`}
+                className="text-xs text-neutral-400 transition-colors hover:text-primary"
+              >
+                Report
+              </a>
+            )}
+            {canDelete && (
+              <form method="post" action={`/comments/${comment.id}/delete`}>
+                <button
+                  type="submit"
+                  className="text-xs text-neutral-400 transition-colors hover:text-red-600"
+                >
+                  Delete
+                </button>
+              </form>
+            )}
+          </span>
+        )}
       </div>
       <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-neutral-800">
         {comment.content}
@@ -41,7 +72,14 @@ function CommentBody({
 const textareaClass =
   "w-full rounded-md border border-neutral-300 px-3 py-2.5 placeholder:text-neutral-400 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary";
 
-export function CommentSection({ postId, comments, authors, canComment }: CommentSectionProps) {
+export function CommentSection({
+  postId,
+  comments,
+  authors,
+  canComment,
+  deletableComments = {},
+  canReport = false,
+}: CommentSectionProps) {
   const [replyingTo, setReplyingTo] = useState<string | null>(null);
 
   const topLevel = comments.filter((comment) => !comment.parent_id);
@@ -79,7 +117,12 @@ export function CommentSection({ postId, comments, authors, canComment }: Commen
 
           return (
             <div key={comment.id} className="border-t border-neutral-100 pt-4">
-              <CommentBody comment={comment} author={author} />
+              <CommentBody
+                comment={comment}
+                author={author}
+                canDelete={deletableComments[comment.id]}
+                canReport={canReport}
+              />
 
               {canComment && (
                 <div className="mt-2">
@@ -107,7 +150,15 @@ export function CommentSection({ postId, comments, authors, canComment }: Commen
                 <div className="mt-3 space-y-4 border-l-2 border-neutral-100 pl-4">
                   {replies.map((reply) => {
                     const replyAuthor = reply.author_id ? authors[reply.author_id] : undefined;
-                    return <CommentBody key={reply.id} comment={reply} author={replyAuthor} />;
+                    return (
+                      <CommentBody
+                        key={reply.id}
+                        comment={reply}
+                        author={replyAuthor}
+                        canDelete={deletableComments[reply.id]}
+                        canReport={canReport}
+                      />
+                    );
                   })}
                 </div>
               )}

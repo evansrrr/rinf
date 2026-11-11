@@ -3,7 +3,7 @@ import type { LoaderFunctionArgs } from "react-router";
 import { PostRepository } from "@rinf/core";
 import { Avatar, readTimeMinutes } from "@rinf/ui";
 import { CommentRepository, CommentSection, type CommentAuthor } from "@rinf/plugin-comments";
-import { commentSettings, currentUser, userHasPermission, usersById } from "../plugins.server";
+import { commentSettings, currentUser, superAdmin, userHasPermission, usersById } from "../plugins.server";
 
 export async function loader({ params, request, context }: LoaderFunctionArgs) {
   const db = context.cloudflare.env.DB;
@@ -14,13 +14,15 @@ export async function loader({ params, request, context }: LoaderFunctionArgs) {
 
   const user = await currentUser(db, request);
 
-  // Pending posts are only visible to their author or a moderator.
-  if (post.status === "pending") {
+  // Non-published posts are restricted: pending posts are visible to their
+  // author or a moderator; hidden (deleted) posts are visible to moderators only.
+  if (post.status !== "published") {
     const isAuthor = Boolean(user && user.id === post.author_id);
     const canModerate = Boolean(
       user && (await userHasPermission(db, user.id, "post:moderate"))
     );
-    if (!isAuthor && !canModerate) {
+    const allowed = post.status === "pending" ? isAuthor || canModerate : canModerate;
+    if (!allowed) {
       throw new Response("Not Found", { status: 404 });
     }
   }
@@ -41,6 +43,27 @@ export async function loader({ params, request, context }: LoaderFunctionArgs) {
 
   const settings = await commentSettings(db);
 
+  const isAdmin = user ? await superAdmin(db, user.id) : false;
+  const canDeleteAnyPost = user
+    ? await userHasPermission(db, user.id, "post:delete:any")
+    : false;
+  const canDeleteAnyComment = user
+    ? await userHasPermission(db, user.id, "comment:delete:any")
+    : false;
+
+  const canDeletePost = Boolean(
+    user && (isAdmin || canDeleteAnyPost || post.author_id === user.id)
+  );
+
+  const deletableComments: Record<string, boolean> = {};
+  for (const comment of comments) {
+    const isOwnComment = user && comment.author_id === user.id;
+    const isOwnPost = user && post.author_id === user.id;
+    deletableComments[comment.id] = Boolean(
+      user && (isAdmin || canDeleteAnyComment || isOwnComment || isOwnPost)
+    );
+  }
+
   return {
     post,
     author,
@@ -48,12 +71,24 @@ export async function loader({ params, request, context }: LoaderFunctionArgs) {
     commentAuthors,
     canComment: Boolean(user) || settings.allowAnonymous,
     isPending: post.status === "pending",
+    canDeletePost,
+    deletableComments,
+    canReport: Boolean(user),
   };
 }
 
 export default function PostPage() {
-  const { post, author, comments, commentAuthors, canComment, isPending } =
-    useLoaderData<typeof loader>();
+  const {
+    post,
+    author,
+    comments,
+    commentAuthors,
+    canComment,
+    isPending,
+    canDeletePost,
+    deletableComments,
+    canReport,
+  } = useLoaderData<typeof loader>();
   const authorName = author?.displayName ?? "Anonymous";
 
   return (
@@ -77,6 +112,29 @@ export default function PostPage() {
               · {readTimeMinutes(post.content)} min read
             </p>
           </div>
+
+          {(canDeletePost || canReport) && (
+            <span className="ml-auto flex items-center gap-3">
+              {canReport && (
+                <a
+                  href={`/report?type=post&id=${post.id}`}
+                  className="text-sm text-neutral-400 transition-colors hover:text-primary"
+                >
+                  Report
+                </a>
+              )}
+              {canDeletePost && (
+                <form method="post" action={`/posts/${post.id}/delete`}>
+                  <button
+                    type="submit"
+                    className="text-sm text-neutral-400 transition-colors hover:text-red-600"
+                  >
+                    Delete
+                  </button>
+                </form>
+              )}
+            </span>
+          )}
         </div>
 
         <h1 className="mt-6 text-3xl font-bold leading-tight text-neutral-900 sm:text-4xl">
@@ -95,6 +153,8 @@ export default function PostPage() {
         comments={comments}
         authors={commentAuthors}
         canComment={canComment}
+        deletableComments={deletableComments}
+        canReport={canReport}
       />
     </div>
   );

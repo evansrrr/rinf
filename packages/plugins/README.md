@@ -72,9 +72,16 @@ ordinary privileges are granted by assigning users to **identity groups**
 - **Pre-publication review** (`moderation.pre_publish_review`, default off) —
   when enabled, new posts are held as `pending` until a `post:moderate` holder
   approves them in the `/moderation` queue.
+- **Reports** — users report posts/comments; moderators resolve (remove the
+  content) or dismiss reports from `/moderation/reports`.
+- **Post/comment deletion** — soft-delete posts (`post:delete:own` / `:any`) and
+  hard-delete comments (`comment:delete:own` / `:own_post` / `:any`), enforced
+  through the RBAC permission check.
 
 ## comments
 
 Threaded comments on posts, rendered as top-level comments plus one level of
 replies. Authorship is resolved through the `auth` plugin's user resolver.
 Comments require sign-in by default, toggleable via `comments.allow_anonymous`.
+Comments can be deleted by their author, the post author (own post), or a
+`comment:delete:any` / `comment:delete:own` holder.

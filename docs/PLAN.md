@@ -1,6 +1,6 @@
 # rinf — Project Plan
 
-> Status: **Phase 6 (admin / RBAC)** · Last updated: 2026-11-11
+> Status: **Phase 5 (moderation) — complete** · Last updated: 2026-11-12
 
 ## 1. Overview
 
@@ -191,7 +191,7 @@ monorepo grows.)
 | **2. UI polish** | forem/DEV aesthetic (compare with dev.to via browser), responsive, a11y | Production-quality look |
 | **3. auth** | users, sessions, GitHub OAuth, anonymous-posting toggle | Identity foundation |
 | **4. comments** | threaded comments on posts | Discussion |
-| **5. moderation** | pre-publication review queue, reports | Confession-wall flow |
+| **5. moderation** | pre-publication review queue, reports, post/comment deletion | Confession-wall flow |
 | **6. admin** | RBAC: identity groups, fixed permission catalog, super-admin dashboard | Governance |
 | **7. integrations** | github, qq bot, analytics, levels | Ecosystem & gamification |
 

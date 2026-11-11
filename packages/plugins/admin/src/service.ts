@@ -181,3 +181,67 @@ export async function rejectPost(db: D1DatabaseLike, id: string): Promise<void> 
     .bind(Date.now(), id)
     .run();
 }
+
+// ---- Reports ----
+
+export type ReportTargetType = "post" | "comment";
+export type ReportStatus = "pending" | "resolved" | "dismissed";
+
+export interface Report {
+  id: string;
+  target_type: ReportTargetType;
+  target_id: string;
+  reporter_id: string | null;
+  reason: string;
+  status: ReportStatus;
+  created_at: number;
+}
+
+export interface NewReport {
+  targetType: ReportTargetType;
+  targetId: string;
+  reporterId: string | null;
+  reason: string;
+}
+
+export async function createReport(db: D1DatabaseLike, input: NewReport): Promise<Report> {
+  const report: Report = {
+    id: crypto.randomUUID(),
+    target_type: input.targetType,
+    target_id: input.targetId,
+    reporter_id: input.reporterId,
+    reason: input.reason,
+    status: "pending",
+    created_at: Date.now(),
+  };
+  await db
+    .prepare(
+      "INSERT INTO reports (id, target_type, target_id, reporter_id, reason, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)"
+    )
+    .bind(
+      report.id,
+      report.target_type,
+      report.target_id,
+      report.reporter_id,
+      report.reason,
+      report.status,
+      report.created_at
+    )
+    .run();
+  return report;
+}
+
+export async function listPendingReports(db: D1DatabaseLike): Promise<Report[]> {
+  const result = await db
+    .prepare("SELECT * FROM reports WHERE status = 'pending' ORDER BY created_at ASC")
+    .all<Report>();
+  return result.results;
+}
+
+export async function resolveReport(db: D1DatabaseLike, id: string): Promise<void> {
+  await db.prepare("UPDATE reports SET status = 'resolved' WHERE id = ?").bind(id).run();
+}
+
+export async function dismissReport(db: D1DatabaseLike, id: string): Promise<void> {
+  await db.prepare("UPDATE reports SET status = 'dismissed' WHERE id = ?").bind(id).run();
+}

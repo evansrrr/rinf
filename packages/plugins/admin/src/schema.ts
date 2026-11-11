@@ -20,4 +20,14 @@ CREATE TABLE IF NOT EXISTS user_roles (
   role_id TEXT NOT NULL REFERENCES roles(id),
   PRIMARY KEY (user_id, role_id)
 );
+CREATE TABLE IF NOT EXISTS reports (
+  id          TEXT PRIMARY KEY,
+  target_type TEXT NOT NULL,
+  target_id   TEXT NOT NULL,
+  reporter_id TEXT,
+  reason      TEXT NOT NULL,
+  status      TEXT NOT NULL DEFAULT 'pending',
+  created_at  INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_reports_status ON reports (status, created_at);
 `;
