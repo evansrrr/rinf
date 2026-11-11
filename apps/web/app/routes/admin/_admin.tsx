@@ -17,6 +17,7 @@ const links = [
   { to: "/admin/roles", label: "Roles" },
   { to: "/admin/users", label: "Users" },
   { to: "/moderation", label: "Moderation" },
+  { to: "/moderation/reports", label: "Reports" },
   { to: "/admin/settings", label: "Settings" },
 ];
 

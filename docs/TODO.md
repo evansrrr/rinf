@@ -5,10 +5,9 @@ file when items land or are dropped.
 
 ## Deferred from earlier phases
 
-1. **Post & comment editing** — `post:edit:own`, `post:edit:any`,
-   `comment:edit:own`, `comment:edit:any` are defined and assignable in the
-   permission catalog, but no edit UI/route exists yet. (Deletion was shipped
-   in Phase 5; editing remains.)
+1. **Markdown editor** — the default post/comment editor is plain text only.
+   Markdown (or rich text) support should be added as a plugin later; the core
+   `posts.content` / `comments.content` fields already store arbitrary text.
 2. **OAuth connectors (GitHub / Google)** — deployer-configured; requires
    per-platform OAuth app credentials. The `OAuthConnector` abstraction already
    exists in `@rinf/plugin-auth`.
@@ -16,6 +15,7 @@ file when items land or are dropped.
 
 ## Future plugins (Phase 7)
 
+- `markdown` — Markdown editor + rendering for posts/comments.
 - `github` — GitHub profile integration.
 - `qq` — official QQ open-platform bot (webhook callback).
 - `analytics` — visit and engagement statistics.
@@ -30,9 +30,16 @@ file when items land or are dropped.
   rejected, or reported content is removed.
 - **Rate-limit UX** — the `rate_limited` message only renders when the email
   login form is enabled; surface it more consistently.
+- **Re-review on edit** — when pre-publication review is on, edited posts keep
+  their current status; consider sending edited posts back to `pending`.
 
 ## Done (for reference)
 
 - Pre-publication review (toggle + pending queue + approve/reject) — Phase 5/6,
   in `@rinf/plugin-admin`.
 - Post & comment deletion + report system — Phase 5.
+- Post & comment editing (`post:edit:own`/`edit:any`, `comment:edit:own`/
+  `edit:any`) — basic forum capabilities.
+- Report review flow — reported content is not auto-removed; a moderator's
+  explicit decision removes (resolve) or keeps (dismiss) the content.
+

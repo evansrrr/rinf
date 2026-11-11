@@ -1,0 +1,106 @@
+import { Form, Link, redirect, useActionData, useLoaderData } from "react-router";
+import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
+import { PostRepository } from "@rinf/core";
+import { Button } from "@rinf/ui";
+import { currentUser, superAdmin, userHasPermission } from "../plugins.server";
+
+async function canEdit(db: D1Database, request: Request, postId: string): Promise<boolean> {
+  const post = await new PostRepository(db).get(postId);
+  if (!post) return false;
+
+  const user = await currentUser(db, request);
+  if (!user) return false;
+
+  const isAdmin = await superAdmin(db, user.id);
+  const canEditAny = await userHasPermission(db, user.id, "post:edit:any");
+  const isAuthor = post.author_id === user.id;
+  return isAdmin || canEditAny || isAuthor;
+}
+
+export async function loader({ params, request, context }: LoaderFunctionArgs) {
+  const db = context.cloudflare.env.DB;
+  const post = await new PostRepository(db).get(params.id ?? "");
+  if (!post) throw new Response("Not Found", { status: 404 });
+
+  if (!(await canEdit(db, request, post.id))) {
+    const user = await currentUser(db, request);
+    if (!user) throw redirect("/login");
+    throw new Response("Forbidden", { status: 403 });
+  }
+
+  return { post };
+}
+
+export async function action({ request, params, context }: ActionFunctionArgs) {
+  const db = context.cloudflare.env.DB;
+  const post = await new PostRepository(db).get(params.id ?? "");
+  if (!post) throw new Response("Not Found", { status: 404 });
+
+  if (!(await canEdit(db, request, post.id))) {
+    throw new Response("Forbidden", { status: 403 });
+  }
+
+  const formData = await request.formData();
+  const title = String(formData.get("title") ?? "").trim();
+  const content = String(formData.get("content") ?? "").trim();
+
+  if (!title || !content) {
+    return { error: "Title and content are required." };
+  }
+
+  await new PostRepository(db).update(post.id, { title, content });
+  return redirect(`/posts/${post.id}`);
+}
+
+export default function EditPost() {
+  const { post } = useLoaderData<typeof loader>();
+  const actionData = useActionData<typeof action>();
+
+  return (
+    <main className="mx-auto max-w-3xl px-4 py-8">
+      <h1 className="mb-6 text-2xl font-bold text-neutral-900">Edit post</h1>
+
+      <Form method="post" className="space-y-5">
+        <div>
+          <label htmlFor="title" className="mb-1.5 block text-sm font-medium text-neutral-700">
+            Title
+          </label>
+          <input
+            id="title"
+            name="title"
+            required
+            defaultValue={post.title}
+            placeholder="Post title"
+            className="w-full rounded-md border border-neutral-300 px-3 py-2.5 text-lg placeholder:text-neutral-400 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+          />
+        </div>
+
+        <div>
+          <label htmlFor="content" className="mb-1.5 block text-sm font-medium text-neutral-700">
+            Content
+          </label>
+          <textarea
+            id="content"
+            name="content"
+            rows={12}
+            required
+            defaultValue={post.content}
+            placeholder="Write your post..."
+            className="w-full rounded-md border border-neutral-300 px-3 py-2.5 leading-relaxed placeholder:text-neutral-400 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+          />
+        </div>
+
+        {actionData && "error" in actionData && (
+          <p className="text-sm text-red-600">{actionData.error}</p>
+        )}
+
+        <div className="flex items-center gap-3">
+          <Button type="submit">Save changes</Button>
+          <Link to={`/posts/${post.id}`} className="text-sm text-neutral-500 transition-colors hover:text-neutral-700">
+            Cancel
+          </Link>
+        </div>
+      </Form>
+    </main>
+  );
+}

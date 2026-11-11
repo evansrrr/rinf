@@ -53,4 +53,16 @@ export class CommentRepository {
   async delete(id: string): Promise<void> {
     await this.db.prepare("DELETE FROM comments WHERE id = ?").bind(id).run();
   }
+
+  async update(id: string, content: string): Promise<Comment | null> {
+    const current = await this.findById(id);
+    if (!current) return null;
+
+    await this.db
+      .prepare("UPDATE comments SET content = ?, updated_at = ? WHERE id = ?")
+      .bind(content, Date.now(), id)
+      .run();
+
+    return this.findById(id);
+  }
 }

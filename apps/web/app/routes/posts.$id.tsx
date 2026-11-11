@@ -47,9 +47,19 @@ export async function loader({ params, request, context }: LoaderFunctionArgs) {
   const canDeleteAnyPost = user
     ? await userHasPermission(db, user.id, "post:delete:any")
     : false;
+  const canEditAnyPost = user
+    ? await userHasPermission(db, user.id, "post:edit:any")
+    : false;
   const canDeleteAnyComment = user
     ? await userHasPermission(db, user.id, "comment:delete:any")
     : false;
+  const canEditAnyComment = user
+    ? await userHasPermission(db, user.id, "comment:edit:any")
+    : false;
+
+  const canEditPost = Boolean(
+    user && (isAdmin || canEditAnyPost || post.author_id === user.id)
+  );
 
   const canDeletePost = Boolean(
     user && (isAdmin || canDeleteAnyPost || post.author_id === user.id)
@@ -64,6 +74,14 @@ export async function loader({ params, request, context }: LoaderFunctionArgs) {
     );
   }
 
+  const editableComments: Record<string, boolean> = {};
+  for (const comment of comments) {
+    const isOwnComment = user && comment.author_id === user.id;
+    editableComments[comment.id] = Boolean(
+      user && (isAdmin || canEditAnyComment || isOwnComment)
+    );
+  }
+
   return {
     post,
     author,
@@ -71,7 +89,9 @@ export async function loader({ params, request, context }: LoaderFunctionArgs) {
     commentAuthors,
     canComment: Boolean(user) || settings.allowAnonymous,
     isPending: post.status === "pending",
+    canEditPost,
     canDeletePost,
+    editableComments,
     deletableComments,
     canReport: Boolean(user),
   };
@@ -85,7 +105,9 @@ export default function PostPage() {
     commentAuthors,
     canComment,
     isPending,
+    canEditPost,
     canDeletePost,
+    editableComments,
     deletableComments,
     canReport,
   } = useLoaderData<typeof loader>();
@@ -113,7 +135,7 @@ export default function PostPage() {
             </p>
           </div>
 
-          {(canDeletePost || canReport) && (
+          {(canEditPost || canDeletePost || canReport) && (
             <span className="ml-auto flex items-center gap-3">
               {canReport && (
                 <a
@@ -121,6 +143,14 @@ export default function PostPage() {
                   className="text-sm text-neutral-400 transition-colors hover:text-primary"
                 >
                   Report
+                </a>
+              )}
+              {canEditPost && (
+                <a
+                  href={`/posts/${post.id}/edit`}
+                  className="text-sm text-neutral-400 transition-colors hover:text-primary"
+                >
+                  Edit
                 </a>
               )}
               {canDeletePost && (
@@ -153,6 +183,7 @@ export default function PostPage() {
         comments={comments}
         authors={commentAuthors}
         canComment={canComment}
+        editableComments={editableComments}
         deletableComments={deletableComments}
         canReport={canReport}
       />

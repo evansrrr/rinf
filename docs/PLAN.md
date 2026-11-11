@@ -1,6 +1,6 @@
 # rinf — Project Plan
 
-> Status: **Phase 5 (moderation) — complete** · Last updated: 2026-11-12
+> Status: **Phase 5 (moderation) — complete; basic forum capabilities (post/comment edit + report review) done** · Last updated: 2026-11-12
 
 ## 1. Overview
 

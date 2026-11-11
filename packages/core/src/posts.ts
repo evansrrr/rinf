@@ -36,6 +36,19 @@ export class PostRepository {
       .run();
   }
 
+  /** Updates a post's title and content, preserving its status. */
+  async update(id: string, input: { title: string; content: string }): Promise<Post | null> {
+    const current = await this.get(id);
+    if (!current) return null;
+
+    await this.db
+      .prepare("UPDATE posts SET title = ?, content = ?, updated_at = ? WHERE id = ?")
+      .bind(input.title, input.content, Date.now(), id)
+      .run();
+
+    return this.get(id);
+  }
+
   async create(input: NewPost): Promise<Post> {
     const post: Post = {
       id: crypto.randomUUID(),

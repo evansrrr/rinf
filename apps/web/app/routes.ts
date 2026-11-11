@@ -32,6 +32,8 @@ export default [
   route("moderation", "routes/moderation.tsx"),
   route("moderation/reports", "routes/moderation.reports.tsx"),
   route("posts/:id/delete", "routes/posts.$id.delete.tsx"),
+  route("posts/:id/edit", "routes/posts.$id.edit.tsx"),
   route("comments/:id/delete", "routes/comments.$id.delete.tsx"),
+  route("comments/:id/edit", "routes/comments.$id.edit.tsx"),
   route("report", "routes/report.tsx"),
 ] satisfies RouteConfig;

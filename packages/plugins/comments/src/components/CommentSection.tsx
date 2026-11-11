@@ -12,6 +12,8 @@ export interface CommentSectionProps {
   comments: Comment[];
   authors: Record<string, CommentAuthor>;
   canComment: boolean;
+  /** Which comments the viewer is allowed to edit (comment id -> allowed). */
+  editableComments?: Record<string, boolean>;
   /** Which comments the viewer is allowed to delete (comment id -> allowed). */
   deletableComments?: Record<string, boolean>;
   /** Whether the viewer can report comments. */
@@ -21,11 +23,13 @@ export interface CommentSectionProps {
 function CommentBody({
   comment,
   author,
+  canEdit,
   canDelete,
   canReport,
 }: {
   comment: Comment;
   author: CommentAuthor | undefined;
+  canEdit?: boolean;
   canDelete?: boolean;
   canReport?: boolean;
 }) {
@@ -39,7 +43,7 @@ function CommentBody({
         <span className="text-xs text-neutral-300">·</span>
         <time className="text-xs text-neutral-500">{timeAgo(comment.created_at)}</time>
 
-        {(canDelete || canReport) && (
+        {(canEdit || canDelete || canReport) && (
           <span className="ml-auto flex items-center gap-3">
             {canReport && (
               <a
@@ -47,6 +51,14 @@ function CommentBody({
                 className="text-xs text-neutral-400 transition-colors hover:text-primary"
               >
                 Report
+              </a>
+            )}
+            {canEdit && (
+              <a
+                href={`/comments/${comment.id}/edit`}
+                className="text-xs text-neutral-400 transition-colors hover:text-primary"
+              >
+                Edit
               </a>
             )}
             {canDelete && (
@@ -77,6 +89,7 @@ export function CommentSection({
   comments,
   authors,
   canComment,
+  editableComments = {},
   deletableComments = {},
   canReport = false,
 }: CommentSectionProps) {
@@ -120,6 +133,7 @@ export function CommentSection({
               <CommentBody
                 comment={comment}
                 author={author}
+                canEdit={editableComments[comment.id]}
                 canDelete={deletableComments[comment.id]}
                 canReport={canReport}
               />
@@ -155,6 +169,7 @@ export function CommentSection({
                         key={reply.id}
                         comment={reply}
                         author={replyAuthor}
+                        canEdit={editableComments[reply.id]}
                         canDelete={deletableComments[reply.id]}
                         canReport={canReport}
                       />

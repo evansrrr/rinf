@@ -77,7 +77,8 @@ export default function ModerationReports() {
     <main className="mx-auto max-w-3xl px-4 py-8">
       <h1 className="text-2xl font-bold text-neutral-900">Reports</h1>
       <p className="mt-1 text-sm text-neutral-600">
-        Review user reports. Resolving removes the content; dismissing ignores the report.
+        Review user reports. Reported content stays visible until you act — removing it is your
+        decision after review, or dismiss the report to keep the content.
       </p>
 
       {reports.length === 0 ? (
@@ -101,12 +102,21 @@ export default function ModerationReports() {
                   Reason: {report.reason}
                 </p>
 
+                <div className="mt-3">
+                  <a
+                    href={target?.link ?? "/"}
+                    className="text-sm font-medium text-primary hover:underline"
+                  >
+                    View content →
+                  </a>
+                </div>
+
                 <form method="post" className="mt-4 flex items-center gap-3">
                   <input type="hidden" name="report_id" value={report.id} />
                   <input type="hidden" name="target_type" value={report.target_type} />
                   <input type="hidden" name="target_id" value={report.target_id} />
                   <Button type="submit" name="intent" value="resolve">
-                    Resolve (remove content)
+                    Remove content
                   </Button>
                   <Button type="submit" name="intent" value="dismiss" variant="secondary">
                     Dismiss
