@@ -7,14 +7,29 @@ import type { D1DatabaseLike } from "@rinf/core";
  * - per email: prevents bombarding a single mailbox (and the mail provider).
  * - per IP: prevents a single client from spraying many different addresses.
  *
- * Limits are intentionally conservative because sending mail is the most
+ * The *thresholds* (max requests per window) are tunable by the operator via
+ * `SettingsStore`; the window lengths are fixed. Sending mail is the most
  * expensive (and abuse-prone) operation the account system performs.
  */
-export const RATE_LIMITS = {
-  emailMinute: { windowMs: 60 * 1000, max: 1 },
-  emailDay: { windowMs: 24 * 60 * 60 * 1000, max: 5 },
-  ipMinute: { windowMs: 60 * 1000, max: 5 },
-  ipHour: { windowMs: 60 * 60 * 1000, max: 20 },
+export interface VerificationRateLimitThresholds {
+  emailMinuteMax: number;
+  emailDayMax: number;
+  ipMinuteMax: number;
+  ipHourMax: number;
+}
+
+export const DEFAULT_VERIFICATION_THRESHOLDS: VerificationRateLimitThresholds = {
+  emailMinuteMax: 1,
+  emailDayMax: 5,
+  ipMinuteMax: 5,
+  ipHourMax: 20,
+};
+
+const WINDOWS = {
+  emailMinute: 60 * 1000,
+  emailDay: 24 * 60 * 60 * 1000,
+  ipMinute: 60 * 1000,
+  ipHour: 60 * 60 * 1000,
 } as const;
 
 export interface RateLimitResult {
@@ -31,29 +46,32 @@ export interface RateLimitCounts {
 }
 
 /** Pure decision function so limits can be unit-tested without a database. */
-export function evaluateRateLimit(counts: RateLimitCounts): RateLimitResult {
-  if (counts.emailMinute >= RATE_LIMITS.emailMinute.max) {
+export function evaluateRateLimit(
+  counts: RateLimitCounts,
+  thresholds: VerificationRateLimitThresholds
+): RateLimitResult {
+  if (counts.emailMinute >= thresholds.emailMinuteMax) {
     return {
       ok: false,
       retryAfterSeconds: 60,
       reason: "Please wait a minute before requesting another code.",
     };
   }
-  if (counts.emailDay >= RATE_LIMITS.emailDay.max) {
+  if (counts.emailDay >= thresholds.emailDayMax) {
     return {
       ok: false,
       retryAfterSeconds: 24 * 60 * 60,
       reason: "Too many codes have been requested for this email today.",
     };
   }
-  if (counts.ipMinute >= RATE_LIMITS.ipMinute.max) {
+  if (counts.ipMinute >= thresholds.ipMinuteMax) {
     return {
       ok: false,
       retryAfterSeconds: 60,
       reason: "Too many requests. Please wait a minute and try again.",
     };
   }
-  if (counts.ipHour >= RATE_LIMITS.ipHour.max) {
+  if (counts.ipHour >= thresholds.ipHourMax) {
     return {
       ok: false,
       retryAfterSeconds: 60 * 60,
@@ -78,17 +96,18 @@ async function count(
 export async function checkVerificationRateLimit(
   db: D1DatabaseLike,
   email: string,
-  ip: string
+  ip: string,
+  thresholds: VerificationRateLimitThresholds
 ): Promise<RateLimitResult> {
   const now = Date.now();
   const [emailMinute, emailDay, ipMinute, ipHour] = await Promise.all([
-    count(db, "email = ? AND created_at > ?", email, now - RATE_LIMITS.emailMinute.windowMs),
-    count(db, "email = ? AND created_at > ?", email, now - RATE_LIMITS.emailDay.windowMs),
-    count(db, "ip = ? AND created_at > ?", ip, now - RATE_LIMITS.ipMinute.windowMs),
-    count(db, "ip = ? AND created_at > ?", ip, now - RATE_LIMITS.ipHour.windowMs),
+    count(db, "email = ? AND created_at > ?", email, now - WINDOWS.emailMinute),
+    count(db, "email = ? AND created_at > ?", email, now - WINDOWS.emailDay),
+    count(db, "ip = ? AND created_at > ?", ip, now - WINDOWS.ipMinute),
+    count(db, "ip = ? AND created_at > ?", ip, now - WINDOWS.ipHour),
   ]);
 
-  return evaluateRateLimit({ emailMinute, emailDay, ipMinute, ipHour });
+  return evaluateRateLimit({ emailMinute, emailDay, ipMinute, ipHour }, thresholds);
 }
 
 /** Records a request so subsequent requests are counted against the limit. */

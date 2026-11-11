@@ -9,6 +9,11 @@ describe("auth settings", () => {
     expect(settings.credential.password).toBe(true);
     expect(settings.connector.github).toBe(false);
     expect(settings.verification.rateLimit).toBe(true);
+    expect(settings.verification.emailDayMax).toBe(5);
+    expect(settings.verification.ipHourMax).toBe(20);
+    expect(settings.login.rateLimit).toBe(true);
+    expect(settings.login.maxAttempts).toBe(5);
+    expect(settings.login.windowMinutes).toBe(15);
     expect(settings.deletion.purgeContent).toBe(false);
   });
 
@@ -18,6 +23,9 @@ describe("auth settings", () => {
     await store.set(AUTH_SETTING_KEYS.connectorGoogle, "true");
     await store.set(AUTH_SETTING_KEYS.verificationRateLimit, "false");
     await store.set(AUTH_SETTING_KEYS.deletionPurgeContent, "true");
+    await store.set(AUTH_SETTING_KEYS.loginMaxAttempts, "3");
+    await store.set(AUTH_SETTING_KEYS.loginWindowMinutes, "30");
+    await store.set(AUTH_SETTING_KEYS.verificationEmailDayMax, "10");
 
     const settings = await getAuthSettings(store);
 
@@ -25,6 +33,9 @@ describe("auth settings", () => {
     expect(settings.connector.google).toBe(true);
     expect(settings.credential.password).toBe(true);
     expect(settings.verification.rateLimit).toBe(false);
+    expect(settings.verification.emailDayMax).toBe(10);
+    expect(settings.login.maxAttempts).toBe(3);
+    expect(settings.login.windowMinutes).toBe(30);
     expect(settings.deletion.purgeContent).toBe(true);
   });
 });

@@ -1,6 +1,6 @@
 # rinf — Project Plan
 
-> Status: **Phase 3 (auth) — hardening** · Last updated: 2026-11-11
+> Status: **Phase 6 (admin / RBAC)** · Last updated: 2026-11-11
 
 ## 1. Overview
 
@@ -192,7 +192,7 @@ monorepo grows.)
 | **3. auth** | users, sessions, GitHub OAuth, anonymous-posting toggle | Identity foundation |
 | **4. comments** | threaded comments on posts | Discussion |
 | **5. moderation** | pre-publication review queue, reports | Confession-wall flow |
-| **6. admin** | role/permission identity system (distinct from super-admin) | Governance |
+| **6. admin** | RBAC: identity groups, fixed permission catalog, super-admin dashboard | Governance |
 | **7. integrations** | github, qq bot, analytics, levels | Ecosystem & gamification |
 
 Plugin dependency order: `auth` → `comments`, `moderation`, `admin`, `levels`;

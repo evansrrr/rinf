@@ -5,15 +5,16 @@
  */
 export const AUTH_SCHEMA = `
 CREATE TABLE IF NOT EXISTS users (
-  id            TEXT PRIMARY KEY,
-  username      TEXT NOT NULL,
-  display_name  TEXT,
-  bio           TEXT,
-  avatar_url    TEXT,
-  email         TEXT,
-  password_hash TEXT,
-  created_at    INTEGER NOT NULL,
-  updated_at    INTEGER NOT NULL
+  id              TEXT PRIMARY KEY,
+  username        TEXT NOT NULL,
+  display_name    TEXT,
+  bio             TEXT,
+  avatar_url      TEXT,
+  email           TEXT,
+  password_hash   TEXT,
+  is_super_admin  INTEGER NOT NULL DEFAULT 0,
+  created_at      INTEGER NOT NULL,
+  updated_at      INTEGER NOT NULL
 );
 CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username ON users (username COLLATE NOCASE);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email ON users (email);
@@ -43,5 +44,15 @@ CREATE TABLE IF NOT EXISTS verification_rate_limits (
 );
 CREATE INDEX IF NOT EXISTS idx_vrl_email ON verification_rate_limits (email, created_at);
 CREATE INDEX IF NOT EXISTS idx_vrl_ip ON verification_rate_limits (ip, created_at);
+CREATE TABLE IF NOT EXISTS login_attempts (
+  id         TEXT PRIMARY KEY,
+  username   TEXT NOT NULL,
+  ip         TEXT,
+  success    INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_login_attempts_username ON login_attempts (username, created_at);
+CREATE INDEX IF NOT EXISTS idx_login_attempts_ip ON login_attempts (ip, created_at);
 ALTER TABLE posts ADD COLUMN author_id TEXT REFERENCES users(id);
+ALTER TABLE users ADD COLUMN is_super_admin INTEGER NOT NULL DEFAULT 0;
 `;

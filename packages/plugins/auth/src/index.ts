@@ -1,5 +1,6 @@
 export * from "./connectors";
 export * from "./crypto";
+export * from "./login-rate-limit";
 export * from "./password";
 export * from "./permissions";
 export * from "./plugin";
@@ -8,6 +9,7 @@ export * from "./repository";
 export * from "./schema";
 export * from "./service";
 export * from "./settings";
+export * from "./superadmin";
 export * from "./types";
 export * from "./verification";
 export { UserNav } from "./components/UserNav";

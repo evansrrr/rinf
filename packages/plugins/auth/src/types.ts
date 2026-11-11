@@ -31,6 +31,15 @@ export interface AuthSettings {
   };
   verification: {
     rateLimit: boolean;
+    emailMinuteMax: number;
+    emailDayMax: number;
+    ipMinuteMax: number;
+    ipHourMax: number;
+  };
+  login: {
+    rateLimit: boolean;
+    maxAttempts: number;
+    windowMinutes: number;
   };
   deletion: {
     purgeContent: boolean;

@@ -1,0 +1,183 @@
+import type { D1DatabaseLike, Post } from "@rinf/core";
+import { DEFAULT_PERMISSIONS, isDefaultPermission, PERMISSION_LIST } from "./permissions";
+import { RoleRepository, type RoleRow, type RoleSummary } from "./repository";
+
+/** Whether a user is the deployer-configured super admin (bypasses RBAC). */
+export async function isSuperAdmin(db: D1DatabaseLike, userId: string): Promise<boolean> {
+  const row = await db
+    .prepare("SELECT is_super_admin FROM users WHERE id = ?")
+    .bind(userId)
+    .first<{ is_super_admin: number }>();
+  return Boolean(row?.is_super_admin);
+}
+
+/** All effective permissions for a user: defaults + role-granted (+ all if super admin). */
+export async function getUserPermissions(
+  db: D1DatabaseLike,
+  userId: string
+): Promise<string[]> {
+  const permissions = new Set<string>();
+
+  if (await isSuperAdmin(db, userId)) {
+    for (const p of PERMISSION_LIST) permissions.add(p.id);
+    return [...permissions];
+  }
+
+  for (const p of DEFAULT_PERMISSIONS) permissions.add(p);
+
+  const result = await db
+    .prepare(
+      `SELECT rp.permission FROM user_roles ur
+       JOIN role_permissions rp ON rp.role_id = ur.role_id
+       WHERE ur.user_id = ?`
+    )
+    .bind(userId)
+    .all<{ permission: string }>();
+
+  for (const row of result.results) permissions.add(row.permission);
+  return [...permissions];
+}
+
+/**
+ * Whether a signed-in user holds a permission. Super admin passes everything;
+ * otherwise default (own-content) permissions are granted and advanced
+ * permissions require a role assignment.
+ */
+export async function hasPermission(
+  db: D1DatabaseLike,
+  userId: string,
+  permission: string
+): Promise<boolean> {
+  if (await isSuperAdmin(db, userId)) return true;
+  if (isDefaultPermission(permission)) return true;
+
+  const row = await db
+    .prepare(
+      `SELECT 1 FROM user_roles ur
+       JOIN role_permissions rp ON rp.role_id = ur.role_id
+       WHERE ur.user_id = ? AND rp.permission = ?
+       LIMIT 1`
+    )
+    .bind(userId, permission)
+    .first();
+  return Boolean(row);
+}
+
+export type RoleResult = { ok: true; role: RoleRow } | { ok: false; error: string };
+
+const VALID_PERMISSIONS = new Set(PERMISSION_LIST.map((p) => p.id));
+
+export async function createRole(db: D1DatabaseLike, name: string): Promise<RoleResult> {
+  const trimmed = name.trim();
+  if (trimmed.length < 2 || trimmed.length > 40) {
+    return { ok: false, error: "Role name must be between 2 and 40 characters." };
+  }
+  const repo = new RoleRepository(db);
+  if (await repo.findByName(trimmed)) {
+    return { ok: false, error: "A role with that name already exists." };
+  }
+  await repo.create(trimmed);
+  const roles = await repo.list();
+  const role = roles.find((r) => r.name.toLowerCase() === trimmed.toLowerCase());
+  if (!role) return { ok: false, error: "Failed to create role." };
+  return { ok: true, role };
+}
+
+export async function listRoles(db: D1DatabaseLike): Promise<RoleSummary[]> {
+  return new RoleRepository(db).list();
+}
+
+export async function getRole(
+  db: D1DatabaseLike,
+  id: string
+): Promise<(RoleSummary & { permissions: string[] }) | null> {
+  const repo = new RoleRepository(db);
+  const role = await repo.findById(id);
+  if (!role) return null;
+  const roles = await repo.list();
+  const summary = roles.find((r) => r.id === id);
+  if (!summary) return null;
+  const permissions = await repo.listPermissions(id);
+  return { ...summary, permissions };
+}
+
+export async function renameRole(
+  db: D1DatabaseLike,
+  id: string,
+  name: string
+): Promise<RoleResult> {
+  const trimmed = name.trim();
+  if (trimmed.length < 2 || trimmed.length > 40) {
+    return { ok: false, error: "Role name must be between 2 and 40 characters." };
+  }
+  const repo = new RoleRepository(db);
+  const existing = await repo.findByName(trimmed);
+  if (existing && existing.id !== id) {
+    return { ok: false, error: "A role with that name already exists." };
+  }
+  await repo.rename(id, trimmed);
+  const role = await repo.findById(id);
+  if (!role) return { ok: false, error: "Role not found." };
+  return { ok: true, role };
+}
+
+export async function deleteRole(db: D1DatabaseLike, id: string): Promise<void> {
+  await new RoleRepository(db).delete(id);
+}
+
+/** Sets a role's permissions, keeping only known catalog permissions. */
+export async function setRolePermissions(
+  db: D1DatabaseLike,
+  roleId: string,
+  permissions: string[]
+): Promise<void> {
+  const valid = permissions.filter((p) => VALID_PERMISSIONS.has(p));
+  await new RoleRepository(db).setPermissions(roleId, valid);
+}
+
+export async function assignRoleToUser(
+  db: D1DatabaseLike,
+  userId: string,
+  roleId: string
+): Promise<void> {
+  await new RoleRepository(db).assignUser(userId, roleId);
+}
+
+export async function removeRoleFromUser(
+  db: D1DatabaseLike,
+  userId: string,
+  roleId: string
+): Promise<void> {
+  await new RoleRepository(db).removeUser(userId, roleId);
+}
+
+export async function listUserRoleIds(db: D1DatabaseLike, userId: string): Promise<string[]> {
+  return new RoleRepository(db).listUserRoleIds(userId);
+}
+
+export async function listRoleMemberIds(db: D1DatabaseLike, roleId: string): Promise<string[]> {
+  return new RoleRepository(db).listMemberIds(roleId);
+}
+
+// ---- Moderation (pre-publication review) ----
+
+export async function listPendingPosts(db: D1DatabaseLike): Promise<Post[]> {
+  const result = await db
+    .prepare("SELECT * FROM posts WHERE status = 'pending' ORDER BY created_at ASC")
+    .all<Post>();
+  return result.results;
+}
+
+export async function approvePost(db: D1DatabaseLike, id: string): Promise<void> {
+  await db
+    .prepare("UPDATE posts SET status = 'published', updated_at = ? WHERE id = ?")
+    .bind(Date.now(), id)
+    .run();
+}
+
+export async function rejectPost(db: D1DatabaseLike, id: string): Promise<void> {
+  await db
+    .prepare("UPDATE posts SET status = 'hidden', updated_at = ? WHERE id = ?")
+    .bind(Date.now(), id)
+    .run();
+}

@@ -190,6 +190,9 @@ importers:
       '@rinf/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@rinf/plugin-admin':
+        specifier: workspace:*
+        version: link:../../packages/plugins/admin
       '@rinf/plugin-auth':
         specifier: workspace:*
         version: link:../../packages/plugins/auth
@@ -242,6 +245,19 @@ importers:
       '@cloudflare/workers-types':
         specifier: ^4.0.0
         version: 4.20260702.1
+      typescript:
+        specifier: ^5.9.0
+        version: 5.9.3
+      vitest:
+        specifier: ^5.1.0
+        version: 5.1.0(vite@7.3.8(jiti@2.7.0)(lightningcss@1.33.0))
+
+  packages/plugins/admin:
+    dependencies:
+      '@rinf/core':
+        specifier: workspace:*
+        version: link:../../core
+    devDependencies:
       typescript:
         specifier: ^5.9.0
         version: 5.9.3

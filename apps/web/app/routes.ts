@@ -21,4 +21,13 @@ export default [
     route("sessions", "routes/settings.sessions.tsx"),
     route("account", "routes/settings.account.tsx"),
   ]),
+  route("admin", "routes/admin/_admin.tsx", [
+    index("routes/admin/index.tsx"),
+    route("roles", "routes/admin/roles.tsx"),
+    route("roles/new", "routes/admin/roles.new.tsx"),
+    route("roles/:id", "routes/admin/roles.$id.tsx"),
+    route("users", "routes/admin/users.tsx"),
+    route("settings", "routes/admin/settings.tsx"),
+  ]),
+  route("moderation", "routes/moderation.tsx"),
 ] satisfies RouteConfig;

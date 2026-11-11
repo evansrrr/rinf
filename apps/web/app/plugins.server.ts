@@ -15,6 +15,7 @@ import {
   getUserProfile as readUserProfile,
   getUsersByIds as readUsersByIds,
   hasPassword as readHasPassword,
+  UserRepository,
   type AuthSettings,
   type PublicUser,
   type UserProfile,
@@ -24,6 +25,27 @@ import {
   getCommentSettings as readCommentSettings,
   type CommentSettings,
 } from "@rinf/plugin-comments";
+import {
+  adminPlugin,
+  approvePost,
+  assignRoleToUser,
+  createRole,
+  deleteRole,
+  getModerationSettings as readModerationSettings,
+  getRole,
+  getUserPermissions as readUserPermissions,
+  hasPermission as readHasPermission,
+  isSuperAdmin as readIsSuperAdmin,
+  listPendingPosts,
+  listRoleMemberIds,
+  listRoles,
+  listUserRoleIds,
+  rejectPost,
+  removeRoleFromUser,
+  renameRole,
+  setRolePermissions,
+  type ModerationSettings,
+} from "@rinf/plugin-admin";
 
 /**
  * Boots the plugin runtime: registers bundled plugins and applies their
@@ -32,7 +54,8 @@ import {
  *
  * `auth.enabled` is a deployment-level flag: when disabled, the auth plugin is
  * not registered (so no user/session tables are created) and the account
- * system degrades to a pure-anonymous community.
+ * system degrades to a pure-anonymous community. The admin plugin depends on
+ * auth's `users` table, so it is only registered alongside auth.
  */
 let bootPromise: Promise<void> | null = null;
 
@@ -48,6 +71,7 @@ export function boot(db: D1Database): Promise<void> {
       const registry = new PluginRegistry({ db, hooks: new EventBus(), settings });
       if (authEnabled) {
         registry.register(authPlugin);
+        registry.register(adminPlugin);
       }
       // Comments owns its own schema and falls back to anonymous authorship, so
       // it stays registered even when the account system is disabled.
@@ -110,4 +134,109 @@ export async function usersById(db: D1Database, ids: string[]): Promise<Map<stri
 export async function commentSettings(db: D1Database): Promise<CommentSettings> {
   await boot(db);
   return readCommentSettings(new D1SettingsStore(db));
+}
+
+// ---- admin / RBAC ----
+
+export async function superAdmin(db: D1Database, userId: string): Promise<boolean> {
+  await boot(db);
+  return readIsSuperAdmin(db, userId);
+}
+
+export async function userHasPermission(
+  db: D1Database,
+  userId: string,
+  permission: string
+): Promise<boolean> {
+  await boot(db);
+  return readHasPermission(db, userId, permission);
+}
+
+export async function userPermissions(db: D1Database, userId: string): Promise<string[]> {
+  await boot(db);
+  return readUserPermissions(db, userId);
+}
+
+export async function moderationSettings(db: D1Database): Promise<ModerationSettings> {
+  await boot(db);
+  return readModerationSettings(new D1SettingsStore(db));
+}
+
+export async function setSetting(db: D1Database, key: string, value: string): Promise<void> {
+  await boot(db);
+  await new D1SettingsStore(db).set(key, value);
+}
+
+// ---- roles ----
+
+export async function adminListRoles(db: D1Database) {
+  await boot(db);
+  return listRoles(db);
+}
+
+export async function adminGetRole(db: D1Database, id: string) {
+  await boot(db);
+  return getRole(db, id);
+}
+
+export async function adminCreateRole(db: D1Database, name: string) {
+  await boot(db);
+  return createRole(db, name);
+}
+
+export async function adminRenameRole(db: D1Database, id: string, name: string) {
+  await boot(db);
+  return renameRole(db, id, name);
+}
+
+export async function adminDeleteRole(db: D1Database, id: string) {
+  await boot(db);
+  return deleteRole(db, id);
+}
+
+export async function adminSetRolePermissions(db: D1Database, id: string, permissions: string[]) {
+  await boot(db);
+  return setRolePermissions(db, id, permissions);
+}
+
+export async function adminAssignRole(db: D1Database, userId: string, roleId: string) {
+  await boot(db);
+  return assignRoleToUser(db, userId, roleId);
+}
+
+export async function adminRemoveRole(db: D1Database, userId: string, roleId: string) {
+  await boot(db);
+  return removeRoleFromUser(db, userId, roleId);
+}
+
+export async function adminUserRoleIds(db: D1Database, userId: string) {
+  await boot(db);
+  return listUserRoleIds(db, userId);
+}
+
+export async function adminRoleMemberIds(db: D1Database, roleId: string) {
+  await boot(db);
+  return listRoleMemberIds(db, roleId);
+}
+
+export async function adminListUsers(db: D1Database, query?: string) {
+  await boot(db);
+  return new UserRepository(db).list(200, 0, query);
+}
+
+// ---- moderation ----
+
+export async function adminPendingPosts(db: D1Database) {
+  await boot(db);
+  return listPendingPosts(db);
+}
+
+export async function adminApprovePost(db: D1Database, id: string) {
+  await boot(db);
+  return approvePost(db, id);
+}
+
+export async function adminRejectPost(db: D1Database, id: string) {
+  await boot(db);
+  return rejectPost(db, id);
 }

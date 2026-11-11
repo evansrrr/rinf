@@ -8,6 +8,7 @@ export interface UserRow {
   avatar_url: string | null;
   email: string | null;
   password_hash: string | null;
+  is_super_admin: number;
   created_at: number;
   updated_at: number;
 }
@@ -19,6 +20,7 @@ export interface NewUser {
   avatarUrl?: string;
   email?: string;
   passwordHash?: string;
+  isSuperAdmin?: boolean;
 }
 
 export interface UserPatch {
@@ -56,6 +58,24 @@ export class UserRepository {
     return this.db.prepare("SELECT * FROM users WHERE id = ?").bind(id).first<UserRow>();
   }
 
+  /** Lists users, most recent first, with an optional username prefix filter. */
+  async list(limit = 100, offset = 0, usernamePrefix?: string): Promise<UserRow[]> {
+    if (usernamePrefix) {
+      const result = await this.db
+        .prepare(
+          "SELECT * FROM users WHERE username LIKE ? ORDER BY created_at DESC LIMIT ? OFFSET ?"
+        )
+        .bind(`${usernamePrefix}%`, limit, offset)
+        .all<UserRow>();
+      return result.results;
+    }
+    const result = await this.db
+      .prepare("SELECT * FROM users ORDER BY created_at DESC LIMIT ? OFFSET ?")
+      .bind(limit, offset)
+      .all<UserRow>();
+    return result.results;
+  }
+
   async create(user: NewUser): Promise<UserRow> {
     const now = Date.now();
     const row: UserRow = {
@@ -66,13 +86,14 @@ export class UserRepository {
       avatar_url: user.avatarUrl ?? null,
       email: user.email ?? null,
       password_hash: user.passwordHash ?? null,
+      is_super_admin: user.isSuperAdmin ? 1 : 0,
       created_at: now,
       updated_at: now,
     };
 
     await this.db
       .prepare(
-        "INSERT INTO users (id, username, display_name, bio, avatar_url, email, password_hash, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
+        "INSERT INTO users (id, username, display_name, bio, avatar_url, email, password_hash, is_super_admin, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
       )
       .bind(
         row.id,
@@ -82,6 +103,7 @@ export class UserRepository {
         row.avatar_url,
         row.email,
         row.password_hash,
+        row.is_super_admin,
         row.created_at,
         row.updated_at
       )
@@ -122,6 +144,14 @@ export class UserRepository {
   async setPassword(id: string, passwordHash: string): Promise<void> {
     await this.db
       .prepare("UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?")
+      .bind(passwordHash, Date.now(), id)
+      .run();
+  }
+
+  /** Marks a user as super admin and syncs their password (deployer-managed). */
+  async setSuperAdmin(id: string, passwordHash: string): Promise<void> {
+    await this.db
+      .prepare("UPDATE users SET is_super_admin = 1, password_hash = ?, updated_at = ? WHERE id = ?")
       .bind(passwordHash, Date.now(), id)
       .run();
   }

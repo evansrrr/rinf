@@ -1,0 +1,167 @@
+import { redirect, useLoaderData } from "react-router";
+import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
+import { Button } from "@rinf/ui";
+import { AUTH_SETTING_KEYS } from "@rinf/plugin-auth";
+import { MODERATION_SETTING_KEYS } from "@rinf/plugin-admin";
+import { authSettings, moderationSettings, setSetting } from "../../plugins.server";
+import { requireSuperAdmin } from "./guards.server";
+
+const INT_KEYS = [
+  AUTH_SETTING_KEYS.verificationEmailMinuteMax,
+  AUTH_SETTING_KEYS.verificationEmailDayMax,
+  AUTH_SETTING_KEYS.verificationIpMinuteMax,
+  AUTH_SETTING_KEYS.verificationIpHourMax,
+  AUTH_SETTING_KEYS.loginMaxAttempts,
+  AUTH_SETTING_KEYS.loginWindowMinutes,
+] as const;
+
+export async function loader({ request, context }: LoaderFunctionArgs) {
+  const db = context.cloudflare.env.DB;
+  await requireSuperAdmin(db, request);
+  const [auth, moderation] = await Promise.all([authSettings(db), moderationSettings(db)]);
+  return { auth, moderation };
+}
+
+export async function action({ request, context }: ActionFunctionArgs) {
+  const db = context.cloudflare.env.DB;
+  await requireSuperAdmin(db, request);
+
+  const formData = await request.formData();
+
+  for (const key of [AUTH_SETTING_KEYS.verificationRateLimit, AUTH_SETTING_KEYS.loginRateLimit]) {
+    await setSetting(db, key, formData.get(key) === "on" ? "true" : "false");
+  }
+
+  await setSetting(
+    db,
+    MODERATION_SETTING_KEYS.prePublishReview,
+    formData.get("pre_publish_review") === "on" ? "true" : "false"
+  );
+
+  for (const key of INT_KEYS) {
+    const value = String(formData.get(key) ?? "").trim();
+    if (value !== "") await setSetting(db, key, value);
+  }
+
+  return redirect("/admin/settings");
+}
+
+function NumberField({
+  label,
+  name,
+  defaultValue,
+  hint,
+}: {
+  label: string;
+  name: string;
+  defaultValue: number;
+  hint?: string;
+}) {
+  return (
+    <div>
+      <label htmlFor={name} className="mb-1.5 block text-sm font-medium text-neutral-700">
+        {label}
+      </label>
+      <input
+        id={name}
+        name={name}
+        type="number"
+        min={0}
+        defaultValue={defaultValue}
+        className="w-full rounded-md border border-neutral-300 px-3 py-2.5 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+      />
+      {hint && <p className="mt-1 text-xs text-neutral-500">{hint}</p>}
+    </div>
+  );
+}
+
+export default function Settings() {
+  const { auth, moderation } = useLoaderData<typeof loader>();
+
+  return (
+    <section>
+      <h2 className="text-lg font-semibold text-neutral-800">Site settings</h2>
+
+      <form method="post" className="mt-4 space-y-8">
+        <div className="space-y-4 rounded-lg border border-neutral-200 bg-white p-5">
+          <h3 className="text-base font-semibold text-neutral-800">Email verification codes</h3>
+          <label className="flex items-center gap-2 text-sm text-neutral-700">
+            <input
+              type="checkbox"
+              name={AUTH_SETTING_KEYS.verificationRateLimit}
+              defaultChecked={auth.verification.rateLimit}
+              className="h-4 w-4 rounded border-neutral-300 text-primary focus:ring-primary"
+            />
+            Enable rate limiting
+          </label>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <NumberField
+              label="Max per email / minute"
+              name={AUTH_SETTING_KEYS.verificationEmailMinuteMax}
+              defaultValue={auth.verification.emailMinuteMax}
+            />
+            <NumberField
+              label="Max per email / day"
+              name={AUTH_SETTING_KEYS.verificationEmailDayMax}
+              defaultValue={auth.verification.emailDayMax}
+            />
+            <NumberField
+              label="Max per IP / minute"
+              name={AUTH_SETTING_KEYS.verificationIpMinuteMax}
+              defaultValue={auth.verification.ipMinuteMax}
+            />
+            <NumberField
+              label="Max per IP / hour"
+              name={AUTH_SETTING_KEYS.verificationIpHourMax}
+              defaultValue={auth.verification.ipHourMax}
+            />
+          </div>
+        </div>
+
+        <div className="space-y-4 rounded-lg border border-neutral-200 bg-white p-5">
+          <h3 className="text-base font-semibold text-neutral-800">Password login</h3>
+          <label className="flex items-center gap-2 text-sm text-neutral-700">
+            <input
+              type="checkbox"
+              name={AUTH_SETTING_KEYS.loginRateLimit}
+              defaultChecked={auth.login.rateLimit}
+              className="h-4 w-4 rounded border-neutral-300 text-primary focus:ring-primary"
+            />
+            Enable login rate limiting
+          </label>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <NumberField
+              label="Max failed attempts"
+              name={AUTH_SETTING_KEYS.loginMaxAttempts}
+              defaultValue={auth.login.maxAttempts}
+            />
+            <NumberField
+              label="Window (minutes)"
+              name={AUTH_SETTING_KEYS.loginWindowMinutes}
+              defaultValue={auth.login.windowMinutes}
+            />
+          </div>
+        </div>
+
+        <div className="space-y-4 rounded-lg border border-neutral-200 bg-white p-5">
+          <h3 className="text-base font-semibold text-neutral-800">Moderation</h3>
+          <label className="flex items-center gap-2 text-sm text-neutral-700">
+            <input
+              type="checkbox"
+              name="pre_publish_review"
+              defaultChecked={moderation.prePublishReview}
+              className="h-4 w-4 rounded border-neutral-300 text-primary focus:ring-primary"
+            />
+            Require pre-publication review
+          </label>
+          <p className="text-xs text-neutral-500">
+            When enabled, new posts are held for review and only published after a moderator
+            approves them.
+          </p>
+        </div>
+
+        <Button type="submit">Save settings</Button>
+      </form>
+    </section>
+  );
+}

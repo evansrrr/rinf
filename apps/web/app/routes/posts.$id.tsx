@@ -3,13 +3,26 @@ import type { LoaderFunctionArgs } from "react-router";
 import { PostRepository } from "@rinf/core";
 import { Avatar, readTimeMinutes } from "@rinf/ui";
 import { CommentRepository, CommentSection, type CommentAuthor } from "@rinf/plugin-comments";
-import { commentSettings, currentUser, usersById } from "../plugins.server";
+import { commentSettings, currentUser, userHasPermission, usersById } from "../plugins.server";
 
 export async function loader({ params, request, context }: LoaderFunctionArgs) {
   const db = context.cloudflare.env.DB;
   const post = await new PostRepository(db).get(params.id ?? "");
   if (!post) {
     throw new Response("Not Found", { status: 404 });
+  }
+
+  const user = await currentUser(db, request);
+
+  // Pending posts are only visible to their author or a moderator.
+  if (post.status === "pending") {
+    const isAuthor = Boolean(user && user.id === post.author_id);
+    const canModerate = Boolean(
+      user && (await userHasPermission(db, user.id, "post:moderate"))
+    );
+    if (!isAuthor && !canModerate) {
+      throw new Response("Not Found", { status: 404 });
+    }
   }
 
   const comments = await new CommentRepository(db).listByPost(post.id);
@@ -26,7 +39,6 @@ export async function loader({ params, request, context }: LoaderFunctionArgs) {
     commentAuthors[id] = { name: user.displayName, avatarUrl: user.avatarUrl };
   }
 
-  const user = await currentUser(db, request);
   const settings = await commentSettings(db);
 
   return {
@@ -35,15 +47,22 @@ export async function loader({ params, request, context }: LoaderFunctionArgs) {
     comments,
     commentAuthors,
     canComment: Boolean(user) || settings.allowAnonymous,
+    isPending: post.status === "pending",
   };
 }
 
 export default function PostPage() {
-  const { post, author, comments, commentAuthors, canComment } = useLoaderData<typeof loader>();
+  const { post, author, comments, commentAuthors, canComment, isPending } =
+    useLoaderData<typeof loader>();
   const authorName = author?.displayName ?? "Anonymous";
 
   return (
     <div>
+      {isPending && (
+        <div className="mb-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          This post is awaiting moderation and is not yet publicly visible.
+        </div>
+      )}
       <article className="rounded-lg border border-neutral-200 bg-white p-6 sm:p-8">
         <div className="flex items-center gap-3">
           <Avatar name={authorName} src={author?.avatarUrl ?? undefined} />

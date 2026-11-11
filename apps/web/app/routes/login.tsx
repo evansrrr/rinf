@@ -1,7 +1,15 @@
 import { Form, Link, redirect, useActionData, useLoaderData } from "react-router";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { Button } from "@rinf/ui";
-import { createSession, loginUser, sessionCookie } from "@rinf/plugin-auth";
+import {
+  checkLoginRateLimit,
+  clientIp,
+  createSession,
+  ensureSuperAdmin,
+  loginUser,
+  recordLoginAttempt,
+  sessionCookie,
+} from "@rinf/plugin-auth";
 import { authSettings, boot } from "../plugins.server";
 
 const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 30;
@@ -20,7 +28,8 @@ export async function loader({ request, context }: LoaderFunctionArgs) {
 }
 
 export async function action({ request, context }: ActionFunctionArgs) {
-  const db = context.cloudflare.env.DB;
+  const env = context.cloudflare.env;
+  const db = env.DB;
   await boot(db);
 
   const formData = await request.formData();
@@ -31,13 +40,42 @@ export async function action({ request, context }: ActionFunctionArgs) {
     return { error: "Username and password are required." };
   }
 
+  const settings = await authSettings(db);
+  const ip = clientIp(request);
+  const secure = new URL(request.url).protocol === "https:";
+
+  if (settings.login.rateLimit) {
+    const limit = await checkLoginRateLimit(db, username, ip, {
+      maxAttempts: settings.login.maxAttempts,
+      windowMinutes: settings.login.windowMinutes,
+    });
+    if (!limit.ok) {
+      return { error: limit.reason ?? "Too many login attempts. Please try again later." };
+    }
+  }
+
+  // Deployer-configured super admin: recognized by environment credentials.
+  if (
+    env.RINF_ADMIN_USERNAME &&
+    env.RINF_ADMIN_PASSWORD &&
+    username === env.RINF_ADMIN_USERNAME &&
+    password === env.RINF_ADMIN_PASSWORD
+  ) {
+    const admin = await ensureSuperAdmin(db, username, password);
+    const token = await createSession(db, admin.id);
+    return redirect("/admin", {
+      headers: { "Set-Cookie": sessionCookie(token, secure, SESSION_MAX_AGE_SECONDS) },
+    });
+  }
+
   const user = await loginUser(db, username, password);
   if (!user) {
+    await recordLoginAttempt(db, username, ip, false);
     return { error: "Invalid username or password." };
   }
 
+  await recordLoginAttempt(db, username, ip, true);
   const token = await createSession(db, user.id);
-  const secure = new URL(request.url).protocol === "https:";
   return redirect("/", {
     headers: { "Set-Cookie": sessionCookie(token, secure, SESSION_MAX_AGE_SECONDS) },
   });

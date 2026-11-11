@@ -34,7 +34,12 @@ export async function action({ request, context }: ActionFunctionArgs) {
   const settings = await authSettings(env.DB);
   if (settings.verification.rateLimit) {
     const ip = clientIp(request);
-    const limit = await checkVerificationRateLimit(env.DB, email, ip);
+    const limit = await checkVerificationRateLimit(env.DB, email, ip, {
+      emailMinuteMax: settings.verification.emailMinuteMax,
+      emailDayMax: settings.verification.emailDayMax,
+      ipMinuteMax: settings.verification.ipMinuteMax,
+      ipHourMax: settings.verification.ipHourMax,
+    });
     if (!limit.ok) {
       return redirect(
         `${PURPOSE_REDIRECT[purpose]}?error=rate_limited&retry_after=${limit.retryAfterSeconds ?? 60}`

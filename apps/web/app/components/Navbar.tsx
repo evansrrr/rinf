@@ -4,9 +4,10 @@ import { UserNav, type AuthSettings, type PublicUser } from "@rinf/plugin-auth";
 export interface NavbarProps {
   user: PublicUser | null;
   settings: AuthSettings;
+  isAdmin?: boolean;
 }
 
-export function Navbar({ user, settings }: NavbarProps) {
+export function Navbar({ user, settings, isAdmin = false }: NavbarProps) {
   return (
     <header className="sticky top-0 z-10 border-b border-neutral-200 bg-white">
       <div className="mx-auto flex h-14 max-w-[1280px] items-center gap-4 px-4">
@@ -27,6 +28,14 @@ export function Navbar({ user, settings }: NavbarProps) {
         </div>
 
         <div className="ml-auto flex shrink-0 items-center gap-3">
+          {isAdmin && (
+            <Link
+              to="/admin"
+              className="text-sm font-medium text-neutral-700 transition-colors hover:text-primary"
+            >
+              Admin
+            </Link>
+          )}
           <Link
             to="/posts/new"
             className="rounded-md bg-primary-soft px-4 py-1.5 text-sm font-medium text-primary-ink transition-colors hover:bg-primary hover:text-white"

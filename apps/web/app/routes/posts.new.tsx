@@ -2,7 +2,13 @@ import { Form, Link, redirect, useActionData } from "react-router";
 import type { ActionFunctionArgs } from "react-router";
 import { PostRepository } from "@rinf/core";
 import { Button } from "@rinf/ui";
-import { authSettings, boot, currentUser } from "../plugins.server";
+import {
+  authSettings,
+  boot,
+  currentUser,
+  moderationSettings,
+  userHasPermission,
+} from "../plugins.server";
 
 export async function action({ request, context }: ActionFunctionArgs) {
   const db = context.cloudflare.env.DB;
@@ -22,8 +28,17 @@ export async function action({ request, context }: ActionFunctionArgs) {
     return { error: "You must sign in to post." };
   }
 
+  if (user && !(await userHasPermission(db, user.id, "post:create"))) {
+    return { error: "You do not have permission to create posts." };
+  }
+
+  // Pre-publication review: when enabled, new posts await moderation instead of
+  // being published immediately.
+  const moderation = await moderationSettings(db);
+  const status = moderation.prePublishReview ? "pending" : "published";
+
   const repo = new PostRepository(db);
-  const post = await repo.create({ title, content, authorId: user?.id ?? null });
+  const post = await repo.create({ title, content, authorId: user?.id ?? null, status });
 
   return redirect(`/posts/${post.id}`);
 }

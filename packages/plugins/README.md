@@ -7,10 +7,10 @@ Planned plugins (each is a workspace package under `packages/plugins/`):
 
 | Plugin | Purpose | Depends on | Status |
 |--------|---------|------------|--------|
-| `auth` | users, sessions, password + email-code login, avatar upload, edit profile, OAuth connector abstraction, anonymous-posting toggle | — | done |
+| `auth` | users, sessions, password + email-code login, tunable rate limiting, avatar upload, edit profile, super admin, anonymous-posting toggle | — | done |
 | `comments` | threaded comments on posts | `auth` | done |
-| `moderation` | pre-publication review queue, reports | `auth` | planned |
-| `admin` | role/permission identity system | `auth` | planned |
+| `admin` | RBAC: identity groups (roles), fixed permission catalog, user assignment, super-admin dashboard, pre-publication review | `auth` | done |
+| `moderation` | reports, appeal flow, review notifications | `admin` | planned |
 | `github` | GitHub OAuth connector | `auth` | planned |
 | `qq` | official QQ open-platform bot | — | planned |
 | `analytics` | visit and engagement statistics | — | planned |
@@ -48,6 +48,30 @@ Implemented capabilities:
   or all other devices from `/settings/sessions`.
 - **Account deletion** (`auth.deletion.purge_content`) — delete an account while
   either anonymizing (default) or purging its posts and comments.
+- **Super admin** — a deployer-configured account (`RINF_ADMIN_USERNAME` /
+  `RINF_ADMIN_PASSWORD`) that bypasses RBAC.
+- **Tunable rate limiting** — password-login and email-code thresholds are
+  adjustable via `SettingsStore` (see `auth.login.*` and `auth.verification.*`).
+
+## admin
+
+Role-based access control and site governance, layered on top of `auth`. The
+super admin (deployer-configured) is the only built-in privileged identity;
+ordinary privileges are granted by assigning users to **identity groups**
+(roles), each holding a subset of a **fixed permission catalog**.
+
+- **Fixed permission catalog** — posts (`post:create`, `post:edit:own`,
+  `post:delete:own`, `post:edit:any`, `post:delete:any`), comments
+  (`comment:create`, `comment:edit:own`, `comment:delete:own`,
+  `comment:delete:own_post`, `comment:edit:any`, `comment:delete:any`), and
+  moderation (`post:moderate`).
+- **Default permissions** — every signed-in user holds the `:own` permissions
+  (create/edit/delete their own posts and comments) without any role.
+- **Identity groups** — create, rename, delete roles; assign permissions and
+  members; manage users from `/admin`.
+- **Pre-publication review** (`moderation.pre_publish_review`, default off) —
+  when enabled, new posts are held as `pending` until a `post:moderate` holder
+  approves them in the `/moderation` queue.
 
 ## comments
 
