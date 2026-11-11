@@ -7,8 +7,10 @@ import { authSettings, boot } from "../plugins.server";
 const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 30;
 
 export async function loader({ request, context }: LoaderFunctionArgs) {
-  const url = new URL(request.url);
   const settings = await authSettings(context.cloudflare.env.DB);
+  if (!settings.enabled) throw redirect("/");
+
+  const url = new URL(request.url);
   return {
     settings,
     emailSent: url.searchParams.get("sent") === "1",
@@ -45,6 +47,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   invalid_email: "That email address is not valid.",
   email_failed: "We could not send the email. Please try again.",
   invalid_code: "That code is invalid or expired.",
+  rate_limited: "Too many requests. Please wait a moment and try again.",
 };
 
 export default function Login() {

@@ -79,7 +79,9 @@ export async function loginUser(
 export async function createSession(db: D1DatabaseLike, userId: string): Promise<string> {
   const token = crypto.randomUUID().replace(/-/g, "") + crypto.randomUUID().replace(/-/g, "");
   const tokenHash = await sha256(token);
-  await new SessionRepository(db).create(userId, tokenHash, Date.now() + SESSION_TTL_MS);
+  const sessions = new SessionRepository(db);
+  await sessions.deleteExpired(Date.now());
+  await sessions.create(userId, tokenHash, Date.now() + SESSION_TTL_MS);
   return token;
 }
 
@@ -256,17 +258,41 @@ export async function resetPassword(
   return true;
 }
 
+export interface DeleteAccountOptions {
+  /**
+   * When true, the user's posts and comments are deleted outright. When false
+   * (default), their author_id is nulled so community content is preserved as
+   * Anonymous.
+   */
+  purgeContent?: boolean;
+}
+
 /**
- * Deletes a user and everything tied to their identity. Posts are anonymized
- * (author_id set to null) so community content is preserved; sessions and
- * verification codes are removed.
+ * Deletes a user and everything tied to their identity. By default posts and
+ * comments are anonymized (author_id set to null) so community content is
+ * preserved; with `purgeContent` they are removed entirely. Sessions and
+ * verification codes are always removed.
+ *
+ * Note: `comments` is owned by the comments plugin, but it is a documented
+ * downstream of auth within this monorepo, so its `author_id` column is
+ * handled here to keep the account-deletion flow atomic.
  */
-export async function deleteAccount(db: D1DatabaseLike, userId: string): Promise<void> {
+export async function deleteAccount(
+  db: D1DatabaseLike,
+  userId: string,
+  options: DeleteAccountOptions = {}
+): Promise<void> {
   const users = new UserRepository(db);
   const user = await users.findById(userId);
   if (!user) return;
 
-  await db.prepare("UPDATE posts SET author_id = NULL WHERE author_id = ?").bind(userId).run();
+  if (options.purgeContent) {
+    await db.prepare("DELETE FROM posts WHERE author_id = ?").bind(userId).run();
+    await db.prepare("DELETE FROM comments WHERE author_id = ?").bind(userId).run();
+  } else {
+    await db.prepare("UPDATE posts SET author_id = NULL WHERE author_id = ?").bind(userId).run();
+    await db.prepare("UPDATE comments SET author_id = NULL WHERE author_id = ?").bind(userId).run();
+  }
 
   await new SessionRepository(db).deleteByUserId(userId);
   if (user.email) {
@@ -274,4 +300,60 @@ export async function deleteAccount(db: D1DatabaseLike, userId: string): Promise
   }
 
   await users.delete(userId);
+}
+
+export interface SessionInfo {
+  id: string;
+  current: boolean;
+  createdAt: number;
+  expiresAt: number;
+}
+
+/** Lists the current user's active sessions, flagging the one making the request. */
+export async function listUserSessions(
+  db: D1DatabaseLike,
+  request: Request,
+  userId: string
+): Promise<SessionInfo[]> {
+  const token = readCookie(request, SESSION_COOKIE);
+  const currentHash = token ? await sha256(token) : null;
+
+  const rows = await new SessionRepository(db).listByUserId(userId, Date.now());
+  return rows.map((row) => ({
+    id: row.id,
+    current: row.token_hash === currentHash,
+    createdAt: row.created_at,
+    expiresAt: row.expires_at,
+  }));
+}
+
+/** Revokes a single session, but only if it belongs to the given user. */
+export async function revokeSession(
+  db: D1DatabaseLike,
+  userId: string,
+  sessionId: string
+): Promise<void> {
+  const session = await db
+    .prepare("SELECT user_id FROM sessions WHERE id = ?")
+    .bind(sessionId)
+    .first<{ user_id: string }>();
+  if (!session || session.user_id !== userId) return;
+
+  await new SessionRepository(db).deleteById(sessionId);
+}
+
+/** Revokes every session for the user except the one making the request. */
+export async function revokeOtherSessions(
+  db: D1DatabaseLike,
+  request: Request,
+  userId: string
+): Promise<void> {
+  const token = readCookie(request, SESSION_COOKIE);
+  if (!token) return;
+
+  const currentHash = await sha256(token);
+  await db
+    .prepare("DELETE FROM sessions WHERE user_id = ? AND token_hash != ?")
+    .bind(userId, currentHash)
+    .run();
 }

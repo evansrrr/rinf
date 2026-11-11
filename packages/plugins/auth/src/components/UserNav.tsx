@@ -8,6 +8,10 @@ export interface UserNavProps {
 }
 
 export function UserNav({ user, settings }: UserNavProps) {
+  if (!settings.enabled) {
+    return null;
+  }
+
   if (!user) {
     return (
       <div className="flex items-center gap-2">

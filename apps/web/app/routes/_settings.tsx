@@ -4,6 +4,7 @@ const links = [
   { to: "/settings/profile", label: "Profile" },
   { to: "/settings/email", label: "Email" },
   { to: "/settings/password", label: "Password" },
+  { to: "/settings/sessions", label: "Sessions" },
   { to: "/settings/account", label: "Account" },
 ];
 

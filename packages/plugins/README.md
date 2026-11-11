@@ -33,7 +33,8 @@ Implemented capabilities:
 
 - **Password login** (`auth.credential.password`) — username + password.
 - **Email verification codes** (`auth.credential.email`) — passwordless login via
-  a one-time code sent through Resend (`RESEND_API_KEY`).
+  a one-time code sent through Resend (`RESEND_API_KEY`). Requests are rate
+  limited per email and per IP (`auth.verification.rate_limit`).
 - **Profile fields** (`auth.profile.nickname` / `.bio` / `.avatar`) — edit on the
   `/settings/profile` page.
 - **Avatar upload** — stored in R2 (`AVATARS` binding), compressed client-side
@@ -41,6 +42,12 @@ Implemented capabilities:
 - **User page** (`auth.profile.user_page`) — public `/users/:username`.
 - **Anonymous posting** (`auth.anonymous_posting`) — allow or require sign-in to
   post.
+- **Master switch** (`auth.enabled`) — when disabled the account system is not
+  registered and the site degrades to a pure-anonymous community.
+- **Session management** — list active sessions and revoke individual sessions
+  or all other devices from `/settings/sessions`.
+- **Account deletion** (`auth.deletion.purge_content`) — delete an account while
+  either anonymizing (default) or purging its posts and comments.
 
 ## comments
 

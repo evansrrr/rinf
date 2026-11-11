@@ -1,12 +1,15 @@
 import { redirect } from "react-router";
 import type { ActionFunctionArgs } from "react-router";
 import {
+  checkVerificationRateLimit,
+  clientIp,
   createVerificationCode,
   isValidEmail,
   isVerificationPurpose,
+  recordVerificationRequest,
   type VerificationPurpose,
 } from "@rinf/plugin-auth";
-import { boot } from "../plugins.server";
+import { authSettings, boot } from "../plugins.server";
 import { sendVerificationCode } from "../email.server";
 
 const PURPOSE_REDIRECT: Record<VerificationPurpose, string> = {
@@ -26,6 +29,18 @@ export async function action({ request, context }: ActionFunctionArgs) {
 
   if (!isValidEmail(email)) {
     return redirect(`${PURPOSE_REDIRECT[purpose]}?error=invalid_email`);
+  }
+
+  const settings = await authSettings(env.DB);
+  if (settings.verification.rateLimit) {
+    const ip = clientIp(request);
+    const limit = await checkVerificationRateLimit(env.DB, email, ip);
+    if (!limit.ok) {
+      return redirect(
+        `${PURPOSE_REDIRECT[purpose]}?error=rate_limited&retry_after=${limit.retryAfterSeconds ?? 60}`
+      );
+    }
+    await recordVerificationRequest(env.DB, email, ip, purpose);
   }
 
   const { code } = await createVerificationCode(env.DB, email, purpose);

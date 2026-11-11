@@ -29,4 +29,10 @@ export interface AuthSettings {
     github: boolean;
     google: boolean;
   };
+  verification: {
+    rateLimit: boolean;
+  };
+  deletion: {
+    purgeContent: boolean;
+  };
 }

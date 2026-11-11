@@ -34,5 +34,14 @@ CREATE TABLE IF NOT EXISTS verification_codes (
   created_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_verification_codes_email ON verification_codes (email, purpose);
+CREATE TABLE IF NOT EXISTS verification_rate_limits (
+  id         TEXT PRIMARY KEY,
+  email      TEXT NOT NULL,
+  ip         TEXT,
+  purpose    TEXT NOT NULL DEFAULT 'login',
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_vrl_email ON verification_rate_limits (email, created_at);
+CREATE INDEX IF NOT EXISTS idx_vrl_ip ON verification_rate_limits (ip, created_at);
 ALTER TABLE posts ADD COLUMN author_id TEXT REFERENCES users(id);
 `;

@@ -3,6 +3,7 @@ export * from "./crypto";
 export * from "./password";
 export * from "./permissions";
 export * from "./plugin";
+export * from "./rate-limit";
 export * from "./repository";
 export * from "./schema";
 export * from "./service";

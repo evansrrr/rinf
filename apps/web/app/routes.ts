@@ -18,6 +18,7 @@ export default [
     route("profile", "routes/settings.profile.tsx"),
     route("email", "routes/settings.email.tsx"),
     route("password", "routes/settings.password.tsx"),
+    route("sessions", "routes/settings.sessions.tsx"),
     route("account", "routes/settings.account.tsx"),
   ]),
 ] satisfies RouteConfig;

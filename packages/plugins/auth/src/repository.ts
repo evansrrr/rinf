@@ -157,4 +157,23 @@ export class SessionRepository {
   async deleteByUserId(userId: string): Promise<void> {
     await this.db.prepare("DELETE FROM sessions WHERE user_id = ?").bind(userId).run();
   }
+
+  /** Lists a user's active (non-expired) sessions, most recent first. */
+  async listByUserId(userId: string, now: number): Promise<SessionRow[]> {
+    const result = await this.db
+      .prepare("SELECT * FROM sessions WHERE user_id = ? AND expires_at > ? ORDER BY created_at DESC")
+      .bind(userId, now)
+      .all<SessionRow>();
+    return result.results;
+  }
+
+  /** Deletes a single session by its id. */
+  async deleteById(id: string): Promise<void> {
+    await this.db.prepare("DELETE FROM sessions WHERE id = ?").bind(id).run();
+  }
+
+  /** Deletes every expired session (best-effort cleanup). */
+  async deleteExpired(now: number): Promise<void> {
+    await this.db.prepare("DELETE FROM sessions WHERE expires_at <= ?").bind(now).run();
+  }
 }

@@ -13,6 +13,8 @@ export const AUTH_SETTING_KEYS = {
   credentialEmail: "auth.credential.email",
   connectorGithub: "auth.connector.github",
   connectorGoogle: "auth.connector.google",
+  verificationRateLimit: "auth.verification.rate_limit",
+  deletionPurgeContent: "auth.deletion.purge_content",
 } as const;
 
 export const DEFAULT_AUTH_SETTINGS: AuthSettings = {
@@ -21,6 +23,8 @@ export const DEFAULT_AUTH_SETTINGS: AuthSettings = {
   profile: { nickname: true, bio: true, avatar: true, avatarCompression: true, userPage: true },
   credential: { password: true, email: false },
   connector: { github: false, google: false },
+  verification: { rateLimit: true },
+  deletion: { purgeContent: false },
 };
 
 async function readBool(store: SettingsStore, key: string, fallback: boolean): Promise<boolean> {
@@ -42,6 +46,8 @@ export async function getAuthSettings(store: SettingsStore): Promise<AuthSetting
     email,
     github,
     google,
+    rateLimit,
+    purgeContent,
   ] = await Promise.all([
     readBool(store, AUTH_SETTING_KEYS.enabled, DEFAULT_AUTH_SETTINGS.enabled),
     readBool(store, AUTH_SETTING_KEYS.anonymousPosting, DEFAULT_AUTH_SETTINGS.anonymousPosting),
@@ -54,6 +60,8 @@ export async function getAuthSettings(store: SettingsStore): Promise<AuthSetting
     readBool(store, AUTH_SETTING_KEYS.credentialEmail, DEFAULT_AUTH_SETTINGS.credential.email),
     readBool(store, AUTH_SETTING_KEYS.connectorGithub, DEFAULT_AUTH_SETTINGS.connector.github),
     readBool(store, AUTH_SETTING_KEYS.connectorGoogle, DEFAULT_AUTH_SETTINGS.connector.google),
+    readBool(store, AUTH_SETTING_KEYS.verificationRateLimit, DEFAULT_AUTH_SETTINGS.verification.rateLimit),
+    readBool(store, AUTH_SETTING_KEYS.deletionPurgeContent, DEFAULT_AUTH_SETTINGS.deletion.purgeContent),
   ]);
 
   return {
@@ -62,5 +70,7 @@ export async function getAuthSettings(store: SettingsStore): Promise<AuthSetting
     profile: { nickname, bio, avatar, avatarCompression, userPage },
     credential: { password, email },
     connector: { github, google },
+    verification: { rateLimit },
+    deletion: { purgeContent },
   };
 }

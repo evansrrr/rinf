@@ -47,6 +47,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   email_failed: "We could not send the email. Please try again.",
   invalid_code: "That code is invalid or expired.",
   email_taken: "That email is already in use by another account.",
+  rate_limited: "Too many requests. Please wait a moment and try again.",
 };
 
 export default function SettingsEmail() {
