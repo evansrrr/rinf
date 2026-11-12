@@ -23,7 +23,7 @@ export function UserNav({ user, settings }: UserNavProps) {
         </Link>
         <Link
           to="/register"
-          className="rounded-md bg-primary-soft px-4 py-1.5 text-sm font-medium text-primary-ink transition-colors hover:bg-primary hover:text-white"
+          className="rounded-md bg-primary px-4 py-1.5 text-sm font-medium text-white transition-colors hover:bg-primary-hover"
         >
           Create account
         </Link>

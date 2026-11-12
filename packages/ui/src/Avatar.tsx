@@ -11,15 +11,24 @@ const sizeClasses: Record<NonNullable<AvatarProps["size"]>, string> = {
   lg: "h-12 w-12 text-base",
 };
 
+/**
+ * First letter/digit of a display name, skipping leading symbols (e.g. `@`,
+ * `_`, `-`). Falls back to `?` for an empty name.
+ */
+function getInitial(name: string): string {
+  const match = name.trim().match(/[\p{L}\p{N}]/u);
+  return (match ? match[0] : "?").toUpperCase();
+}
+
 export function Avatar({ name, src, size = "md", className = "" }: AvatarProps) {
-  const initial = name.trim().charAt(0).toUpperCase() || "?";
+  const initial = getInitial(name);
 
   if (src) {
     return (
       <img
         src={src}
         alt={name}
-        className={`rounded-full object-cover ${sizeClasses[size]} ${className}`}
+        className={`rounded-full border border-neutral-200 object-cover ${sizeClasses[size]} ${className}`}
       />
     );
   }
@@ -27,7 +36,7 @@ export function Avatar({ name, src, size = "md", className = "" }: AvatarProps) 
   return (
     <span
       aria-hidden="true"
-      className={`inline-flex shrink-0 items-center justify-center rounded-full bg-primary font-semibold text-white ${sizeClasses[size]} ${className}`}
+      className={`inline-flex shrink-0 items-center justify-center rounded-full border border-neutral-300 font-semibold text-neutral-500 ${sizeClasses[size]} ${className}`}
     >
       {initial}
     </span>
