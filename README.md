@@ -75,6 +75,31 @@ idempotently at startup by each plugin's schema, so no manual migration step is
 required. The `apps/web/migrations/` directory is retained only for
 pre-existing deployments and is kept idempotent.
 
+### Super admin
+
+The deployer boots the admin dashboard with environment credentials (set once
+as Worker secrets, then sign in with them on the login page):
+
+```bash
+wrangler secret put RINF_ADMIN_USERNAME   # e.g. admin
+wrangler secret put RINF_ADMIN_PASSWORD   # e.g. a strong password
+```
+
+### Custom domain
+
+To serve the app on your own domain (added as a zone in the same Cloudflare
+account), add a `routes` entry to `apps/web/wrangler.jsonc`:
+
+```jsonc
+"routes": [
+  { "pattern": "forum.example.com", "custom_domain": true }
+]
+```
+
+Wrangler creates the DNS record and the TLS certificate automatically on the
+next `pnpm deploy`. Enabling a custom domain disables the `*.workers.dev` URL
+unless `workers_dev` is explicitly set to `true`.
+
 Optional capabilities (feature-flagged in the `auth` plugin):
 
 - **Avatars** — create an R2 bucket (`wrangler r2 bucket create rinf-avatars`); it is
