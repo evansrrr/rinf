@@ -32,6 +32,12 @@ export async function action({ request, context }: ActionFunctionArgs) {
   }
 
   const settings = await authSettings(env.DB);
+  // Email login is a deployer-togglable credential method; gate the login
+  // purpose here too so it cannot be reached by posting directly.
+  if (purpose === "login" && !settings.credential.email) {
+    return redirect("/login");
+  }
+
   if (settings.verification.rateLimit) {
     const ip = clientIp(request);
     const limit = await checkVerificationRateLimit(env.DB, email, ip, {

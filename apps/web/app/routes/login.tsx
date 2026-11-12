@@ -28,6 +28,9 @@ export async function loader({ request, context }: LoaderFunctionArgs) {
   return {
     settings,
     providers,
+    // The deployer-configured super admin signs in with the username/password
+    // form, so that form stays available even when password login is disabled.
+    adminConfigured: Boolean(env.RINF_ADMIN_USERNAME && env.RINF_ADMIN_PASSWORD),
     emailSent: url.searchParams.get("sent") === "1",
     email: url.searchParams.get("email") ?? "",
     error: url.searchParams.get("error") ?? null,
@@ -96,8 +99,12 @@ const ERROR_MESSAGES: Record<string, string> = {
 };
 
 export default function Login() {
-  const { settings, providers, emailSent, email, error } = useLoaderData<typeof loader>();
+  const { settings, providers, emailSent, email, error, adminConfigured } =
+    useLoaderData<typeof loader>();
   const actionData = useActionData<typeof action>();
+
+  const passwordLoginEnabled = settings.credential.password || adminConfigured;
+  const anyMethodEnabled = passwordLoginEnabled || settings.credential.email || providers.length > 0;
 
   return (
     <main className="mx-auto max-w-md px-4 py-12">
@@ -123,46 +130,54 @@ export default function Login() {
         </div>
       )}
 
-      <Form method="post" className="mt-6 space-y-4">
-        <div>
-          <label htmlFor="username" className="mb-1.5 block text-sm font-medium text-neutral-700">
-            Username
-          </label>
-          <input
-            id="username"
-            name="username"
-            autoComplete="username"
-            required
-            className="w-full rounded-md border border-neutral-300 px-3 py-2.5 placeholder:text-neutral-400 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-          />
-        </div>
-
-        <div>
-          <label htmlFor="password" className="mb-1.5 block text-sm font-medium text-neutral-700">
-            Password
-          </label>
-          <input
-            id="password"
-            name="password"
-            type="password"
-            autoComplete="current-password"
-            required
-            className="w-full rounded-md border border-neutral-300 px-3 py-2.5 placeholder:text-neutral-400 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-          />
-        </div>
-
-        {actionData?.error && <p className="text-sm text-red-600">{actionData.error}</p>}
-
-        <Button type="submit" className="w-full">
-          Log in
-        </Button>
-
-        <p className="text-right">
-          <Link to="/auth/reset-password" className="text-sm text-primary hover:underline">
-            Forgot password?
-          </Link>
+      {!anyMethodEnabled && (
+        <p className="mt-6 rounded-md border border-neutral-200 bg-neutral-50 px-4 py-3 text-sm text-neutral-600">
+          No sign-in methods are enabled right now.
         </p>
-      </Form>
+      )}
+
+      {passwordLoginEnabled && (
+        <Form method="post" className="mt-6 space-y-4">
+          <div>
+            <label htmlFor="username" className="mb-1.5 block text-sm font-medium text-neutral-700">
+              Username
+            </label>
+            <input
+              id="username"
+              name="username"
+              autoComplete="username"
+              required
+              className="w-full rounded-md border border-neutral-300 px-3 py-2.5 placeholder:text-neutral-400 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="password" className="mb-1.5 block text-sm font-medium text-neutral-700">
+              Password
+            </label>
+            <input
+              id="password"
+              name="password"
+              type="password"
+              autoComplete="current-password"
+              required
+              className="w-full rounded-md border border-neutral-300 px-3 py-2.5 placeholder:text-neutral-400 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+            />
+          </div>
+
+          {actionData?.error && <p className="text-sm text-red-600">{actionData.error}</p>}
+
+          <Button type="submit" className="w-full">
+            Log in
+          </Button>
+
+          <p className="text-right">
+            <Link to="/auth/reset-password" className="text-sm text-primary hover:underline">
+              Forgot password?
+            </Link>
+          </p>
+        </Form>
+      )}
 
       {settings.credential.email && (
         <div className="mt-8 border-t border-neutral-200 pt-6">
@@ -223,12 +238,14 @@ export default function Login() {
         </div>
       )}
 
-      <p className="mt-6 text-sm text-neutral-600">
-        No account yet?{" "}
-        <Link to="/register" className="font-medium text-primary hover:underline">
-          Create one
-        </Link>
-      </p>
+      {settings.credential.password && (
+        <p className="mt-6 text-sm text-neutral-600">
+          No account yet?{" "}
+          <Link to="/register" className="font-medium text-primary hover:underline">
+            Create one
+          </Link>
+        </p>
+      )}
     </main>
   );
 }

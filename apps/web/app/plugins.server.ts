@@ -150,7 +150,15 @@ export async function usersById(db: D1Database, ids: string[]): Promise<Map<stri
 
 export async function commentSettings(db: D1Database): Promise<CommentSettings> {
   await boot(db);
-  return readCommentSettings(new D1SettingsStore(db));
+  const settings = readCommentSettings(new D1SettingsStore(db));
+  // When the account system is disabled there is no way to sign in, so
+  // anonymous comments must be allowed for commenting to be usable at all.
+  // (The comments plugin itself "falls back to anonymous authorship" precisely
+  // to support the auth-less build.)
+  if (!(await authIsEnabled(db))) {
+    return { ...settings, allowAnonymous: true };
+  }
+  return settings;
 }
 
 export async function markdownSettings(db: D1Database): Promise<MarkdownSettings> {

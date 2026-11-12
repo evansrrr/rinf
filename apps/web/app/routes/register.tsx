@@ -9,12 +9,19 @@ const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 30;
 export async function loader({ context }: LoaderFunctionArgs) {
   const settings = await authSettings(context.cloudflare.env.DB);
   if (!settings.enabled) throw redirect("/");
+  // Registration creates a username + password account, so it is gated on
+  // password login. Email and OAuth flows create accounts on their own.
+  if (!settings.credential.password) throw redirect("/");
   return { settings };
 }
 
 export async function action({ request, context }: ActionFunctionArgs) {
   const db = context.cloudflare.env.DB;
   const settings = await authSettings(db);
+
+  if (!settings.enabled || !settings.credential.password) {
+    throw redirect("/");
+  }
 
   const formData = await request.formData();
   const username = String(formData.get("username") ?? "").trim();

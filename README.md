@@ -68,8 +68,12 @@ The web app stores data in a Cloudflare D1 database bound as `DB`:
 1. Sign in to Cloudflare: `wrangler login`.
 2. `cd apps/web && wrangler d1 create rinf` to create the database.
 3. Copy the returned `database_id` into `apps/web/wrangler.jsonc`.
-4. `wrangler d1 migrations apply rinf --local` to apply migrations.
-5. `pnpm deploy` to ship to Cloudflare Workers.
+4. `pnpm deploy` to ship to Cloudflare Workers.
+
+All tables (posts, users, sessions, comments, roles, reports, …) are created
+idempotently at startup by each plugin's schema, so no manual migration step is
+required. The `apps/web/migrations/` directory is retained only for
+pre-existing deployments and is kept idempotent.
 
 Optional capabilities (feature-flagged in the `auth` plugin):
 

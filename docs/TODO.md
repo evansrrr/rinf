@@ -27,6 +27,15 @@ _No deferred account-system work remains._
 
 ## Done (for reference)
 
+- **Forum completeness pass** (before Phase 7) — made the `posts` table
+  self-contained in `CORE_SCHEMA` (it previously only existed in the legacy
+  migration, so a fresh deploy without `wrangler d1 migrations apply` would fail
+  on the first post with "no such table: posts"); allowed anonymous comments
+  when `auth.enabled` is off (comments otherwise became unreachable); exposed
+  the previously-hidden deployer toggles in **Admin → Settings** (anonymous
+  posting, anonymous comments, profile fields, credential methods, purge-on-
+  delete) and wired up `auth.credential.password` to actually gate the
+  password-login and registration forms.
 - Pre-publication review (toggle + pending queue + approve/reject) — Phase 5/6,
   in `@rinf/plugin-admin`.
 - Post & comment deletion + report system — Phase 5.
