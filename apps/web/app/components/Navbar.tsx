@@ -18,14 +18,20 @@ export function Navbar({ user, settings, isAdmin = false }: NavbarProps) {
           <span className="text-lg font-bold tracking-tight text-neutral-900">rinf</span>
         </Link>
 
-        <div className="hidden min-w-0 flex-1 justify-center md:flex">
+        <form
+          action="/search"
+          method="get"
+          role="search"
+          className="hidden min-w-0 flex-1 justify-center md:flex"
+        >
           <input
             type="search"
+            name="q"
             placeholder="Search..."
             aria-label="Search"
             className="h-9 w-full max-w-md rounded-md border border-neutral-300 px-3 text-sm placeholder:text-neutral-400 focus:border-primary focus:outline-none"
           />
-        </div>
+        </form>
 
         <div className="ml-auto flex shrink-0 items-center gap-3">
           {isAdmin && (

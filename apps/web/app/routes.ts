@@ -5,6 +5,7 @@ export default [
     index("routes/_index.tsx"),
     route("posts/:id", "routes/posts.$id.tsx"),
     route("users/:username", "routes/users.$username.tsx"),
+    route("search", "routes/search.tsx"),
   ]),
   route("posts/new", "routes/posts.new.tsx"),
   route("posts/:id/comments", "routes/posts.$id.comments.tsx"),

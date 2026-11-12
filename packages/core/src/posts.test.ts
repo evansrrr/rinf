@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { D1DatabaseLike, D1PreparedStatementLike, D1Result } from "./db";
-import { PostRepository } from "./posts";
+import { PostRepository, escapeLike } from "./posts";
 
 class FakeStatement implements D1PreparedStatementLike {
   values: unknown[] = [];
@@ -44,5 +44,25 @@ describe("PostRepository", () => {
       post.created_at,
       post.updated_at,
     ]);
+  });
+});
+
+describe("escapeLike", () => {
+  it("escapes LIKE wildcards so they match literally", () => {
+    expect(escapeLike("100% done")).toBe("100\\% done");
+    expect(escapeLike("a_b")).toBe("a\\_b");
+    expect(escapeLike("back\\slash")).toBe("back\\\\slash");
+    expect(escapeLike("plain text")).toBe("plain text");
+  });
+});
+
+describe("PostRepository.search", () => {
+  it("binds escaped patterns for title and content", async () => {
+    const db = new FakeDb();
+    const repo = new PostRepository(db);
+
+    await repo.search("100% done");
+
+    expect(db.statement.values).toEqual(["%100\\% done%", "%100\\% done%", 50, 0]);
   });
 });

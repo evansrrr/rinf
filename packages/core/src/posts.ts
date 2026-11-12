@@ -1,6 +1,11 @@
 import type { D1DatabaseLike } from "./db";
 import type { NewPost, Post } from "./types";
 
+/** Escapes LIKE wildcards (`%`, `_`, `\`) so user input matches literally. */
+export function escapeLike(input: string): string {
+  return input.replace(/[\\%_]/g, (ch) => `\\${ch}`);
+}
+
 export class PostRepository {
   constructor(private db: D1DatabaseLike) {}
 
@@ -10,6 +15,22 @@ export class PostRepository {
         "SELECT * FROM posts WHERE status = 'published' ORDER BY created_at DESC LIMIT ? OFFSET ?"
       )
       .bind(limit, offset)
+      .all<Post>();
+    return result.results;
+  }
+
+  /**
+   * Full-text-ish search over published posts by title or content, using
+   * case-insensitive `LIKE` substring matching. The query is escaped so
+   * `%`/`_`/`\` are treated literally rather than as wildcards.
+   */
+  async search(query: string, limit = 50, offset = 0): Promise<Post[]> {
+    const pattern = `%${escapeLike(query)}%`;
+    const result = await this.db
+      .prepare(
+        "SELECT * FROM posts WHERE status = 'published' AND (title LIKE ? ESCAPE '\\' OR content LIKE ? ESCAPE '\\') ORDER BY created_at DESC LIMIT ? OFFSET ?"
+      )
+      .bind(pattern, pattern, limit, offset)
       .all<Post>();
     return result.results;
   }
