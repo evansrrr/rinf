@@ -30,6 +30,11 @@ import {
   type MarkdownSettings,
 } from "@rinf/plugin-markdown";
 import {
+  getOAuthSettings as readOAuthSettings,
+  oauthPlugin,
+  type OAuthSettings,
+} from "@rinf/plugin-oauth";
+import {
   adminPlugin,
   approvePost,
   assignRoleToUser,
@@ -81,6 +86,9 @@ export function boot(db: D1Database): Promise<void> {
       if (authEnabled) {
         registry.register(authPlugin);
         registry.register(adminPlugin);
+        // OAuth owns oauth_accounts (references users), so it is registered only
+        // alongside auth.
+        registry.register(oauthPlugin);
       }
       // Comments owns its own schema and falls back to anonymous authorship, so
       // it stays registered even when the account system is disabled.
@@ -148,6 +156,11 @@ export async function commentSettings(db: D1Database): Promise<CommentSettings> 
 export async function markdownSettings(db: D1Database): Promise<MarkdownSettings> {
   await boot(db);
   return readMarkdownSettings(new D1SettingsStore(db));
+}
+
+export async function oauthSettings(db: D1Database): Promise<OAuthSettings> {
+  await boot(db);
+  return readOAuthSettings(new D1SettingsStore(db));
 }
 
 // ---- admin / RBAC ----

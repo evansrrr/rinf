@@ -11,8 +11,8 @@ Planned plugins (each is a workspace package under `packages/plugins/`):
 | `comments` | threaded comments on posts | `auth` | done |
 | `admin` | RBAC: identity groups (roles), fixed permission catalog, user assignment, super-admin dashboard, pre-publication review | `auth` | done |
 | `markdown` | Markdown editor (with preview) and rendering for posts and comments | — | done |
+| `oauth` | OAuth / SSO login (GitHub, Google, OpenID Connect), deployer-configured | `auth` | done |
 | `moderation` | reports, appeal flow, review notifications | `admin` | planned |
-| `github` | GitHub OAuth connector | `auth` | planned |
 | `qq` | official QQ open-platform bot | — | planned |
 | `analytics` | visit and engagement statistics | — | planned |
 | `levels` | gamification / levels | `auth` | planned |
@@ -102,3 +102,30 @@ verbatim rendering.
   server; card excerpts are reduced to plain text via `markdownToPlainText`.
 - **Decoupled from comments** — the `comments` plugin accepts an optional
   `renderContent` / `EditorComponent` prop, so it never depends on `markdown`.
+
+## oauth
+
+OAuth / SSO login as an optional plugin. It implements the authorization-code
+flow for three providers — GitHub, Google, and a generic OpenID Connect SSO —
+all sharing one code path. Every provider is **disabled by default** and must be
+turned on in two steps:
+
+1. **Configure client credentials** via Worker environment variables:
+   - GitHub: `OAUTH_GITHUB_CLIENT_ID` / `OAUTH_GITHUB_CLIENT_SECRET`
+   - Google: `OAUTH_GOOGLE_CLIENT_ID` / `OAUTH_GOOGLE_CLIENT_SECRET`
+   - OIDC SSO: `OAUTH_OIDC_ISSUER` / `OAUTH_OIDC_CLIENT_ID` / `OAUTH_OIDC_CLIENT_SECRET`
+2. **Enable it** via `oauth.github.enabled` / `oauth.google.enabled` /
+   `oauth.oidc.enabled` (the super admin can toggle these under `/admin/settings`).
+
+- **CSRF-safe** — each login emits a random `state`, stored hashed in D1, and
+  validated on the callback before the code is exchanged.
+- **Account linking** — a provider identity is matched to an existing account by
+  `oauth_accounts` or by email, otherwise a new account is created (username
+  derived from the profile and de-duplicated).
+- **Reuses auth sessions** — a successful login creates the same opaque session
+  token the password/email flows use.
+- **OIDC discovery** — the SSO provider discovers its endpoints from the
+  issuer's `.well-known/openid-configuration`.
+
+Routes: `GET /auth/oauth/:provider` starts the flow; `GET /auth/oauth/:provider/callback`
+completes it.

@@ -5,14 +5,10 @@ file when items land or are dropped.
 
 ## Deferred from earlier phases
 
-1. **OAuth connectors (GitHub / Google)** — deployer-configured; requires
-   per-platform OAuth app credentials. The `OAuthConnector` abstraction already
-   exists in `@rinf/plugin-auth`.
-2. **SSO login** — deployer-configured (OIDC/OAuth2). Not implemented.
+_No deferred account-system work remains._
 
 ## Future plugins (Phase 7)
 
-- `github` — GitHub profile integration.
 - `qq` — official QQ open-platform bot (webhook callback).
 - `analytics` — visit and engagement statistics.
 - `levels` — gamification / trust levels.
@@ -40,4 +36,7 @@ file when items land or are dropped.
   explicit decision removes (resolve) or keeps (dismiss) the content.
 - Markdown editor plugin (`@rinf/plugin-markdown`) — `markdown.enabled` toggle,
   Write/Preview editor, XSS-safe server-side rendering, plain-text excerpts.
+- OAuth / SSO plugin (`@rinf/plugin-oauth`) — GitHub + Google + OIDC SSO,
+  deployer-configured via env, per-provider `oauth.*.enabled` toggles (default
+  off), CSRF-safe `state` flow, account linking by provider id or email.
 

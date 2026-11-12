@@ -10,17 +10,24 @@ import {
   recordLoginAttempt,
   sessionCookie,
 } from "@rinf/plugin-auth";
-import { authSettings, boot } from "../plugins.server";
+import { listProviderStatuses } from "@rinf/plugin-oauth";
+import { authSettings, boot, oauthSettings } from "../plugins.server";
 
 const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 30;
 
 export async function loader({ request, context }: LoaderFunctionArgs) {
-  const settings = await authSettings(context.cloudflare.env.DB);
+  const env = context.cloudflare.env;
+  const db = env.DB;
+  const settings = await authSettings(db);
   if (!settings.enabled) throw redirect("/");
+
+  const oauth = await oauthSettings(db);
+  const providers = listProviderStatuses(env, oauth).filter((p) => p.enabled && p.configured);
 
   const url = new URL(request.url);
   return {
     settings,
+    providers,
     emailSent: url.searchParams.get("sent") === "1",
     email: url.searchParams.get("email") ?? "",
     error: url.searchParams.get("error") ?? null,
@@ -89,13 +96,32 @@ const ERROR_MESSAGES: Record<string, string> = {
 };
 
 export default function Login() {
-  const { settings, emailSent, email, error } = useLoaderData<typeof loader>();
+  const { settings, providers, emailSent, email, error } = useLoaderData<typeof loader>();
   const actionData = useActionData<typeof action>();
 
   return (
     <main className="mx-auto max-w-md px-4 py-12">
       <h1 className="text-2xl font-bold text-neutral-900">Welcome back</h1>
       <p className="mt-1 text-sm text-neutral-600">Log in to post with your identity.</p>
+
+      {providers.length > 0 && (
+        <div className="mt-6 space-y-2">
+          {providers.map((provider) => (
+            <a
+              key={provider.id}
+              href={`/auth/oauth/${provider.id}`}
+              className="flex w-full items-center justify-center rounded-md border border-neutral-300 px-4 py-2.5 text-sm font-medium text-neutral-700 transition-colors hover:border-neutral-400 hover:text-neutral-900"
+            >
+              Continue with {provider.displayName}
+            </a>
+          ))}
+          <div className="flex items-center gap-3 py-1">
+            <div className="h-px flex-1 bg-neutral-200" />
+            <span className="text-xs text-neutral-500">or</span>
+            <div className="h-px flex-1 bg-neutral-200" />
+          </div>
+        </div>
+      )}
 
       <Form method="post" className="mt-6 space-y-4">
         <div>

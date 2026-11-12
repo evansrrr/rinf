@@ -4,7 +4,14 @@ import { Button } from "@rinf/ui";
 import { AUTH_SETTING_KEYS } from "@rinf/plugin-auth";
 import { MODERATION_SETTING_KEYS } from "@rinf/plugin-admin";
 import { MARKDOWN_SETTING_KEYS } from "@rinf/plugin-markdown";
-import { authSettings, markdownSettings, moderationSettings, setSetting } from "../../plugins.server";
+import { OAUTH_SETTING_KEYS } from "@rinf/plugin-oauth";
+import {
+  authSettings,
+  markdownSettings,
+  moderationSettings,
+  oauthSettings,
+  setSetting,
+} from "../../plugins.server";
 import { requireSuperAdmin } from "./guards.server";
 
 const INT_KEYS = [
@@ -19,12 +26,13 @@ const INT_KEYS = [
 export async function loader({ request, context }: LoaderFunctionArgs) {
   const db = context.cloudflare.env.DB;
   await requireSuperAdmin(db, request);
-  const [auth, moderation, markdown] = await Promise.all([
+  const [auth, moderation, markdown, oauth] = await Promise.all([
     authSettings(db),
     moderationSettings(db),
     markdownSettings(db),
+    oauthSettings(db),
   ]);
-  return { auth, moderation, markdown };
+  return { auth, moderation, markdown, oauth };
 }
 
 export async function action({ request, context }: ActionFunctionArgs) {
@@ -48,6 +56,10 @@ export async function action({ request, context }: ActionFunctionArgs) {
     MARKDOWN_SETTING_KEYS.enabled,
     formData.get("markdown_enabled") === "on" ? "true" : "false"
   );
+
+  for (const key of [OAUTH_SETTING_KEYS.github, OAUTH_SETTING_KEYS.google, OAUTH_SETTING_KEYS.oidc]) {
+    await setSetting(db, key, formData.get(key) === "on" ? "true" : "false");
+  }
 
   for (const key of INT_KEYS) {
     const value = String(formData.get(key) ?? "").trim();
@@ -87,7 +99,7 @@ function NumberField({
 }
 
 export default function Settings() {
-  const { auth, moderation, markdown } = useLoaderData<typeof loader>();
+  const { auth, moderation, markdown, oauth } = useLoaderData<typeof loader>();
 
   return (
     <section>
@@ -186,6 +198,41 @@ export default function Settings() {
             When enabled, posts and comments are authored with a Markdown editor (with preview) and
             rendered as formatted HTML. Disabled keeps the plain-text editor.
           </p>
+        </div>
+
+        <div className="space-y-4 rounded-lg border border-neutral-200 bg-white p-5">
+          <h3 className="text-base font-semibold text-neutral-800">OAuth / SSO login</h3>
+          <p className="text-xs text-neutral-500">
+            Each provider must also be configured with client credentials via Worker environment
+            variables. Disabled by default.
+          </p>
+          <label className="flex items-center gap-2 text-sm text-neutral-700">
+            <input
+              type="checkbox"
+              name={OAUTH_SETTING_KEYS.github}
+              defaultChecked={oauth.github}
+              className="h-4 w-4 rounded border-neutral-300 text-primary focus:ring-primary"
+            />
+            GitHub (OAUTH_GITHUB_CLIENT_ID / SECRET)
+          </label>
+          <label className="flex items-center gap-2 text-sm text-neutral-700">
+            <input
+              type="checkbox"
+              name={OAUTH_SETTING_KEYS.google}
+              defaultChecked={oauth.google}
+              className="h-4 w-4 rounded border-neutral-300 text-primary focus:ring-primary"
+            />
+            Google (OAUTH_GOOGLE_CLIENT_ID / SECRET)
+          </label>
+          <label className="flex items-center gap-2 text-sm text-neutral-700">
+            <input
+              type="checkbox"
+              name={OAUTH_SETTING_KEYS.oidc}
+              defaultChecked={oauth.oidc}
+              className="h-4 w-4 rounded border-neutral-300 text-primary focus:ring-primary"
+            />
+            OpenID Connect SSO (OAUTH_OIDC_ISSUER / CLIENT_ID / SECRET)
+          </label>
         </div>
 
         <Button type="submit">Save settings</Button>

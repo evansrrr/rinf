@@ -2,7 +2,7 @@
 
 A lightweight, fast, and modular community platform for schools — forum, bulletin board, and confession wall — built to run entirely on the Cloudflare free tier.
 
-> **Status:** pre-alpha — the posting core and the feature-flag-driven account system (auth) are implemented. Comments, moderation, admin, and integrations are upcoming plugins.
+> **Status:** pre-alpha — the posting core, account system (auth), comments, moderation, admin/RBAC, Markdown editor, and OAuth/SSO login are implemented. QQ bot, analytics, and levels are upcoming plugins.
 
 ## What is rinf?
 
@@ -79,6 +79,14 @@ Optional capabilities (feature-flagged in the `auth` plugin):
 - **Email verification codes** — set the Resend secret
   (`wrangler secret put RESEND_API_KEY`, plus optional `RESEND_FROM`). Without a key,
   verification codes are logged to the console for local testing.
+- **OAuth / SSO login** — configure a provider's client credentials as Worker
+  secrets (`OAUTH_GITHUB_CLIENT_ID`/`SECRET`, `OAUTH_GOOGLE_CLIENT_ID`/`SECRET`, or
+  `OAUTH_OIDC_ISSUER`/`CLIENT_ID`/`SECRET`), then enable it under **Admin → Settings**
+  (`oauth.github.enabled`, `oauth.google.enabled`, `oauth.oidc.enabled`). All
+  providers are disabled by default. The OAuth redirect URI is
+  `https://<your-domain>/auth/oauth/<provider>/callback`.
+- **Markdown editor** — enable under **Admin → Settings** (`markdown.enabled`) to
+  author and render posts and comments as Markdown; disabled by default.
 
 ## Documentation
 

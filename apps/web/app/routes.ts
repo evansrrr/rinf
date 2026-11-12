@@ -14,6 +14,8 @@ export default [
   route("auth/request-code", "routes/auth.request-code.tsx"),
   route("auth/verify-code", "routes/auth.verify-code.tsx"),
   route("auth/reset-password", "routes/auth.reset-password.tsx"),
+  route("auth/oauth/:provider", "routes/auth.oauth.$provider.tsx"),
+  route("auth/oauth/:provider/callback", "routes/auth.oauth.$provider.callback.tsx"),
   route("settings", "routes/_settings.tsx", [
     route("profile", "routes/settings.profile.tsx"),
     route("email", "routes/settings.email.tsx"),
