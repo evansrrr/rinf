@@ -23,7 +23,7 @@ export function UserNav({ user, settings }: UserNavProps) {
         </Link>
         <Link
           to="/register"
-          className="rounded-md bg-primary px-4 py-1.5 text-sm font-medium text-white transition-colors hover:bg-primary-hover"
+          className="rounded-md border border-primary px-4 py-2 text-sm font-medium text-primary transition-colors hover:bg-primary hover:text-white"
         >
           Create account
         </Link>
@@ -49,12 +49,6 @@ export function UserNav({ user, settings }: UserNavProps) {
       ) : (
         avatar
       )}
-      <Link
-        to="/settings/profile"
-        className="hidden text-sm font-medium text-neutral-700 transition-colors hover:text-primary sm:inline"
-      >
-        Edit profile
-      </Link>
       <Form method="post" action="/logout">
         <Button type="submit" variant="ghost" size="sm">
           Log out

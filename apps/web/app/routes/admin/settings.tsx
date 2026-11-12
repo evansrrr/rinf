@@ -13,6 +13,7 @@ import {
   moderationSettings,
   oauthSettings,
   setSetting,
+  themeMode,
 } from "../../plugins.server";
 import { requireSuperAdmin } from "./guards.server";
 
@@ -47,14 +48,15 @@ const BOOLEAN_KEYS = [
 export async function loader({ request, context }: LoaderFunctionArgs) {
   const db = context.cloudflare.env.DB;
   await requireSuperAdmin(db, request);
-  const [auth, moderation, comments, markdown, oauth] = await Promise.all([
+  const [auth, moderation, comments, markdown, oauth, theme] = await Promise.all([
     authSettings(db),
     moderationSettings(db),
     commentSettings(db),
     markdownSettings(db),
     oauthSettings(db),
+    themeMode(db),
   ]);
-  return { auth, moderation, comments, markdown, oauth };
+  return { auth, moderation, comments, markdown, oauth, theme };
 }
 
 export async function action({ request, context }: ActionFunctionArgs) {
@@ -67,9 +69,19 @@ export async function action({ request, context }: ActionFunctionArgs) {
     await setSetting(db, key, formData.get(key) === "on" ? "true" : "false");
   }
 
+  const themeValue = String(formData.get("theme_mode") ?? "system");
+  await setSetting(db, "theme.mode", ["light", "dark", "system"].includes(themeValue) ? themeValue : "system");
+
   for (const key of BOOLEAN_KEYS) {
     await setSetting(db, key, formData.get(key) === "on" ? "true" : "false");
   }
+
+  const tierValue = String(formData.get("avatar_compression_tier") ?? "medium");
+  await setSetting(
+    db,
+    AUTH_SETTING_KEYS.profileAvatarCompressionTier,
+    ["small", "medium", "large"].includes(tierValue) ? tierValue : "medium"
+  );
 
   await setSetting(
     db,
@@ -152,13 +164,37 @@ function ToggleField({
 }
 
 export default function Settings() {
-  const { auth, moderation, comments, markdown, oauth } = useLoaderData<typeof loader>();
+  const { auth, moderation, comments, markdown, oauth, theme } = useLoaderData<typeof loader>();
 
   return (
     <section>
       <h2 className="text-lg font-semibold text-neutral-800">Site settings</h2>
 
       <form method="post" className="mt-4 space-y-8">
+        <div className="space-y-4 rounded-lg border border-neutral-200 bg-white p-5">
+          <h3 className="text-base font-semibold text-neutral-800">Appearance</h3>
+          <p className="text-xs text-neutral-500">
+            Site-wide theme. “System” follows each visitor’s operating-system preference.
+          </p>
+          <div className="flex gap-5">
+            {(["light", "dark", "system"] as const).map((mode) => (
+              <label
+                key={mode}
+                className="flex items-center gap-1.5 text-sm text-neutral-700 capitalize"
+              >
+                <input
+                  type="radio"
+                  name="theme_mode"
+                  value={mode}
+                  defaultChecked={theme === mode}
+                  className="h-4 w-4 border-neutral-300 text-primary focus:ring-primary"
+                />
+                {mode}
+              </label>
+            ))}
+          </div>
+        </div>
+
         <div className="space-y-4 rounded-lg border border-neutral-200 bg-white p-5">
           <h3 className="text-base font-semibold text-neutral-800">Posting & comments</h3>
           <ToggleField
@@ -193,10 +229,30 @@ export default function Settings() {
           />
           <ToggleField
             name={AUTH_SETTING_KEYS.profileAvatarCompression}
-            label="Avatar compression tier"
+            label="Avatar compression"
             checked={auth.profile.avatarCompression}
-            hint="Lets users pick a compression tier (small / medium / large) when uploading."
+            hint="Compress uploaded avatars to the tier selected below. Admin-controlled; users no longer choose."
           />
+          <div>
+            <p className="mb-1.5 text-sm text-neutral-700">Compression tier</p>
+            <div className="flex gap-5">
+              {(["small", "medium", "large"] as const).map((tier) => (
+                <label
+                  key={tier}
+                  className="flex items-center gap-1.5 text-sm text-neutral-700 capitalize"
+                >
+                  <input
+                    type="radio"
+                    name="avatar_compression_tier"
+                    value={tier}
+                    defaultChecked={auth.profile.avatarCompressionTier === tier}
+                    className="h-4 w-4 border-neutral-300 text-primary focus:ring-primary"
+                  />
+                  {tier}
+                </label>
+              ))}
+            </div>
+          </div>
           <ToggleField
             name={AUTH_SETTING_KEYS.profileUserPage}
             label="Public profile pages"

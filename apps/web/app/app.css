@@ -7,6 +7,11 @@
 @source "../../../packages/ui";
 @source "../../../packages/plugins";
 
+/* Dark mode is class-based: the `dark` class is toggled on <html> by an
+   inline script (see root.tsx) from the site theme setting + the system
+   preference. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --color-primary: #404ed3;
   --color-primary-hover: #333ea9;

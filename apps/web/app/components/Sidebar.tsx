@@ -16,9 +16,9 @@ export function Sidebar() {
         </Link>
       </section>
 
-      <section className="rounded-lg bg-white p-5 shadow-sm">
-        <h2 className="text-lg font-bold text-neutral-900">About rinf</h2>
-        <p className="mt-2 text-sm leading-relaxed text-neutral-600">
+      <section className="rounded-lg bg-white p-5 shadow-sm dark:bg-neutral-900">
+        <h2 className="text-lg font-bold text-neutral-900 dark:text-neutral-100">About rinf</h2>
+        <p className="mt-2 text-sm leading-relaxed text-neutral-600 dark:text-neutral-400">
           A lightweight community platform for schools — forum, bulletin board, and confession
           wall.
         </p>

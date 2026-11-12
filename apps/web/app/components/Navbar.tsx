@@ -9,13 +9,13 @@ export interface NavbarProps {
 
 export function Navbar({ user, settings, isAdmin = false }: NavbarProps) {
   return (
-    <header className="sticky top-0 z-10 border-b border-neutral-200 bg-white">
+    <header className="sticky top-0 z-10 border-b border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900">
       <div className="mx-auto flex h-14 max-w-[1280px] items-center gap-4 px-4">
         <Link to="/" className="flex shrink-0 items-center gap-2">
           <span className="flex h-7 w-7 items-center justify-center rounded-md bg-primary text-sm font-bold text-white">
             r
           </span>
-          <span className="text-lg font-bold tracking-tight text-neutral-900">rinf</span>
+          <span className="text-lg font-bold tracking-tight text-neutral-900 dark:text-neutral-100">rinf</span>
         </Link>
 
         <form
@@ -43,7 +43,7 @@ export function Navbar({ user, settings, isAdmin = false }: NavbarProps) {
               name="q"
               placeholder="Search..."
               aria-label="Search"
-              className="h-9 w-full rounded-md border border-neutral-300 pl-9 pr-3 text-sm placeholder:text-neutral-400 focus:border-primary focus:outline-none"
+              className="h-9 w-full rounded-md border border-neutral-300 pl-9 pr-3 text-sm placeholder:text-neutral-400 focus:border-primary focus:outline-none dark:border-neutral-700 dark:bg-neutral-900"
             />
           </div>
         </form>
@@ -52,7 +52,7 @@ export function Navbar({ user, settings, isAdmin = false }: NavbarProps) {
           {isAdmin && (
             <Link
               to="/admin"
-              className="text-sm font-medium text-neutral-700 transition-colors hover:text-primary"
+              className="text-sm font-medium text-neutral-700 transition-colors hover:text-primary dark:text-neutral-300"
             >
               Admin
             </Link>
@@ -62,7 +62,7 @@ export function Navbar({ user, settings, isAdmin = false }: NavbarProps) {
             type="button"
             aria-label="Messages"
             title="Messages"
-            className="flex h-9 w-9 items-center justify-center rounded-md text-neutral-600 transition-colors hover:bg-neutral-100 hover:text-neutral-900"
+            className="flex h-9 w-9 items-center justify-center rounded-md text-neutral-600 transition-colors hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800 dark:hover:text-neutral-100"
           >
             <svg
               aria-hidden="true"

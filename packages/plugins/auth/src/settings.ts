@@ -1,5 +1,5 @@
 import type { SettingsStore } from "@rinf/core";
-import type { AuthSettings } from "./types";
+import type { AuthSettings, AvatarCompressionTier } from "./types";
 
 export const AUTH_SETTING_KEYS = {
   enabled: "auth.enabled",
@@ -8,6 +8,7 @@ export const AUTH_SETTING_KEYS = {
   profileBio: "auth.profile.bio",
   profileAvatar: "auth.profile.avatar",
   profileAvatarCompression: "auth.profile.avatar_compression",
+  profileAvatarCompressionTier: "auth.profile.avatar_compression_tier",
   profileUserPage: "auth.profile.user_page",
   credentialPassword: "auth.credential.password",
   credentialEmail: "auth.credential.email",
@@ -27,7 +28,14 @@ export const AUTH_SETTING_KEYS = {
 export const DEFAULT_AUTH_SETTINGS: AuthSettings = {
   enabled: true,
   anonymousPosting: true,
-  profile: { nickname: true, bio: true, avatar: true, avatarCompression: true, userPage: true },
+  profile: {
+    nickname: true,
+    bio: true,
+    avatar: true,
+    avatarCompression: true,
+    avatarCompressionTier: "medium",
+    userPage: true,
+  },
   credential: { password: true, email: false },
   connector: { github: false, google: false },
   verification: { rateLimit: true, emailMinuteMax: 1, emailDayMax: 5, ipMinuteMax: 5, ipHourMax: 20 },
@@ -48,6 +56,15 @@ async function readInt(store: SettingsStore, key: string, fallback: number): Pro
   return Number.isFinite(n) && n >= 0 ? n : fallback;
 }
 
+async function readAvatarTier(
+  store: SettingsStore,
+  key: string,
+  fallback: AvatarCompressionTier
+): Promise<AvatarCompressionTier> {
+  const value = await store.get(key);
+  return value === "small" || value === "medium" || value === "large" ? value : fallback;
+}
+
 export async function getAuthSettings(store: SettingsStore): Promise<AuthSettings> {
   const [
     enabled,
@@ -56,6 +73,7 @@ export async function getAuthSettings(store: SettingsStore): Promise<AuthSetting
     bio,
     avatar,
     avatarCompression,
+    avatarCompressionTier,
     userPage,
     password,
     email,
@@ -77,6 +95,7 @@ export async function getAuthSettings(store: SettingsStore): Promise<AuthSetting
     readBool(store, AUTH_SETTING_KEYS.profileBio, DEFAULT_AUTH_SETTINGS.profile.bio),
     readBool(store, AUTH_SETTING_KEYS.profileAvatar, DEFAULT_AUTH_SETTINGS.profile.avatar),
     readBool(store, AUTH_SETTING_KEYS.profileAvatarCompression, DEFAULT_AUTH_SETTINGS.profile.avatarCompression),
+    readAvatarTier(store, AUTH_SETTING_KEYS.profileAvatarCompressionTier, DEFAULT_AUTH_SETTINGS.profile.avatarCompressionTier),
     readBool(store, AUTH_SETTING_KEYS.profileUserPage, DEFAULT_AUTH_SETTINGS.profile.userPage),
     readBool(store, AUTH_SETTING_KEYS.credentialPassword, DEFAULT_AUTH_SETTINGS.credential.password),
     readBool(store, AUTH_SETTING_KEYS.credentialEmail, DEFAULT_AUTH_SETTINGS.credential.email),
@@ -96,7 +115,7 @@ export async function getAuthSettings(store: SettingsStore): Promise<AuthSetting
   return {
     enabled,
     anonymousPosting,
-    profile: { nickname, bio, avatar, avatarCompression, userPage },
+    profile: { nickname, bio, avatar, avatarCompression, avatarCompressionTier, userPage },
     credential: { password, email },
     connector: { github, google },
     verification: { rateLimit, emailMinuteMax, emailDayMax, ipMinuteMax, ipHourMax },

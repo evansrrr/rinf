@@ -5,6 +5,9 @@ export interface PublicUser {
   avatarUrl: string | null;
 }
 
+/** Compression tier applied to uploaded avatars (deployer/admin-controlled). */
+export type AvatarCompressionTier = "small" | "medium" | "large";
+
 /**
  * Feature flags for the account system. Every toggleable capability — profile
  * fields, credential methods, OAuth connectors, anonymous posting — maps to a
@@ -19,6 +22,8 @@ export interface AuthSettings {
     bio: boolean;
     avatar: boolean;
     avatarCompression: boolean;
+    /** Compression tier applied to avatars; set by admins, not end users. */
+    avatarCompressionTier: AvatarCompressionTier;
     userPage: boolean;
   };
   credential: {

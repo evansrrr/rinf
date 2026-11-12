@@ -166,6 +166,19 @@ export async function markdownSettings(db: D1Database): Promise<MarkdownSettings
   return readMarkdownSettings(new D1SettingsStore(db));
 }
 
+export type ThemeMode = "light" | "dark" | "system";
+
+/**
+ * Site-wide theme. Deployer/admin controlled via the `theme.mode` setting;
+ * `system` (default) follows the visitor's OS preference. This is not a
+ * per-user preference, so no auth is required to read it.
+ */
+export async function themeMode(db: D1Database): Promise<ThemeMode> {
+  await boot(db);
+  const value = await new D1SettingsStore(db).get("theme.mode");
+  return value === "light" || value === "dark" ? value : "system";
+}
+
 export async function oauthSettings(db: D1Database): Promise<OAuthSettings> {
   await boot(db);
   return readOAuthSettings(new D1SettingsStore(db));

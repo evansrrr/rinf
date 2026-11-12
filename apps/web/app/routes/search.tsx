@@ -30,7 +30,7 @@ export default function Search() {
 
   return (
     <section>
-      <h1 className="mb-4 text-2xl font-bold text-neutral-900">Search</h1>
+      <h1 className="mb-4 text-2xl font-bold text-neutral-900 dark:text-neutral-100">Search</h1>
 
       <Form method="get" action="/search" className="mb-5 flex gap-2">
         <input
@@ -40,7 +40,7 @@ export default function Search() {
           placeholder="Search posts by title or content..."
           aria-label="Search posts"
           autoFocus
-          className="h-10 w-full max-w-md rounded-md border border-neutral-300 px-3 text-sm placeholder:text-neutral-400 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+          className="h-10 w-full max-w-md rounded-md border border-neutral-300 dark:border-neutral-700 px-3 text-sm placeholder:text-neutral-400 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
         />
         <button
           type="submit"
@@ -51,23 +51,23 @@ export default function Search() {
       </Form>
 
       {query ? (
-        <p className="mb-4 text-sm text-neutral-500">
+        <p className="mb-4 text-sm text-neutral-500 dark:text-neutral-400">
           {posts.length} {posts.length === 1 ? "result" : "results"} for{" "}
-          <span className="font-medium text-neutral-700">“{query}”</span>
+          <span className="font-medium text-neutral-700 dark:text-neutral-300">“{query}”</span>
         </p>
       ) : (
-        <p className="mb-4 text-sm text-neutral-500">Type a query to search posts.</p>
+        <p className="mb-4 text-sm text-neutral-500 dark:text-neutral-400">Type a query to search posts.</p>
       )}
 
       {query && posts.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-neutral-300 p-12 text-center">
-          <p className="text-lg font-semibold text-neutral-700">No results</p>
-          <p className="mt-1 text-sm text-neutral-500">
+        <div className="rounded-lg border border-dashed border-neutral-300 dark:border-neutral-700 p-12 text-center">
+          <p className="text-lg font-semibold text-neutral-700 dark:text-neutral-300">No results</p>
+          <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
             No posts match “{query}”. Try different keywords.
           </p>
         </div>
       ) : (
-        <div className="divide-y divide-neutral-100 rounded-lg bg-white shadow-sm">
+        <div className="divide-y divide-neutral-100 rounded-lg bg-white shadow-sm dark:divide-neutral-800 dark:bg-neutral-900">
           {posts.map((post) => {
             const author = post.author_id ? authors[post.author_id] : undefined;
             return (
