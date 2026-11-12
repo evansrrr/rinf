@@ -60,8 +60,8 @@ export default function Report() {
 
   return (
     <main className="mx-auto max-w-md px-4 py-12">
-      <h1 className="text-2xl font-bold text-neutral-900">Report {type}</h1>
-      <p className="mt-2 truncate text-sm text-neutral-600">“{title}”</p>
+      <h1 className="text-2xl font-bold text-ink">Report {type}</h1>
+      <p className="mt-2 truncate text-sm text-ink-soft">“{title}”</p>
 
       <form method="post" className="mt-6 space-y-4">
         <input type="hidden" name="type" value={type} />
@@ -69,7 +69,7 @@ export default function Report() {
         <input type="hidden" name="back_to" value={backTo} />
 
         <div>
-          <label htmlFor="reason" className="mb-1.5 block text-sm font-medium text-neutral-700">
+          <label htmlFor="reason" className="mb-1.5 block text-sm font-medium text-ink-soft">
             Reason
           </label>
           <textarea
@@ -78,16 +78,16 @@ export default function Report() {
             rows={4}
             required
             placeholder="Why are you reporting this?"
-            className="w-full rounded-md border border-neutral-300 px-3 py-2.5 placeholder:text-neutral-400 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+            className="w-full rounded-md border border-border-strong px-3 py-2.5 placeholder:text-ink-faint focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
           />
         </div>
 
         {actionData && "error" in actionData && (
-          <p className="text-sm text-red-600">{actionData.error}</p>
+          <p className="text-sm text-danger">{actionData.error}</p>
         )}
 
         <Button type="submit">Submit report</Button>
-        <a href={backTo} className="ml-3 text-sm text-neutral-500 hover:text-neutral-700">
+        <a href={backTo} className="ml-3 text-sm text-ink-muted hover:text-ink">
           Cancel
         </a>
       </form>

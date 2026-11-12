@@ -26,7 +26,7 @@ export default function Roles() {
   return (
     <section>
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold text-neutral-800">Identity groups</h2>
+        <h2 className="text-lg font-semibold text-ink">Identity groups</h2>
         <Link
           to="/admin/roles/new"
           className="rounded-md bg-primary px-4 py-1.5 text-sm font-medium text-white transition-colors hover:bg-primary-hover"
@@ -36,19 +36,19 @@ export default function Roles() {
       </div>
 
       {roles.length === 0 ? (
-        <p className="mt-4 text-sm text-neutral-500">No roles yet. Create one to start assigning permissions.</p>
+        <p className="mt-4 text-sm text-ink-muted">No roles yet. Create one to start assigning permissions.</p>
       ) : (
-        <ul className="mt-4 divide-y divide-neutral-100 rounded-lg border border-neutral-200 bg-white">
+        <ul className="mt-4 divide-y divide-border rounded-lg border border-border bg-surface">
           {roles.map((role) => (
             <li key={role.id} className="flex items-center justify-between px-4 py-3">
               <div>
                 <Link
                   to={`/admin/roles/${role.id}`}
-                  className="font-medium text-neutral-800 transition-colors hover:text-primary"
+                  className="font-medium text-ink transition-colors hover:text-primary"
                 >
                   {role.name}
                 </Link>
-                <p className="text-xs text-neutral-500">
+                <p className="text-xs text-ink-muted">
                   {role.permission_count} permissions · {role.member_count} members
                 </p>
               </div>

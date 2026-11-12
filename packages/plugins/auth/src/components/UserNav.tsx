@@ -17,7 +17,7 @@ export function UserNav({ user, settings }: UserNavProps) {
       <div className="flex items-center gap-2">
         <Link
           to="/login"
-          className="text-sm font-medium text-neutral-700 transition-colors hover:text-primary"
+          className="text-sm font-medium text-ink-soft transition-colors hover:text-primary"
         >
           Log in
         </Link>
@@ -34,7 +34,7 @@ export function UserNav({ user, settings }: UserNavProps) {
   const avatar = (
     <span className="flex items-center gap-2">
       <Avatar name={user.displayName} src={user.avatarUrl ?? undefined} size="sm" />
-      <span className="hidden text-sm font-medium text-neutral-800 sm:inline">
+      <span className="hidden text-sm font-medium text-ink sm:inline">
         {user.displayName}
       </span>
     </span>

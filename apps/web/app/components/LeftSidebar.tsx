@@ -5,23 +5,23 @@ export function LeftSidebar() {
     <nav className="sticky top-20 space-y-1">
       <Link
         to="/"
-        className="block rounded-md bg-neutral-100 px-3 py-2 text-sm font-semibold text-neutral-900 dark:bg-neutral-800 dark:text-neutral-100"
+        className="block rounded-md bg-muted px-3 py-2 text-sm font-semibold text-ink"
       >
         Home
       </Link>
       <Link
         to="/posts/new"
-        className="block rounded-md px-3 py-2 text-sm text-neutral-600 transition-colors hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-100"
+        className="block rounded-md px-3 py-2 text-sm text-ink-soft transition-colors hover:bg-muted hover:text-ink"
       >
         New post
       </Link>
 
       <div className="pt-4">
-        <p className="px-3 pb-2 text-xs font-semibold uppercase tracking-wide text-neutral-400 dark:text-neutral-500">
+        <p className="px-3 pb-2 text-xs font-semibold uppercase tracking-wide text-ink-faint">
           Coming soon
         </p>
-        <span className="block rounded-md px-3 py-2 text-sm text-neutral-400 dark:text-neutral-500">Tags</span>
-        <span className="block rounded-md px-3 py-2 text-sm text-neutral-400 dark:text-neutral-500">Reading list</span>
+        <span className="block rounded-md px-3 py-2 text-sm text-ink-faint">Tags</span>
+        <span className="block rounded-md px-3 py-2 text-sm text-ink-faint">Reading list</span>
       </div>
     </nav>
   );

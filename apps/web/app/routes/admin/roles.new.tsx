@@ -22,11 +22,11 @@ export default function NewRole() {
 
   return (
     <section>
-      <h2 className="text-lg font-semibold text-neutral-800">Create identity group</h2>
+      <h2 className="text-lg font-semibold text-ink">Create identity group</h2>
 
       <form method="post" className="mt-4 max-w-md space-y-4">
         <div>
-          <label htmlFor="name" className="mb-1.5 block text-sm font-medium text-neutral-700">
+          <label htmlFor="name" className="mb-1.5 block text-sm font-medium text-ink-soft">
             Role name
           </label>
           <input
@@ -34,11 +34,11 @@ export default function NewRole() {
             name="name"
             required
             placeholder="e.g. Moderator"
-            className="w-full rounded-md border border-neutral-300 px-3 py-2.5 placeholder:text-neutral-400 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+            className="w-full rounded-md border border-border-strong px-3 py-2.5 placeholder:text-ink-faint focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
           />
         </div>
 
-        {actionData?.error && <p className="text-sm text-red-600">{actionData.error}</p>}
+        {actionData?.error && <p className="text-sm text-danger">{actionData.error}</p>}
 
         <Button type="submit">Create</Button>
       </form>

@@ -72,13 +72,13 @@ export default function ProfileSettings() {
 
   return (
     <section>
-      <h2 className="text-lg font-semibold text-neutral-800">Edit profile</h2>
-      <p className="mt-1 text-sm text-neutral-600">@{user.username}</p>
+      <h2 className="text-lg font-semibold text-ink">Edit profile</h2>
+      <p className="mt-1 text-sm text-ink-soft">@{user.username}</p>
 
       <form onSubmit={handleSubmit} className="mt-6 space-y-6">
         {settings.profile.avatar && (
           <div>
-            <label className="mb-2 block text-sm font-medium text-neutral-700">Avatar</label>
+            <label className="mb-2 block text-sm font-medium text-ink-soft">Avatar</label>
             <div className="flex items-center gap-4">
               <Avatar
                 name={user.displayName}
@@ -91,7 +91,7 @@ export default function ProfileSettings() {
                   name="avatar"
                   accept="image/*"
                   onChange={handleFileChange}
-                  className="block w-full text-sm text-neutral-600 file:mr-3 file:rounded-md file:border-0 file:bg-primary-soft file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-primary-ink file:transition-colors hover:file:bg-primary hover:file:text-white"
+                  className="block w-full text-sm text-ink-soft file:mr-3 file:rounded-md file:border-0 file:bg-primary-soft file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-primary-ink file:transition-colors hover:file:bg-primary hover:file:text-white"
                 />
               </div>
             </div>
@@ -100,28 +100,28 @@ export default function ProfileSettings() {
 
         {settings.profile.nickname && (
           <div>
-            <label htmlFor="display_name" className="mb-1.5 block text-sm font-medium text-neutral-700">
+            <label htmlFor="display_name" className="mb-1.5 block text-sm font-medium text-ink-soft">
               Display name
             </label>
             <input
               id="display_name"
               name="display_name"
               defaultValue={user.displayName === user.username ? "" : user.displayName}
-              className="w-full rounded-md border border-neutral-300 px-3 py-2.5 placeholder:text-neutral-400 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+              className="w-full rounded-md border border-border-strong px-3 py-2.5 placeholder:text-ink-faint focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
             />
           </div>
         )}
 
         {settings.profile.bio && (
           <div>
-            <label htmlFor="bio" className="mb-1.5 block text-sm font-medium text-neutral-700">
+            <label htmlFor="bio" className="mb-1.5 block text-sm font-medium text-ink-soft">
               Bio
             </label>
             <textarea
               id="bio"
               name="bio"
               rows={3}
-              className="w-full rounded-md border border-neutral-300 px-3 py-2.5 placeholder:text-neutral-400 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+              className="w-full rounded-md border border-border-strong px-3 py-2.5 placeholder:text-ink-faint focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
             />
           </div>
         )}

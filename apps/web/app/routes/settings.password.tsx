@@ -32,15 +32,15 @@ export default function SettingsPassword() {
 
   return (
     <section>
-      <h2 className="text-lg font-semibold text-neutral-800">Password</h2>
-      <p className="mt-2 text-sm text-neutral-600">
+      <h2 className="text-lg font-semibold text-ink">Password</h2>
+      <p className="mt-2 text-sm text-ink-soft">
         {hasPassword ? "Change your password." : "No password set — you can add one here."}
       </p>
 
       <form method="post" className="mt-4 space-y-4">
         {hasPassword && (
           <div>
-            <label htmlFor="current_password" className="mb-1.5 block text-sm font-medium text-neutral-700">
+            <label htmlFor="current_password" className="mb-1.5 block text-sm font-medium text-ink-soft">
               Current password
             </label>
             <input
@@ -49,13 +49,13 @@ export default function SettingsPassword() {
               type="password"
               autoComplete="current-password"
               required
-              className="w-full rounded-md border border-neutral-300 px-3 py-2.5 placeholder:text-neutral-400 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+              className="w-full rounded-md border border-border-strong px-3 py-2.5 placeholder:text-ink-faint focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
             />
           </div>
         )}
 
         <div>
-          <label htmlFor="new_password" className="mb-1.5 block text-sm font-medium text-neutral-700">
+          <label htmlFor="new_password" className="mb-1.5 block text-sm font-medium text-ink-soft">
             New password
           </label>
           <input
@@ -65,15 +65,15 @@ export default function SettingsPassword() {
             autoComplete="new-password"
             required
             minLength={8}
-            className="w-full rounded-md border border-neutral-300 px-3 py-2.5 placeholder:text-neutral-400 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+            className="w-full rounded-md border border-border-strong px-3 py-2.5 placeholder:text-ink-faint focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
           />
         </div>
 
         {actionData && "error" in actionData && (
-          <p className="text-sm text-red-600">{actionData.error}</p>
+          <p className="text-sm text-danger">{actionData.error}</p>
         )}
         {actionData && "success" in actionData && (
-          <p className="text-sm text-green-600">Password updated.</p>
+          <p className="text-sm text-success">Password updated.</p>
         )}
 
         <Button type="submit">{hasPassword ? "Change password" : "Set password"}</Button>

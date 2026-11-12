@@ -56,16 +56,16 @@ function CommentBody({
     <div>
       <div className="flex items-center gap-2">
         <Avatar name={name} src={author?.avatarUrl ?? undefined} size="sm" />
-        <span className="text-sm font-medium text-neutral-800 dark:text-neutral-200">{name}</span>
-        <span className="text-xs text-neutral-300 dark:text-neutral-600 dark:text-neutral-400">·</span>
-        <time className="text-xs text-neutral-500 dark:text-neutral-400 dark:text-neutral-500">{timeAgo(comment.created_at)}</time>
+        <span className="text-sm font-medium text-ink">{name}</span>
+        <span className="text-xs text-ink-faint">·</span>
+        <time className="text-xs text-ink-muted">{timeAgo(comment.created_at)}</time>
 
         {(canEdit || canDelete || canReport) && (
           <span className="ml-auto flex items-center gap-3">
             {canReport && (
               <a
                 href={`/report?type=comment&id=${comment.id}`}
-                className="text-xs text-neutral-400 dark:text-neutral-500 transition-colors hover:text-primary"
+                className="text-xs text-ink-faint transition-colors hover:text-primary"
               >
                 Report
               </a>
@@ -73,7 +73,7 @@ function CommentBody({
             {canEdit && (
               <a
                 href={`/comments/${comment.id}/edit`}
-                className="text-xs text-neutral-400 dark:text-neutral-500 transition-colors hover:text-primary"
+                className="text-xs text-ink-faint transition-colors hover:text-primary"
               >
                 Edit
               </a>
@@ -82,7 +82,7 @@ function CommentBody({
               <form method="post" action={`/comments/${comment.id}/delete`}>
                 <button
                   type="submit"
-                  className="text-xs text-neutral-400 dark:text-neutral-500 transition-colors hover:text-red-600"
+                  className="text-xs text-ink-faint transition-colors hover:text-danger"
                 >
                   Delete
                 </button>
@@ -93,11 +93,11 @@ function CommentBody({
       </div>
       {renderContent ? (
         <div
-          className="markdown-body mt-2 text-sm leading-relaxed text-neutral-800 dark:text-neutral-200"
+          className="markdown-body mt-2 text-sm leading-relaxed text-ink"
           dangerouslySetInnerHTML={{ __html: renderContent(comment.content) }}
         />
       ) : (
-        <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-neutral-800 dark:text-neutral-200">
+        <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-ink">
           {comment.content}
         </p>
       )}
@@ -106,7 +106,7 @@ function CommentBody({
 }
 
 const textareaClass =
-  "w-full rounded-md border border-neutral-300 dark:border-neutral-700 px-3 py-2.5 placeholder:text-neutral-400 dark:text-neutral-500 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary";
+  "w-full rounded-md border border-border-strong px-3 py-2.5 placeholder:text-ink-faint focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary";
 
 function DefaultCommentEditor({ name, rows, placeholder, required }: CommentEditorProps) {
   return (
@@ -146,7 +146,7 @@ export function CommentSection({
 
   return (
     <section className="mt-8">
-      <h2 className="text-lg font-semibold text-neutral-800 dark:text-neutral-200">Comments ({comments.length})</h2>
+      <h2 className="text-lg font-semibold text-ink">Comments ({comments.length})</h2>
 
       {canComment ? (
         <form method="post" action={`/posts/${postId}/comments`} className="mt-4 space-y-3">
@@ -154,7 +154,7 @@ export function CommentSection({
           <Button type="submit">Post comment</Button>
         </form>
       ) : (
-        <p className="mt-4 text-sm text-neutral-600 dark:text-neutral-400">
+        <p className="mt-4 text-sm text-ink-soft">
           <a href="/login" className="font-medium text-primary hover:underline">
             Log in
           </a>{" "}
@@ -168,7 +168,7 @@ export function CommentSection({
           const replies = repliesByParent.get(comment.id) ?? [];
 
           return (
-            <div key={comment.id} className="border-t border-neutral-100 dark:border-neutral-800 pt-4">
+            <div key={comment.id} className="border-t border-border pt-4">
               <CommentBody
                 comment={comment}
                 author={author}
@@ -183,7 +183,7 @@ export function CommentSection({
                   <button
                     type="button"
                     onClick={() => setReplyingTo(replyingTo === comment.id ? null : comment.id)}
-                    className="text-sm text-neutral-500 dark:text-neutral-400 dark:text-neutral-500 transition-colors hover:text-primary"
+                    className="text-sm text-ink-muted transition-colors hover:text-primary"
                   >
                     {replyingTo === comment.id ? "Cancel" : "Reply"}
                   </button>
@@ -201,7 +201,7 @@ export function CommentSection({
               )}
 
               {replies.length > 0 && (
-                <div className="mt-3 space-y-4 border-l-2 border-neutral-100 dark:border-neutral-800 pl-4">
+                <div className="mt-3 space-y-4 border-l-2 border-border pl-4">
                   {replies.map((reply) => {
                     const replyAuthor = reply.author_id ? authors[reply.author_id] : undefined;
                     return (

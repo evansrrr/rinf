@@ -45,7 +45,7 @@ export default function App() {
         <Links />
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
-      <body className="min-h-screen bg-canvas text-neutral-900 antialiased dark:bg-neutral-950 dark:text-neutral-100">
+      <body className="min-h-screen bg-canvas text-ink antialiased">
         <Navbar user={user} settings={settings} isAdmin={isAdmin} />
         <Outlet />
         <ScrollRestoration />

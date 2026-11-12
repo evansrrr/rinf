@@ -36,8 +36,8 @@ export default function SettingsSessions() {
 
   return (
     <section>
-      <h2 className="text-lg font-semibold text-neutral-800">Sessions</h2>
-      <p className="mt-2 text-sm text-neutral-600">
+      <h2 className="text-lg font-semibold text-ink">Sessions</h2>
+      <p className="mt-2 text-sm text-ink-soft">
         These are the devices currently signed in to your account. Revoking a session signs that
         device out.
       </p>
@@ -46,13 +46,13 @@ export default function SettingsSessions() {
         {sessions.map((session) => (
           <li
             key={session.id}
-            className="flex items-center justify-between rounded-lg border border-neutral-200 px-4 py-3"
+            className="flex items-center justify-between rounded-lg border border-border px-4 py-3"
           >
             <div>
-              <p className="text-sm font-medium text-neutral-800">
+              <p className="text-sm font-medium text-ink">
                 {session.current ? "This device" : "Other device"}
               </p>
-              <p className="text-xs text-neutral-500">
+              <p className="text-xs text-ink-muted">
                 Signed in {new Date(session.createdAt).toLocaleString("en-US")}
               </p>
             </div>

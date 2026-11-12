@@ -26,8 +26,8 @@ export function MarkdownEditor({
   const [value, setValue] = useState(defaultValue);
 
   return (
-    <div className="overflow-hidden rounded-md border border-neutral-300 focus-within:border-primary focus-within:ring-1 focus-within:ring-primary">
-      <div className="flex border-b border-neutral-200 bg-neutral-50">
+    <div className="overflow-hidden rounded-md border border-border-strong focus-within:border-primary focus-within:ring-1 focus-within:ring-primary">
+      <div className="flex border-b border-border bg-muted">
         <TabButton active={tab === "write"} onClick={() => setTab("write")}>
           Write
         </TabButton>
@@ -44,11 +44,11 @@ export function MarkdownEditor({
           rows={rows}
           required={required}
           placeholder={placeholder}
-          className="block w-full resize-y border-0 bg-white px-3 py-2.5 leading-relaxed text-neutral-900 placeholder:text-neutral-400 focus:outline-none"
+          className="block w-full resize-y border-0 bg-surface px-3 py-2.5 leading-relaxed text-ink placeholder:text-ink-faint focus:outline-none"
         />
       ) : (
         <div
-          className="markdown-body min-h-[8rem] bg-white px-3 py-2.5"
+          className="markdown-body min-h-[8rem] bg-surface px-3 py-2.5"
           dangerouslySetInnerHTML={{ __html: value ? renderMarkdown(value) : "" }}
         >
         </div>
@@ -73,7 +73,7 @@ function TabButton({
       className={`px-4 py-1.5 text-sm font-medium transition-colors ${
         active
           ? "border-b-2 border-primary text-primary"
-          : "border-b-2 border-transparent text-neutral-500 hover:text-neutral-800"
+          : "border-b-2 border-transparent text-ink-muted hover:text-ink"
       }`}
     >
       {children}

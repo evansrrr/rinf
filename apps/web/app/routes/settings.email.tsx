@@ -55,33 +55,33 @@ export default function SettingsEmail() {
 
   return (
     <section>
-      <h2 className="text-lg font-semibold text-neutral-800">Email</h2>
+      <h2 className="text-lg font-semibold text-ink">Email</h2>
 
       {email ? (
-        <p className="mt-2 text-sm text-neutral-600">
-          Your email is <span className="font-medium text-neutral-800">{email}</span>. You can
+        <p className="mt-2 text-sm text-ink-soft">
+          Your email is <span className="font-medium text-ink">{email}</span>. You can
           use it to log in without a password or to reset your password.
         </p>
       ) : (
-        <p className="mt-2 text-sm text-neutral-600">
+        <p className="mt-2 text-sm text-ink-soft">
           No email bound yet. Bind one to enable passwordless login and password reset.
         </p>
       )}
 
-      {success && <p className="mt-3 text-sm text-green-600">Email updated.</p>}
+      {success && <p className="mt-3 text-sm text-success">Email updated.</p>}
       {error && (
-        <p className="mt-3 text-sm text-red-600">{ERROR_MESSAGES[error] ?? "Something went wrong."}</p>
+        <p className="mt-3 text-sm text-danger">{ERROR_MESSAGES[error] ?? "Something went wrong."}</p>
       )}
 
       {sent ? (
         <Form method="post" className="mt-4 space-y-4">
-          <p className="text-sm text-neutral-600">
+          <p className="text-sm text-ink-soft">
             We sent a 6-digit code to{" "}
-            <span className="font-medium text-neutral-800">{formEmail}</span>.
+            <span className="font-medium text-ink">{formEmail}</span>.
           </p>
           <input type="hidden" name="email" value={formEmail} />
           <div>
-            <label htmlFor="code" className="mb-1.5 block text-sm font-medium text-neutral-700">
+            <label htmlFor="code" className="mb-1.5 block text-sm font-medium text-ink-soft">
               Verification code
             </label>
             <input
@@ -91,11 +91,11 @@ export default function SettingsEmail() {
               autoComplete="one-time-code"
               required
               placeholder="123456"
-              className="w-full rounded-md border border-neutral-300 px-3 py-2.5 text-center text-lg tracking-widest placeholder:text-neutral-400 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+              className="w-full rounded-md border border-border-strong px-3 py-2.5 text-center text-lg tracking-widest placeholder:text-ink-faint focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
             />
           </div>
           <Button type="submit">Verify and bind</Button>
-          <p className="text-sm text-neutral-500">
+          <p className="text-sm text-ink-muted">
             <Link to="/settings/email" className="hover:text-primary">
               Use a different email
             </Link>
@@ -105,7 +105,7 @@ export default function SettingsEmail() {
         <Form method="post" action="/auth/request-code" className="mt-4 space-y-4">
           <input type="hidden" name="purpose" value="bind_email" />
           <div>
-            <label htmlFor="email" className="mb-1.5 block text-sm font-medium text-neutral-700">
+            <label htmlFor="email" className="mb-1.5 block text-sm font-medium text-ink-soft">
               New email
             </label>
             <input
@@ -115,7 +115,7 @@ export default function SettingsEmail() {
               autoComplete="email"
               required
               placeholder="you@school.edu"
-              className="w-full rounded-md border border-neutral-300 px-3 py-2.5 placeholder:text-neutral-400 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+              className="w-full rounded-md border border-border-strong px-3 py-2.5 placeholder:text-ink-faint focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
             />
           </div>
           <Button type="submit" variant="secondary">

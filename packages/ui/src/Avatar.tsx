@@ -28,7 +28,7 @@ export function Avatar({ name, src, size = "md", className = "" }: AvatarProps) 
       <img
         src={src}
         alt={name}
-        className={`rounded-full border border-neutral-200 object-cover dark:border-neutral-700 ${sizeClasses[size]} ${className}`}
+        className={`rounded-full border border-border object-cover ${sizeClasses[size]} ${className}`}
       />
     );
   }
@@ -36,7 +36,7 @@ export function Avatar({ name, src, size = "md", className = "" }: AvatarProps) 
   return (
     <span
       aria-hidden="true"
-      className={`inline-flex shrink-0 items-center justify-center rounded-full border border-neutral-300 font-semibold text-neutral-500 dark:border-neutral-700 dark:text-neutral-400 ${sizeClasses[size]} ${className}`}
+      className={`inline-flex shrink-0 items-center justify-center rounded-full border border-border-strong font-semibold text-ink-muted ${sizeClasses[size]} ${className}`}
     >
       {initial}
     </span>

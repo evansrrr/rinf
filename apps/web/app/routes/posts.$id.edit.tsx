@@ -60,11 +60,11 @@ export default function EditPost() {
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-8">
-      <h1 className="mb-6 text-2xl font-bold text-neutral-900">Edit post</h1>
+      <h1 className="mb-6 text-2xl font-bold text-ink">Edit post</h1>
 
       <Form method="post" className="space-y-5">
         <div>
-          <label htmlFor="title" className="mb-1.5 block text-sm font-medium text-neutral-700">
+          <label htmlFor="title" className="mb-1.5 block text-sm font-medium text-ink-soft">
             Title
           </label>
           <input
@@ -73,12 +73,12 @@ export default function EditPost() {
             required
             defaultValue={post.title}
             placeholder="Post title"
-            className="w-full rounded-md border border-neutral-300 px-3 py-2.5 text-lg placeholder:text-neutral-400 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+            className="w-full rounded-md border border-border-strong px-3 py-2.5 text-lg placeholder:text-ink-faint focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
           />
         </div>
 
         <div>
-          <label htmlFor="content" className="mb-1.5 block text-sm font-medium text-neutral-700">
+          <label htmlFor="content" className="mb-1.5 block text-sm font-medium text-ink-soft">
             Content
           </label>
           {markdownEnabled ? (
@@ -97,18 +97,18 @@ export default function EditPost() {
               required
               defaultValue={post.content}
               placeholder="Write your post..."
-              className="w-full rounded-md border border-neutral-300 px-3 py-2.5 leading-relaxed placeholder:text-neutral-400 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+              className="w-full rounded-md border border-border-strong px-3 py-2.5 leading-relaxed placeholder:text-ink-faint focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
             />
           )}
         </div>
 
         {actionData && "error" in actionData && (
-          <p className="text-sm text-red-600">{actionData.error}</p>
+          <p className="text-sm text-danger">{actionData.error}</p>
         )}
 
         <div className="flex items-center gap-3">
           <Button type="submit">Save changes</Button>
-          <Link to={`/posts/${post.id}`} className="text-sm text-neutral-500 transition-colors hover:text-neutral-700">
+          <Link to={`/posts/${post.id}`} className="text-sm text-ink-muted transition-colors hover:text-ink">
             Cancel
           </Link>
         </div>

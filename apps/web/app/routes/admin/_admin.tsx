@@ -26,10 +26,10 @@ export default function AdminLayout() {
 
   return (
     <main className="mx-auto max-w-5xl px-4 py-8">
-      <h1 className="text-2xl font-bold text-neutral-900">Admin</h1>
-      <p className="mt-1 text-sm text-neutral-600">Signed in as @{user.username}</p>
+      <h1 className="text-2xl font-bold text-ink">Admin</h1>
+      <p className="mt-1 text-sm text-ink-soft">Signed in as @{user.username}</p>
 
-      <nav className="mt-4 flex gap-1 overflow-x-auto border-b border-neutral-200">
+      <nav className="mt-4 flex gap-1 overflow-x-auto border-b border-border">
         {links.map((link) => (
           <NavLink
             key={link.to}
@@ -39,7 +39,7 @@ export default function AdminLayout() {
               `-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium transition-colors ${
                 isActive
                   ? "border-primary text-primary"
-                  : "border-transparent text-neutral-600 hover:text-neutral-900"
+                  : "border-transparent text-ink-soft hover:text-ink"
               }`
             }
           >

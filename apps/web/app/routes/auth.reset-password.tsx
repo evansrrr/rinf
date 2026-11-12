@@ -52,20 +52,20 @@ export default function ResetPassword() {
 
   return (
     <main className="mx-auto max-w-md px-4 py-12">
-      <h1 className="text-2xl font-bold text-neutral-900">Reset password</h1>
+      <h1 className="text-2xl font-bold text-ink">Reset password</h1>
 
       {error && (
-        <p className="mt-3 text-sm text-red-600">{ERROR_MESSAGES[error] ?? "Something went wrong."}</p>
+        <p className="mt-3 text-sm text-danger">{ERROR_MESSAGES[error] ?? "Something went wrong."}</p>
       )}
 
       {sent ? (
         <Form method="post" className="mt-6 space-y-4">
-          <p className="text-sm text-neutral-600">
-            We sent a 6-digit code to <span className="font-medium text-neutral-800">{email}</span>.
+          <p className="text-sm text-ink-soft">
+            We sent a 6-digit code to <span className="font-medium text-ink">{email}</span>.
           </p>
           <input type="hidden" name="email" value={email} />
           <div>
-            <label htmlFor="code" className="mb-1.5 block text-sm font-medium text-neutral-700">
+            <label htmlFor="code" className="mb-1.5 block text-sm font-medium text-ink-soft">
               Verification code
             </label>
             <input
@@ -75,11 +75,11 @@ export default function ResetPassword() {
               autoComplete="one-time-code"
               required
               placeholder="123456"
-              className="w-full rounded-md border border-neutral-300 px-3 py-2.5 text-center text-lg tracking-widest placeholder:text-neutral-400 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+              className="w-full rounded-md border border-border-strong px-3 py-2.5 text-center text-lg tracking-widest placeholder:text-ink-faint focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
             />
           </div>
           <div>
-            <label htmlFor="password" className="mb-1.5 block text-sm font-medium text-neutral-700">
+            <label htmlFor="password" className="mb-1.5 block text-sm font-medium text-ink-soft">
               New password
             </label>
             <input
@@ -89,13 +89,13 @@ export default function ResetPassword() {
               autoComplete="new-password"
               required
               minLength={8}
-              className="w-full rounded-md border border-neutral-300 px-3 py-2.5 placeholder:text-neutral-400 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+              className="w-full rounded-md border border-border-strong px-3 py-2.5 placeholder:text-ink-faint focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
             />
           </div>
           <Button type="submit" className="w-full">
             Reset password
           </Button>
-          <p className="text-center text-sm text-neutral-500">
+          <p className="text-center text-sm text-ink-muted">
             <Link to="/auth/reset-password" className="hover:text-primary">
               Use a different email
             </Link>
@@ -105,7 +105,7 @@ export default function ResetPassword() {
         <Form method="post" action="/auth/request-code" className="mt-6 space-y-4">
           <input type="hidden" name="purpose" value="reset_password" />
           <div>
-            <label htmlFor="email" className="mb-1.5 block text-sm font-medium text-neutral-700">
+            <label htmlFor="email" className="mb-1.5 block text-sm font-medium text-ink-soft">
               Email
             </label>
             <input
@@ -115,7 +115,7 @@ export default function ResetPassword() {
               autoComplete="email"
               required
               placeholder="you@school.edu"
-              className="w-full rounded-md border border-neutral-300 px-3 py-2.5 placeholder:text-neutral-400 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+              className="w-full rounded-md border border-border-strong px-3 py-2.5 placeholder:text-ink-faint focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
             />
           </div>
           <Button type="submit" className="w-full">
@@ -124,7 +124,7 @@ export default function ResetPassword() {
         </Form>
       )}
 
-      <p className="mt-4 text-sm text-neutral-600">
+      <p className="mt-4 text-sm text-ink-soft">
         <Link to="/login" className="font-medium text-primary hover:underline">
           Back to login
         </Link>

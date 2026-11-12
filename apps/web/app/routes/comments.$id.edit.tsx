@@ -59,11 +59,11 @@ export default function EditComment() {
 
   return (
     <main className="mx-auto max-w-2xl px-4 py-8">
-      <h1 className="mb-6 text-2xl font-bold text-neutral-900">Edit comment</h1>
+      <h1 className="mb-6 text-2xl font-bold text-ink">Edit comment</h1>
 
       <Form method="post" className="space-y-4">
         <div>
-          <label htmlFor="content" className="mb-1.5 block text-sm font-medium text-neutral-700">
+          <label htmlFor="content" className="mb-1.5 block text-sm font-medium text-ink-soft">
             Comment
           </label>
           {markdownEnabled ? (
@@ -82,20 +82,20 @@ export default function EditComment() {
               required
               defaultValue={comment.content}
               placeholder="Write your comment..."
-              className="w-full rounded-md border border-neutral-300 px-3 py-2.5 leading-relaxed placeholder:text-neutral-400 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+              className="w-full rounded-md border border-border-strong px-3 py-2.5 leading-relaxed placeholder:text-ink-faint focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
             />
           )}
         </div>
 
         {actionData && "error" in actionData && (
-          <p className="text-sm text-red-600">{actionData.error}</p>
+          <p className="text-sm text-danger">{actionData.error}</p>
         )}
 
         <div className="flex items-center gap-3">
           <Button type="submit">Save changes</Button>
           <Link
             to={`/posts/${comment.post_id}`}
-            className="text-sm text-neutral-500 transition-colors hover:text-neutral-700"
+            className="text-sm text-ink-muted transition-colors hover:text-ink"
           >
             Cancel
           </Link>

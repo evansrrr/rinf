@@ -81,17 +81,17 @@ export default function EditRole() {
   return (
     <section className="space-y-8">
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold text-neutral-800">Role: {role.name}</h2>
+        <h2 className="text-lg font-semibold text-ink">Role: {role.name}</h2>
       </div>
 
       {actionData && "error" in actionData && (
-        <p className="text-sm text-red-600">{actionData.error}</p>
+        <p className="text-sm text-danger">{actionData.error}</p>
       )}
 
       <form method="post" className="flex max-w-md items-end gap-3">
         <input type="hidden" name="intent" value="rename" />
         <div className="flex-1">
-          <label htmlFor="name" className="mb-1.5 block text-sm font-medium text-neutral-700">
+          <label htmlFor="name" className="mb-1.5 block text-sm font-medium text-ink-soft">
             Rename
           </label>
           <input
@@ -99,7 +99,7 @@ export default function EditRole() {
             name="name"
             required
             defaultValue={role.name}
-            className="w-full rounded-md border border-neutral-300 px-3 py-2.5 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+            className="w-full rounded-md border border-border-strong px-3 py-2.5 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
           />
         </div>
         <Button type="submit">Rename</Button>
@@ -107,14 +107,14 @@ export default function EditRole() {
 
       <form method="post" className="space-y-5">
         <input type="hidden" name="intent" value="permissions" />
-        <h3 className="text-base font-semibold text-neutral-800">Permissions</h3>
+        <h3 className="text-base font-semibold text-ink">Permissions</h3>
 
         {PERMISSION_CATEGORIES.map((category) => (
           <div key={category}>
-            <h4 className="mb-2 text-sm font-semibold uppercase tracking-wide text-neutral-500">
+            <h4 className="mb-2 text-sm font-semibold uppercase tracking-wide text-ink-muted">
               {CATEGORY_LABELS[category]}
             </h4>
-            <div className="space-y-2 rounded-lg border border-neutral-200 bg-white p-4">
+            <div className="space-y-2 rounded-lg border border-border bg-surface p-4">
               {PERMISSION_LIST.filter((p) => p.category === category).map((permission) => (
                 <label key={permission.id} className="flex items-center gap-3">
                   <input
@@ -122,10 +122,10 @@ export default function EditRole() {
                     name="permissions"
                     value={permission.id}
                     defaultChecked={permissionSet.has(permission.id)}
-                    className="h-4 w-4 rounded border-neutral-300 text-primary focus:ring-primary"
+                    className="h-4 w-4 rounded border-border-strong text-primary focus:ring-primary"
                   />
-                  <span className="text-sm text-neutral-700">{permission.description}</span>
-                  <span className="ml-auto text-xs text-neutral-400">{permission.id}</span>
+                  <span className="text-sm text-ink-soft">{permission.description}</span>
+                  <span className="ml-auto text-xs text-ink-faint">{permission.id}</span>
                 </label>
               ))}
             </div>
@@ -136,18 +136,18 @@ export default function EditRole() {
       </form>
 
       <div className="space-y-4">
-        <h3 className="text-base font-semibold text-neutral-800">
+        <h3 className="text-base font-semibold text-ink">
           Members ({Object.keys(members).length})
         </h3>
 
         {Object.keys(members).length === 0 ? (
-          <p className="text-sm text-neutral-500">No members yet.</p>
+          <p className="text-sm text-ink-muted">No members yet.</p>
         ) : (
-          <ul className="divide-y divide-neutral-100 rounded-lg border border-neutral-200 bg-white">
+          <ul className="divide-y divide-border rounded-lg border border-border bg-surface">
             {Object.entries(members).map(([id, user]) => (
               <li key={id} className="flex items-center justify-between px-4 py-3">
-                <span className="text-sm text-neutral-800">
-                  {user.displayName} <span className="text-neutral-500">@{user.username}</span>
+                <span className="text-sm text-ink">
+                  {user.displayName} <span className="text-ink-muted">@{user.username}</span>
                 </span>
                 <form method="post">
                   <input type="hidden" name="intent" value="remove_member" />
@@ -164,7 +164,7 @@ export default function EditRole() {
         <form method="post" className="flex max-w-md items-end gap-3">
           <input type="hidden" name="intent" value="assign" />
           <div className="flex-1">
-            <label htmlFor="username" className="mb-1.5 block text-sm font-medium text-neutral-700">
+            <label htmlFor="username" className="mb-1.5 block text-sm font-medium text-ink-soft">
               Add member by username
             </label>
             <input
@@ -172,7 +172,7 @@ export default function EditRole() {
               name="username"
               required
               placeholder="username"
-              className="w-full rounded-md border border-neutral-300 px-3 py-2.5 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+              className="w-full rounded-md border border-border-strong px-3 py-2.5 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
             />
           </div>
           <Button type="submit" variant="secondary">

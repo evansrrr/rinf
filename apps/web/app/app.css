@@ -7,17 +7,78 @@
 @source "../../../packages/ui";
 @source "../../../packages/plugins";
 
-/* Dark mode is class-based: the `dark` class is toggled on <html> by an
-   inline script (see root.tsx) from the site theme setting + the system
-   preference. */
-@custom-variant dark (&:where(.dark, .dark *));
-
+/* Color system: semantic tokens only. Components reference these (bg-surface,
+   text-ink, border-border, …) and never hardcode `dark:` variants — the tokens
+   below flip inside `.dark`, so every surface/text/border adapts automatically.
+   The `dark` class is toggled on <html> by an inline script (see root.tsx). */
 @theme {
+  /* Brand */
   --color-primary: #404ed3;
   --color-primary-hover: #333ea9;
   --color-primary-ink: #333ea9;
   --color-primary-soft: #e7e9fc;
+
+  /* Surfaces */
   --color-canvas: #f9f9f8;
+  --color-surface: #ffffff;
+  --color-muted: #f5f5f5;
+
+  /* Text */
+  --color-ink: #171717;
+  --color-ink-soft: #525252;
+  --color-ink-muted: #737373;
+  --color-ink-faint: #a3a3a3;
+
+  /* Borders */
+  --color-border: #e5e5e5;
+  --color-border-strong: #d4d4d4;
+
+  /* Status (danger / success / warning) */
+  --color-danger: #dc2626;
+  --color-danger-strong: #b91c1c;
+  --color-danger-surface: #fef2f2;
+  --color-danger-border: #fecaca;
+  --color-success: #16a34a;
+  --color-warning: #b45309;
+  --color-warning-surface: #fffbeb;
+  --color-warning-border: #fcd34d;
+}
+
+.dark {
+  --color-canvas: #0a0a0a;
+  --color-surface: #171717;
+  --color-muted: #262626;
+
+  --color-ink: #f5f5f5;
+  --color-ink-soft: #d4d4d4;
+  --color-ink-muted: #a3a3a3;
+  --color-ink-faint: #737373;
+
+  --color-border: #262626;
+  --color-border-strong: #404040;
+
+  --color-primary-ink: #c7cdf6;
+  --color-primary-soft: #262a5e;
+
+  --color-danger: #f87171;
+  --color-danger-strong: #ef4444;
+  --color-danger-surface: #2a1212;
+  --color-danger-border: #7f1d1d;
+  --color-success: #4ade80;
+  --color-warning: #fbbf24;
+  --color-warning-surface: #2a1f0a;
+  --color-warning-border: #92400e;
+}
+
+/* Form controls default to the semantic tokens so inputs/selects/textareas
+   stay readable on both themes without per-element `dark:` variants. */
+@layer base {
+  input,
+  select,
+  textarea {
+    background-color: var(--color-surface);
+    color: var(--color-ink);
+  }
 }
 
 /* Typography for Markdown-rendered bodies (post body and comments). */
@@ -97,13 +158,13 @@
   margin: 0.75em 0;
   padding-left: 1em;
   border-left: 3px solid var(--color-primary);
-  color: #717171;
+  color: var(--color-ink-muted);
 }
 
 .markdown-body code {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.875em;
-  background: #f1f1f0;
+  background: var(--color-muted);
   padding: 0.15em 0.35em;
   border-radius: 4px;
 }
@@ -111,7 +172,7 @@
 .markdown-body pre {
   margin: 0.75em 0;
   padding: 0.9em 1em;
-  background: #f1f1f0;
+  background: var(--color-muted);
   border-radius: 8px;
   overflow-x: auto;
 }
@@ -129,7 +190,7 @@
 
 .markdown-body hr {
   border: 0;
-  border-top: 1px solid #e5e5e4;
+  border-top: 1px solid var(--color-border);
   margin: 1.5em 0;
 }
 
@@ -143,12 +204,11 @@
 
 .markdown-body th,
 .markdown-body td {
-  border: 1px solid #e5e5e4;
+  border: 1px solid var(--color-border);
   padding: 0.5em 0.75em;
 }
 
 .markdown-body th {
-  background: #fafaf9;
+  background: var(--color-muted);
   font-weight: 600;
 }
-

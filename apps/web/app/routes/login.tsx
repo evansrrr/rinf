@@ -108,8 +108,8 @@ export default function Login() {
 
   return (
     <main className="mx-auto max-w-md px-4 py-12">
-      <h1 className="text-2xl font-bold text-neutral-900">Welcome back</h1>
-      <p className="mt-1 text-sm text-neutral-600">Log in to post with your identity.</p>
+      <h1 className="text-2xl font-bold text-ink">Welcome back</h1>
+      <p className="mt-1 text-sm text-ink-soft">Log in to post with your identity.</p>
 
       {providers.length > 0 && (
         <div className="mt-6 space-y-2">
@@ -117,21 +117,21 @@ export default function Login() {
             <a
               key={provider.id}
               href={`/auth/oauth/${provider.id}`}
-              className="flex w-full items-center justify-center rounded-md border border-neutral-300 px-4 py-2.5 text-sm font-medium text-neutral-700 transition-colors hover:border-neutral-400 hover:text-neutral-900"
+              className="flex w-full items-center justify-center rounded-md border border-border-strong px-4 py-2.5 text-sm font-medium text-ink-soft transition-colors hover:border-border-strong hover:text-ink"
             >
               Continue with {provider.displayName}
             </a>
           ))}
           <div className="flex items-center gap-3 py-1">
-            <div className="h-px flex-1 bg-neutral-200" />
-            <span className="text-xs text-neutral-500">or</span>
-            <div className="h-px flex-1 bg-neutral-200" />
+            <div className="h-px flex-1 bg-border" />
+            <span className="text-xs text-ink-muted">or</span>
+            <div className="h-px flex-1 bg-border" />
           </div>
         </div>
       )}
 
       {!anyMethodEnabled && (
-        <p className="mt-6 rounded-md border border-neutral-200 bg-neutral-50 px-4 py-3 text-sm text-neutral-600">
+        <p className="mt-6 rounded-md border border-border bg-muted px-4 py-3 text-sm text-ink-soft">
           No sign-in methods are enabled right now.
         </p>
       )}
@@ -139,7 +139,7 @@ export default function Login() {
       {passwordLoginEnabled && (
         <Form method="post" className="mt-6 space-y-4">
           <div>
-            <label htmlFor="username" className="mb-1.5 block text-sm font-medium text-neutral-700">
+            <label htmlFor="username" className="mb-1.5 block text-sm font-medium text-ink-soft">
               Username
             </label>
             <input
@@ -147,12 +147,12 @@ export default function Login() {
               name="username"
               autoComplete="username"
               required
-              className="w-full rounded-md border border-neutral-300 px-3 py-2.5 placeholder:text-neutral-400 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+              className="w-full rounded-md border border-border-strong px-3 py-2.5 placeholder:text-ink-faint focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
             />
           </div>
 
           <div>
-            <label htmlFor="password" className="mb-1.5 block text-sm font-medium text-neutral-700">
+            <label htmlFor="password" className="mb-1.5 block text-sm font-medium text-ink-soft">
               Password
             </label>
             <input
@@ -161,11 +161,11 @@ export default function Login() {
               type="password"
               autoComplete="current-password"
               required
-              className="w-full rounded-md border border-neutral-300 px-3 py-2.5 placeholder:text-neutral-400 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+              className="w-full rounded-md border border-border-strong px-3 py-2.5 placeholder:text-ink-faint focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
             />
           </div>
 
-          {actionData?.error && <p className="text-sm text-red-600">{actionData.error}</p>}
+          {actionData?.error && <p className="text-sm text-danger">{actionData.error}</p>}
 
           <Button type="submit" className="w-full">
             Log in
@@ -180,19 +180,19 @@ export default function Login() {
       )}
 
       {settings.credential.email && (
-        <div className="mt-8 border-t border-neutral-200 pt-6">
-          <h2 className="text-sm font-semibold text-neutral-700">Or continue with email</h2>
+        <div className="mt-8 border-t border-border pt-6">
+          <h2 className="text-sm font-semibold text-ink-soft">Or continue with email</h2>
 
-          {error && <p className="mt-3 text-sm text-red-600">{ERROR_MESSAGES[error] ?? "Something went wrong."}</p>}
+          {error && <p className="mt-3 text-sm text-danger">{ERROR_MESSAGES[error] ?? "Something went wrong."}</p>}
 
           {emailSent ? (
             <Form method="post" action="/auth/verify-code" className="mt-4 space-y-4">
-              <p className="text-sm text-neutral-600">
-                We sent a 6-digit code to <span className="font-medium text-neutral-800">{email}</span>.
+              <p className="text-sm text-ink-soft">
+                We sent a 6-digit code to <span className="font-medium text-ink">{email}</span>.
               </p>
               <input type="hidden" name="email" value={email} />
               <div>
-                <label htmlFor="code" className="mb-1.5 block text-sm font-medium text-neutral-700">
+                <label htmlFor="code" className="mb-1.5 block text-sm font-medium text-ink-soft">
                   Verification code
                 </label>
                 <input
@@ -202,13 +202,13 @@ export default function Login() {
                   autoComplete="one-time-code"
                   required
                   placeholder="123456"
-                  className="w-full rounded-md border border-neutral-300 px-3 py-2.5 text-center text-lg tracking-widest placeholder:text-neutral-400 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                  className="w-full rounded-md border border-border-strong px-3 py-2.5 text-center text-lg tracking-widest placeholder:text-ink-faint focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                 />
               </div>
               <Button type="submit" variant="secondary" className="w-full">
                 Verify and log in
               </Button>
-              <p className="text-center text-sm text-neutral-500">
+              <p className="text-center text-sm text-ink-muted">
                 <Link to="/login" className="hover:text-primary">
                   Use a different email
                 </Link>
@@ -217,7 +217,7 @@ export default function Login() {
           ) : (
             <Form method="post" action="/auth/request-code" className="mt-4 space-y-4">
               <div>
-                <label htmlFor="email" className="mb-1.5 block text-sm font-medium text-neutral-700">
+                <label htmlFor="email" className="mb-1.5 block text-sm font-medium text-ink-soft">
                   Email
                 </label>
                 <input
@@ -227,7 +227,7 @@ export default function Login() {
                   autoComplete="email"
                   required
                   placeholder="you@school.edu"
-                  className="w-full rounded-md border border-neutral-300 px-3 py-2.5 placeholder:text-neutral-400 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                  className="w-full rounded-md border border-border-strong px-3 py-2.5 placeholder:text-ink-faint focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                 />
               </div>
               <Button type="submit" variant="secondary" className="w-full">
@@ -239,7 +239,7 @@ export default function Login() {
       )}
 
       {settings.credential.password && (
-        <p className="mt-6 text-sm text-neutral-600">
+        <p className="mt-6 text-sm text-ink-soft">
           No account yet?{" "}
           <Link to="/register" className="font-medium text-primary hover:underline">
             Create one

@@ -18,27 +18,27 @@ export default function AdminIndex() {
   return (
     <section>
       <div className="grid gap-4 sm:grid-cols-3">
-        <div className="rounded-lg border border-neutral-200 bg-white p-5">
-          <p className="text-3xl font-bold text-neutral-900">{roleCount}</p>
-          <p className="mt-1 text-sm text-neutral-600">Identity groups</p>
+        <div className="rounded-lg border border-border bg-surface p-5">
+          <p className="text-3xl font-bold text-ink">{roleCount}</p>
+          <p className="mt-1 text-sm text-ink-soft">Identity groups</p>
           <Link to="/admin/roles" className="mt-3 inline-block text-sm font-medium text-primary hover:underline">
             Manage roles
           </Link>
         </div>
 
-        <div className="rounded-lg border border-neutral-200 bg-white p-5">
-          <p className="text-3xl font-bold text-neutral-900">{pendingCount}</p>
-          <p className="mt-1 text-sm text-neutral-600">Posts awaiting review</p>
+        <div className="rounded-lg border border-border bg-surface p-5">
+          <p className="text-3xl font-bold text-ink">{pendingCount}</p>
+          <p className="mt-1 text-sm text-ink-soft">Posts awaiting review</p>
           <Link to="/moderation" className="mt-3 inline-block text-sm font-medium text-primary hover:underline">
             Review queue
           </Link>
         </div>
 
-        <div className="rounded-lg border border-neutral-200 bg-white p-5">
-          <p className="text-3xl font-bold text-neutral-900">
+        <div className="rounded-lg border border-border bg-surface p-5">
+          <p className="text-3xl font-bold text-ink">
             {moderation.prePublishReview ? "On" : "Off"}
           </p>
-          <p className="mt-1 text-sm text-neutral-600">Pre-publication review</p>
+          <p className="mt-1 text-sm text-ink-soft">Pre-publication review</p>
           <Link to="/admin/settings" className="mt-3 inline-block text-sm font-medium text-primary hover:underline">
             Change
           </Link>

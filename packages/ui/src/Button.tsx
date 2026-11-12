@@ -12,8 +12,8 @@ const variantClasses: Record<ButtonVariant, string> = {
   primary: "bg-primary text-white hover:bg-primary-hover",
   soft: "bg-primary-soft text-primary-ink hover:bg-primary hover:text-white",
   secondary:
-    "border border-neutral-300 bg-white text-neutral-700 hover:border-neutral-400 hover:text-neutral-900",
-  ghost: "text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900",
+    "border border-border-strong bg-surface text-ink-soft hover:border-border-strong hover:text-ink",
+  ghost: "text-ink-soft hover:bg-muted hover:text-ink",
 };
 
 const sizeClasses: Record<ButtonSize, string> = {

@@ -129,16 +129,16 @@ export default function PostPage() {
   return (
     <div>
       {isPending && (
-        <div className="mb-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+        <div className="mb-4 rounded-lg border border-warning-border bg-warning-surface px-4 py-3 text-sm text-warning">
           This post is awaiting moderation and is not yet publicly visible.
         </div>
       )}
-      <article className="rounded-lg border border-neutral-200 bg-white p-6 sm:p-8 dark:border-neutral-800 dark:bg-neutral-900">
+      <article className="rounded-lg border border-border bg-surface p-6 sm:p-8">
         <div className="flex items-center gap-3">
           <Avatar name={authorName} src={author?.avatarUrl ?? undefined} />
           <div>
-            <p className="text-sm font-medium text-neutral-800 dark:text-neutral-200">{authorName}</p>
-            <p className="text-xs text-neutral-500 dark:text-neutral-400">
+            <p className="text-sm font-medium text-ink">{authorName}</p>
+            <p className="text-xs text-ink-muted">
               {new Date(post.created_at).toLocaleDateString("en-US", {
                 month: "long",
                 day: "numeric",
@@ -153,7 +153,7 @@ export default function PostPage() {
               {canReport && (
                 <a
                   href={`/report?type=post&id=${post.id}`}
-                  className="text-sm text-neutral-400 transition-colors dark:text-neutral-500 hover:text-primary"
+                  className="text-sm text-ink-faint transition-colors hover:text-primary"
                 >
                   Report
                 </a>
@@ -161,7 +161,7 @@ export default function PostPage() {
               {canEditPost && (
                 <a
                   href={`/posts/${post.id}/edit`}
-                  className="text-sm text-neutral-400 transition-colors dark:text-neutral-500 hover:text-primary"
+                  className="text-sm text-ink-faint transition-colors hover:text-primary"
                 >
                   Edit
                 </a>
@@ -170,7 +170,7 @@ export default function PostPage() {
                 <form method="post" action={`/posts/${post.id}/delete`}>
                   <button
                     type="submit"
-                    className="text-sm text-neutral-400 transition-colors dark:text-neutral-500 hover:text-red-600"
+                    className="text-sm text-ink-faint transition-colors hover:text-danger"
                   >
                     Delete
                   </button>
@@ -180,18 +180,18 @@ export default function PostPage() {
           )}
         </div>
 
-        <h1 className="mt-6 text-3xl font-bold leading-tight text-neutral-900 sm:text-4xl dark:text-neutral-100">
+        <h1 className="mt-6 text-3xl font-bold leading-tight text-ink sm:text-4xl">
           {post.title}
         </h1>
 
-        <div className="mt-6 border-t border-neutral-100 pt-6 dark:border-neutral-800">
+        <div className="mt-6 border-t border-border pt-6">
           {postHtml != null ? (
             <div
-              className="markdown-body text-lg leading-relaxed text-neutral-800 dark:text-neutral-200"
+              className="markdown-body text-lg leading-relaxed text-ink"
               dangerouslySetInnerHTML={{ __html: postHtml }}
             />
           ) : (
-            <div className="whitespace-pre-wrap text-lg leading-relaxed text-neutral-800 dark:text-neutral-200">
+            <div className="whitespace-pre-wrap text-lg leading-relaxed text-ink">
               {post.content}
             </div>
           )}

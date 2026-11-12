@@ -120,7 +120,7 @@ function NumberField({
 }) {
   return (
     <div>
-      <label htmlFor={name} className="mb-1.5 block text-sm font-medium text-neutral-700">
+      <label htmlFor={name} className="mb-1.5 block text-sm font-medium text-ink-soft">
         {label}
       </label>
       <input
@@ -129,9 +129,9 @@ function NumberField({
         type="number"
         min={0}
         defaultValue={defaultValue}
-        className="w-full rounded-md border border-neutral-300 px-3 py-2.5 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+        className="w-full rounded-md border border-border-strong px-3 py-2.5 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
       />
-      {hint && <p className="mt-1 text-xs text-neutral-500">{hint}</p>}
+      {hint && <p className="mt-1 text-xs text-ink-muted">{hint}</p>}
     </div>
   );
 }
@@ -149,16 +149,16 @@ function ToggleField({
 }) {
   return (
     <div>
-      <label className="flex items-center gap-2 text-sm text-neutral-700">
+      <label className="flex items-center gap-2 text-sm text-ink-soft">
         <input
           type="checkbox"
           name={name}
           defaultChecked={checked}
-          className="h-4 w-4 rounded border-neutral-300 text-primary focus:ring-primary"
+          className="h-4 w-4 rounded border-border-strong text-primary focus:ring-primary"
         />
         {label}
       </label>
-      {hint && <p className="mt-1 pl-6 text-xs text-neutral-500">{hint}</p>}
+      {hint && <p className="mt-1 pl-6 text-xs text-ink-muted">{hint}</p>}
     </div>
   );
 }
@@ -168,26 +168,26 @@ export default function Settings() {
 
   return (
     <section>
-      <h2 className="text-lg font-semibold text-neutral-800">Site settings</h2>
+      <h2 className="text-lg font-semibold text-ink">Site settings</h2>
 
       <form method="post" className="mt-4 space-y-8">
-        <div className="space-y-4 rounded-lg border border-neutral-200 bg-white p-5">
-          <h3 className="text-base font-semibold text-neutral-800">Appearance</h3>
-          <p className="text-xs text-neutral-500">
+        <div className="space-y-4 rounded-lg border border-border bg-surface p-5">
+          <h3 className="text-base font-semibold text-ink">Appearance</h3>
+          <p className="text-xs text-ink-muted">
             Site-wide theme. “System” follows each visitor’s operating-system preference.
           </p>
           <div className="flex gap-5">
             {(["light", "dark", "system"] as const).map((mode) => (
               <label
                 key={mode}
-                className="flex items-center gap-1.5 text-sm text-neutral-700 capitalize"
+                className="flex items-center gap-1.5 text-sm text-ink-soft capitalize"
               >
                 <input
                   type="radio"
                   name="theme_mode"
                   value={mode}
                   defaultChecked={theme === mode}
-                  className="h-4 w-4 border-neutral-300 text-primary focus:ring-primary"
+                  className="h-4 w-4 border-border-strong text-primary focus:ring-primary"
                 />
                 {mode}
               </label>
@@ -195,8 +195,8 @@ export default function Settings() {
           </div>
         </div>
 
-        <div className="space-y-4 rounded-lg border border-neutral-200 bg-white p-5">
-          <h3 className="text-base font-semibold text-neutral-800">Posting & comments</h3>
+        <div className="space-y-4 rounded-lg border border-border bg-surface p-5">
+          <h3 className="text-base font-semibold text-ink">Posting & comments</h3>
           <ToggleField
             name={AUTH_SETTING_KEYS.anonymousPosting}
             label="Allow anonymous posting"
@@ -211,9 +211,9 @@ export default function Settings() {
           />
         </div>
 
-        <div className="space-y-4 rounded-lg border border-neutral-200 bg-white p-5">
-          <h3 className="text-base font-semibold text-neutral-800">Profile fields</h3>
-          <p className="text-xs text-neutral-500">
+        <div className="space-y-4 rounded-lg border border-border bg-surface p-5">
+          <h3 className="text-base font-semibold text-ink">Profile fields</h3>
+          <p className="text-xs text-ink-muted">
             Toggle which profile fields users can set. The username is always present.
           </p>
           <ToggleField
@@ -234,19 +234,19 @@ export default function Settings() {
             hint="Compress uploaded avatars to the tier selected below. Admin-controlled; users no longer choose."
           />
           <div>
-            <p className="mb-1.5 text-sm text-neutral-700">Compression tier</p>
+            <p className="mb-1.5 text-sm text-ink-soft">Compression tier</p>
             <div className="flex gap-5">
               {(["small", "medium", "large"] as const).map((tier) => (
                 <label
                   key={tier}
-                  className="flex items-center gap-1.5 text-sm text-neutral-700 capitalize"
+                  className="flex items-center gap-1.5 text-sm text-ink-soft capitalize"
                 >
                   <input
                     type="radio"
                     name="avatar_compression_tier"
                     value={tier}
                     defaultChecked={auth.profile.avatarCompressionTier === tier}
-                    className="h-4 w-4 border-neutral-300 text-primary focus:ring-primary"
+                    className="h-4 w-4 border-border-strong text-primary focus:ring-primary"
                   />
                   {tier}
                 </label>
@@ -261,9 +261,9 @@ export default function Settings() {
           />
         </div>
 
-        <div className="space-y-4 rounded-lg border border-neutral-200 bg-white p-5">
-          <h3 className="text-base font-semibold text-neutral-800">Credential methods</h3>
-          <p className="text-xs text-neutral-500">
+        <div className="space-y-4 rounded-lg border border-border bg-surface p-5">
+          <h3 className="text-base font-semibold text-ink">Credential methods</h3>
+          <p className="text-xs text-ink-muted">
             Which sign-in methods are offered. OAuth / SSO providers are configured separately
             below. Disabling both still leaves anonymous posting available.
           </p>
@@ -281,14 +281,14 @@ export default function Settings() {
           />
         </div>
 
-        <div className="space-y-4 rounded-lg border border-neutral-200 bg-white p-5">
-          <h3 className="text-base font-semibold text-neutral-800">Email verification codes</h3>
-          <label className="flex items-center gap-2 text-sm text-neutral-700">
+        <div className="space-y-4 rounded-lg border border-border bg-surface p-5">
+          <h3 className="text-base font-semibold text-ink">Email verification codes</h3>
+          <label className="flex items-center gap-2 text-sm text-ink-soft">
             <input
               type="checkbox"
               name={AUTH_SETTING_KEYS.verificationRateLimit}
               defaultChecked={auth.verification.rateLimit}
-              className="h-4 w-4 rounded border-neutral-300 text-primary focus:ring-primary"
+              className="h-4 w-4 rounded border-border-strong text-primary focus:ring-primary"
             />
             Enable rate limiting
           </label>
@@ -316,14 +316,14 @@ export default function Settings() {
           </div>
         </div>
 
-        <div className="space-y-4 rounded-lg border border-neutral-200 bg-white p-5">
-          <h3 className="text-base font-semibold text-neutral-800">Password login</h3>
-          <label className="flex items-center gap-2 text-sm text-neutral-700">
+        <div className="space-y-4 rounded-lg border border-border bg-surface p-5">
+          <h3 className="text-base font-semibold text-ink">Password login</h3>
+          <label className="flex items-center gap-2 text-sm text-ink-soft">
             <input
               type="checkbox"
               name={AUTH_SETTING_KEYS.loginRateLimit}
               defaultChecked={auth.login.rateLimit}
-              className="h-4 w-4 rounded border-neutral-300 text-primary focus:ring-primary"
+              className="h-4 w-4 rounded border-border-strong text-primary focus:ring-primary"
             />
             Enable login rate limiting
           </label>
@@ -341,25 +341,25 @@ export default function Settings() {
           </div>
         </div>
 
-        <div className="space-y-4 rounded-lg border border-neutral-200 bg-white p-5">
-          <h3 className="text-base font-semibold text-neutral-800">Moderation</h3>
-          <label className="flex items-center gap-2 text-sm text-neutral-700">
+        <div className="space-y-4 rounded-lg border border-border bg-surface p-5">
+          <h3 className="text-base font-semibold text-ink">Moderation</h3>
+          <label className="flex items-center gap-2 text-sm text-ink-soft">
             <input
               type="checkbox"
               name="pre_publish_review"
               defaultChecked={moderation.prePublishReview}
-              className="h-4 w-4 rounded border-neutral-300 text-primary focus:ring-primary"
+              className="h-4 w-4 rounded border-border-strong text-primary focus:ring-primary"
             />
             Require pre-publication review
           </label>
-          <p className="text-xs text-neutral-500">
+          <p className="text-xs text-ink-muted">
             When enabled, new posts are held for review and only published after a moderator
             approves them.
           </p>
         </div>
 
-        <div className="space-y-4 rounded-lg border border-neutral-200 bg-white p-5">
-          <h3 className="text-base font-semibold text-neutral-800">Account deletion</h3>
+        <div className="space-y-4 rounded-lg border border-border bg-surface p-5">
+          <h3 className="text-base font-semibold text-ink">Account deletion</h3>
           <ToggleField
             name={AUTH_SETTING_KEYS.deletionPurgeContent}
             label="Delete posts & comments with the account"
@@ -368,53 +368,53 @@ export default function Settings() {
           />
         </div>
 
-        <div className="space-y-4 rounded-lg border border-neutral-200 bg-white p-5">
-          <h3 className="text-base font-semibold text-neutral-800">Markdown</h3>
-          <label className="flex items-center gap-2 text-sm text-neutral-700">
+        <div className="space-y-4 rounded-lg border border-border bg-surface p-5">
+          <h3 className="text-base font-semibold text-ink">Markdown</h3>
+          <label className="flex items-center gap-2 text-sm text-ink-soft">
             <input
               type="checkbox"
               name="markdown_enabled"
               defaultChecked={markdown.enabled}
-              className="h-4 w-4 rounded border-neutral-300 text-primary focus:ring-primary"
+              className="h-4 w-4 rounded border-border-strong text-primary focus:ring-primary"
             />
             Enable Markdown editor and rendering
           </label>
-          <p className="text-xs text-neutral-500">
+          <p className="text-xs text-ink-muted">
             When enabled, posts and comments are authored with a Markdown editor (with preview) and
             rendered as formatted HTML. Disabled keeps the plain-text editor.
           </p>
         </div>
 
-        <div className="space-y-4 rounded-lg border border-neutral-200 bg-white p-5">
-          <h3 className="text-base font-semibold text-neutral-800">OAuth / SSO login</h3>
-          <p className="text-xs text-neutral-500">
+        <div className="space-y-4 rounded-lg border border-border bg-surface p-5">
+          <h3 className="text-base font-semibold text-ink">OAuth / SSO login</h3>
+          <p className="text-xs text-ink-muted">
             Each provider must also be configured with client credentials via Worker environment
             variables. Disabled by default.
           </p>
-          <label className="flex items-center gap-2 text-sm text-neutral-700">
+          <label className="flex items-center gap-2 text-sm text-ink-soft">
             <input
               type="checkbox"
               name={OAUTH_SETTING_KEYS.github}
               defaultChecked={oauth.github}
-              className="h-4 w-4 rounded border-neutral-300 text-primary focus:ring-primary"
+              className="h-4 w-4 rounded border-border-strong text-primary focus:ring-primary"
             />
             GitHub (OAUTH_GITHUB_CLIENT_ID / SECRET)
           </label>
-          <label className="flex items-center gap-2 text-sm text-neutral-700">
+          <label className="flex items-center gap-2 text-sm text-ink-soft">
             <input
               type="checkbox"
               name={OAUTH_SETTING_KEYS.google}
               defaultChecked={oauth.google}
-              className="h-4 w-4 rounded border-neutral-300 text-primary focus:ring-primary"
+              className="h-4 w-4 rounded border-border-strong text-primary focus:ring-primary"
             />
             Google (OAUTH_GOOGLE_CLIENT_ID / SECRET)
           </label>
-          <label className="flex items-center gap-2 text-sm text-neutral-700">
+          <label className="flex items-center gap-2 text-sm text-ink-soft">
             <input
               type="checkbox"
               name={OAUTH_SETTING_KEYS.oidc}
               defaultChecked={oauth.oidc}
-              className="h-4 w-4 rounded border-neutral-300 text-primary focus:ring-primary"
+              className="h-4 w-4 rounded border-border-strong text-primary focus:ring-primary"
             />
             OpenID Connect SSO (OAUTH_OIDC_ISSUER / CLIENT_ID / SECRET)
           </label>

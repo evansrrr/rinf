@@ -37,8 +37,8 @@ export default function SettingsAccount() {
 
   return (
     <section>
-      <h2 className="text-lg font-semibold text-neutral-800">Account</h2>
-      <p className="mt-2 text-sm text-neutral-600">
+      <h2 className="text-lg font-semibold text-ink">Account</h2>
+      <p className="mt-2 text-sm text-ink-soft">
         Deleting your account removes your identity, sessions, and bound email.
         {purgeContent
           ? " Your posts and comments will also be deleted."
@@ -46,22 +46,22 @@ export default function SettingsAccount() {
         This cannot be undone.
       </p>
 
-      <form method="post" className="mt-4 space-y-4 rounded-lg border border-red-200 bg-red-50 p-4">
-        <label htmlFor="confirm" className="block text-sm font-medium text-neutral-700">
+      <form method="post" className="mt-4 space-y-4 rounded-lg border border-danger-border bg-danger-surface p-4">
+        <label htmlFor="confirm" className="block text-sm font-medium text-ink-soft">
           Type <span className="font-semibold">{user.username}</span> to confirm deletion
         </label>
         <input
           id="confirm"
           name="confirm"
           required
-          className="w-full rounded-md border border-red-300 px-3 py-2.5 focus:border-red-500 focus:outline-none focus:ring-1 focus:ring-red-500"
+          className="w-full rounded-md border border-danger-border px-3 py-2.5 focus:border-danger focus:outline-none focus:ring-1 focus:ring-danger"
         />
 
         {actionData && "error" in actionData && (
-          <p className="text-sm text-red-600">{actionData.error}</p>
+          <p className="text-sm text-danger">{actionData.error}</p>
         )}
 
-        <Button type="submit" className="bg-red-600 hover:bg-red-700">
+        <Button type="submit" className="bg-danger hover:bg-danger-strong">
           Delete my account
         </Button>
       </form>

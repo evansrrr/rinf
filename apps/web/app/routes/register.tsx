@@ -57,12 +57,12 @@ export default function Register() {
 
   return (
     <main className="mx-auto max-w-md px-4 py-12">
-      <h1 className="text-2xl font-bold text-neutral-900">Create your account</h1>
-      <p className="mt-1 text-sm text-neutral-600">A username is all that is required.</p>
+      <h1 className="text-2xl font-bold text-ink">Create your account</h1>
+      <p className="mt-1 text-sm text-ink-soft">A username is all that is required.</p>
 
       <Form method="post" className="mt-6 space-y-4">
         <div>
-          <label htmlFor="username" className="mb-1.5 block text-sm font-medium text-neutral-700">
+          <label htmlFor="username" className="mb-1.5 block text-sm font-medium text-ink-soft">
             Username
           </label>
           <input
@@ -71,12 +71,12 @@ export default function Register() {
             autoComplete="username"
             required
             placeholder="letters, numbers, _ and -"
-            className="w-full rounded-md border border-neutral-300 px-3 py-2.5 placeholder:text-neutral-400 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+            className="w-full rounded-md border border-border-strong px-3 py-2.5 placeholder:text-ink-faint focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
           />
         </div>
 
         <div>
-          <label htmlFor="password" className="mb-1.5 block text-sm font-medium text-neutral-700">
+          <label htmlFor="password" className="mb-1.5 block text-sm font-medium text-ink-soft">
             Password
           </label>
           <input
@@ -86,45 +86,45 @@ export default function Register() {
             autoComplete="new-password"
             required
             minLength={8}
-            className="w-full rounded-md border border-neutral-300 px-3 py-2.5 placeholder:text-neutral-400 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+            className="w-full rounded-md border border-border-strong px-3 py-2.5 placeholder:text-ink-faint focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
           />
         </div>
 
         {settings.profile.nickname && (
           <div>
-            <label htmlFor="display_name" className="mb-1.5 block text-sm font-medium text-neutral-700">
-              Display name <span className="text-neutral-400">(optional)</span>
+            <label htmlFor="display_name" className="mb-1.5 block text-sm font-medium text-ink-soft">
+              Display name <span className="text-ink-faint">(optional)</span>
             </label>
             <input
               id="display_name"
               name="display_name"
-              className="w-full rounded-md border border-neutral-300 px-3 py-2.5 placeholder:text-neutral-400 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+              className="w-full rounded-md border border-border-strong px-3 py-2.5 placeholder:text-ink-faint focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
             />
           </div>
         )}
 
         {settings.profile.bio && (
           <div>
-            <label htmlFor="bio" className="mb-1.5 block text-sm font-medium text-neutral-700">
-              Bio <span className="text-neutral-400">(optional)</span>
+            <label htmlFor="bio" className="mb-1.5 block text-sm font-medium text-ink-soft">
+              Bio <span className="text-ink-faint">(optional)</span>
             </label>
             <textarea
               id="bio"
               name="bio"
               rows={3}
-              className="w-full rounded-md border border-neutral-300 px-3 py-2.5 placeholder:text-neutral-400 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+              className="w-full rounded-md border border-border-strong px-3 py-2.5 placeholder:text-ink-faint focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
             />
           </div>
         )}
 
-        {actionData?.error && <p className="text-sm text-red-600">{actionData.error}</p>}
+        {actionData?.error && <p className="text-sm text-danger">{actionData.error}</p>}
 
         <Button type="submit" className="w-full">
           Create account
         </Button>
       </Form>
 
-      <p className="mt-4 text-sm text-neutral-600">
+      <p className="mt-4 text-sm text-ink-soft">
         Already have an account?{" "}
         <Link to="/login" className="font-medium text-primary hover:underline">
           Log in

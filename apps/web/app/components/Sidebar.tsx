@@ -10,15 +10,15 @@ export function Sidebar() {
         </p>
         <Link
           to="/posts/new"
-          className="mt-4 block rounded-md bg-white px-4 py-2 text-center text-sm font-medium text-primary transition-colors hover:bg-neutral-100"
+          className="mt-4 block rounded-md bg-surface px-4 py-2 text-center text-sm font-medium text-primary transition-colors hover:bg-muted"
         >
           Create a post
         </Link>
       </section>
 
-      <section className="rounded-lg bg-white p-5 shadow-sm dark:bg-neutral-900">
-        <h2 className="text-lg font-bold text-neutral-900 dark:text-neutral-100">About rinf</h2>
-        <p className="mt-2 text-sm leading-relaxed text-neutral-600 dark:text-neutral-400">
+      <section className="rounded-lg bg-surface p-5 shadow-sm">
+        <h2 className="text-lg font-bold text-ink">About rinf</h2>
+        <p className="mt-2 text-sm leading-relaxed text-ink-soft">
           A lightweight community platform for schools — forum, bulletin board, and confession
           wall.
         </p>

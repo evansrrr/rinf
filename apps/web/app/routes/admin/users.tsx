@@ -50,7 +50,7 @@ export default function Users() {
 
   return (
     <section>
-      <h2 className="text-lg font-semibold text-neutral-800">Users</h2>
+      <h2 className="text-lg font-semibold text-ink">Users</h2>
 
       <form method="get" className="mt-4 max-w-md">
         <input
@@ -58,24 +58,24 @@ export default function Users() {
           name="q"
           defaultValue={q}
           placeholder="Search by username…"
-          className="w-full rounded-md border border-neutral-300 px-3 py-2.5 placeholder:text-neutral-400 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+          className="w-full rounded-md border border-border-strong px-3 py-2.5 placeholder:text-ink-faint focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
         />
       </form>
 
-      <ul className="mt-4 divide-y divide-neutral-100 rounded-lg border border-neutral-200 bg-white">
+      <ul className="mt-4 divide-y divide-border rounded-lg border border-border bg-surface">
         {users.map((user) => (
           <li key={user.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
             <div className="min-w-0">
-              <p className="flex items-center gap-2 text-sm font-medium text-neutral-800">
+              <p className="flex items-center gap-2 text-sm font-medium text-ink">
                 {user.display_name ?? user.username}
-                <span className="text-neutral-500">@{user.username}</span>
+                <span className="text-ink-muted">@{user.username}</span>
                 {Boolean(user.is_super_admin) && (
-                  <span className="rounded bg-neutral-900 px-1.5 py-0.5 text-xs text-white">
+                  <span className="rounded bg-ink px-1.5 py-0.5 text-xs text-surface">
                     super admin
                   </span>
                 )}
               </p>
-              <p className="text-xs text-neutral-500">
+              <p className="text-xs text-ink-muted">
                 {userRoleIds[user.id]?.length
                   ? userRoleIds[user.id].map((id) => roleName.get(id) ?? id).join(", ")
                   : "No roles"}
@@ -86,7 +86,7 @@ export default function Users() {
               <input type="hidden" name="username" value={user.username} />
               <select
                 name="role_id"
-                className="rounded-md border border-neutral-300 px-2 py-1.5 text-sm focus:border-primary focus:outline-none"
+                className="rounded-md border border-border-strong px-2 py-1.5 text-sm focus:border-primary focus:outline-none"
               >
                 {roles.map((role) => (
                   <option key={role.id} value={role.id}>

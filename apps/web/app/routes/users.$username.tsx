@@ -35,19 +35,19 @@ export default function UserPage() {
 
   return (
     <section className="space-y-6">
-      <div className="flex items-center gap-4 rounded-lg border border-neutral-200 bg-white p-6 dark:border-neutral-800 dark:bg-neutral-900">
+      <div className="flex items-center gap-4 rounded-lg border border-border bg-surface p-6">
         <Avatar name={user.displayName} src={user.avatarUrl ?? undefined} size="lg" />
         <div className="min-w-0 flex-1">
-          <h1 className="text-2xl font-bold text-neutral-900 dark:text-neutral-100">{user.displayName}</h1>
-          <p className="text-sm text-neutral-500 dark:text-neutral-400">@{user.username}</p>
-          {user.bio && <p className="mt-2 text-sm text-neutral-700 dark:text-neutral-300">{user.bio}</p>}
+          <h1 className="text-2xl font-bold text-ink">{user.displayName}</h1>
+          <p className="text-sm text-ink-muted">@{user.username}</p>
+          {user.bio && <p className="mt-2 text-sm text-ink-soft">{user.bio}</p>}
         </div>
         {isOwnProfile && (
           <Link
             to="/settings/profile"
             aria-label="Settings"
             title="Settings"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-100"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-muted hover:text-ink"
           >
             <svg
               aria-hidden="true"
@@ -67,11 +67,11 @@ export default function UserPage() {
       </div>
 
       <div>
-        <h2 className="mb-3 text-lg font-semibold text-neutral-800 dark:text-neutral-200">Posts</h2>
+        <h2 className="mb-3 text-lg font-semibold text-ink">Posts</h2>
         {posts.length === 0 ? (
-          <p className="text-sm text-neutral-500 dark:text-neutral-400">No posts yet.</p>
+          <p className="text-sm text-ink-muted">No posts yet.</p>
         ) : (
-          <div className="divide-y divide-neutral-100 rounded-lg bg-white shadow-sm dark:divide-neutral-800 dark:bg-neutral-900">
+          <div className="divide-y divide-border rounded-lg bg-surface shadow-sm">
             {posts.map((post) => (
               <Link key={post.id} to={`/posts/${post.id}`} className="group block">
                 <PostCard

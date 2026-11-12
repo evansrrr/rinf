@@ -39,23 +39,23 @@ export default function Moderation() {
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-8">
-      <h1 className="text-2xl font-bold text-neutral-900">Moderation</h1>
-      <p className="mt-1 text-sm text-neutral-600">
+      <h1 className="text-2xl font-bold text-ink">Moderation</h1>
+      <p className="mt-1 text-sm text-ink-soft">
         Review posts before they go live. Approved posts are published; rejected posts are hidden.
       </p>
 
       {posts.length === 0 ? (
-        <p className="mt-6 text-sm text-neutral-500">No posts awaiting review.</p>
+        <p className="mt-6 text-sm text-ink-muted">No posts awaiting review.</p>
       ) : (
         <ul className="mt-6 space-y-4">
           {posts.map((post) => (
-            <li key={post.id} className="rounded-lg border border-neutral-200 bg-white p-5">
-              <p className="text-xs text-neutral-500">
+            <li key={post.id} className="rounded-lg border border-border bg-surface p-5">
+              <p className="text-xs text-ink-muted">
                 by {authors[post.author_id ?? ""]?.displayName ?? "Anonymous"} ·{" "}
                 {new Date(post.created_at).toLocaleString("en-US")}
               </p>
-              <h2 className="mt-1 text-lg font-bold text-neutral-900">{post.title}</h2>
-              <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-neutral-700">
+              <h2 className="mt-1 text-lg font-bold text-ink">{post.title}</h2>
+              <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-ink-soft">
                 {post.content}
               </p>
 

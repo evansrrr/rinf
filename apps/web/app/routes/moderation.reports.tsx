@@ -75,30 +75,30 @@ export default function ModerationReports() {
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-8">
-      <h1 className="text-2xl font-bold text-neutral-900">Reports</h1>
-      <p className="mt-1 text-sm text-neutral-600">
+      <h1 className="text-2xl font-bold text-ink">Reports</h1>
+      <p className="mt-1 text-sm text-ink-soft">
         Review user reports. Reported content stays visible until you act — removing it is your
         decision after review, or dismiss the report to keep the content.
       </p>
 
       {reports.length === 0 ? (
-        <p className="mt-6 text-sm text-neutral-500">No pending reports.</p>
+        <p className="mt-6 text-sm text-ink-muted">No pending reports.</p>
       ) : (
         <ul className="mt-6 space-y-4">
           {reports.map((report) => {
             const target = targets[report.id];
             const reporter = report.reporter_id ? reporters[report.reporter_id] : undefined;
             return (
-              <li key={report.id} className="rounded-lg border border-neutral-200 bg-white p-5">
-                <p className="text-xs text-neutral-500">
+              <li key={report.id} className="rounded-lg border border-border bg-surface p-5">
+                <p className="text-xs text-ink-muted">
                   Reported {report.target_type} · by{" "}
                   {reporter ? `@${reporter.username}` : "Anonymous"} ·{" "}
                   {new Date(report.created_at).toLocaleString("en-US")}
                 </p>
-                <p className="mt-2 whitespace-pre-wrap text-sm text-neutral-700">
+                <p className="mt-2 whitespace-pre-wrap text-sm text-ink-soft">
                   “{target?.title ?? "(content missing)"}”
                 </p>
-                <p className="mt-2 rounded-md bg-neutral-50 px-3 py-2 text-sm text-neutral-600">
+                <p className="mt-2 rounded-md bg-muted px-3 py-2 text-sm text-ink-soft">
                   Reason: {report.reason}
                 </p>
 
