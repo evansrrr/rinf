@@ -1,6 +1,6 @@
 import { redirect, useActionData, useLoaderData } from "react-router";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
-import { Button } from "@rinf/ui";
+import { Button, Field, Input } from "@rinf/ui";
 import {
   PERMISSION_CATEGORIES,
   PERMISSION_LIST,
@@ -90,18 +90,9 @@ export default function EditRole() {
 
       <form method="post" className="flex max-w-md items-end gap-3">
         <input type="hidden" name="intent" value="rename" />
-        <div className="flex-1">
-          <label htmlFor="name" className="mb-1.5 block text-sm font-medium text-ink-soft">
-            Rename
-          </label>
-          <input
-            id="name"
-            name="name"
-            required
-            defaultValue={role.name}
-            className="w-full rounded-md border border-border-strong px-3 py-2.5 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-          />
-        </div>
+        <Field label="Rename" htmlFor="name" className="flex-1">
+          <Input id="name" name="name" required defaultValue={role.name} />
+        </Field>
         <Button type="submit">Rename</Button>
       </form>
 
@@ -163,18 +154,9 @@ export default function EditRole() {
 
         <form method="post" className="flex max-w-md items-end gap-3">
           <input type="hidden" name="intent" value="assign" />
-          <div className="flex-1">
-            <label htmlFor="username" className="mb-1.5 block text-sm font-medium text-ink-soft">
-              Add member by username
-            </label>
-            <input
-              id="username"
-              name="username"
-              required
-              placeholder="username"
-              className="w-full rounded-md border border-border-strong px-3 py-2.5 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-            />
-          </div>
+          <Field label="Add member by username" htmlFor="username" className="flex-1">
+            <Input id="username" name="username" required placeholder="username" />
+          </Field>
           <Button type="submit" variant="secondary">
             Add
           </Button>

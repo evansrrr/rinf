@@ -1,5 +1,5 @@
 import { useState, type ComponentType } from "react";
-import { Avatar, Button, timeAgo } from "@rinf/ui";
+import { Avatar, Button, Textarea, timeAgo } from "@rinf/ui";
 import type { Comment } from "../types";
 
 export interface CommentAuthor {
@@ -105,18 +105,9 @@ function CommentBody({
   );
 }
 
-const textareaClass =
-  "w-full rounded-md border border-border-strong px-3 py-2.5 placeholder:text-ink-faint focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary";
-
 function DefaultCommentEditor({ name, rows, placeholder, required }: CommentEditorProps) {
   return (
-    <textarea
-      name={name}
-      required={required}
-      rows={rows}
-      placeholder={placeholder}
-      className={textareaClass}
-    />
+    <Textarea name={name} required={required} rows={rows} placeholder={placeholder} />
   );
 }
 

@@ -1,6 +1,6 @@
 import { redirect, useLoaderData } from "react-router";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
-import { Button } from "@rinf/ui";
+import { Badge, Button, Input, Select } from "@rinf/ui";
 import {
   adminAssignRole,
   adminListRoles,
@@ -53,13 +53,7 @@ export default function Users() {
       <h2 className="text-lg font-semibold text-ink">Users</h2>
 
       <form method="get" className="mt-4 max-w-md">
-        <input
-          type="search"
-          name="q"
-          defaultValue={q}
-          placeholder="Search by username…"
-          className="w-full rounded-md border border-border-strong px-3 py-2.5 placeholder:text-ink-faint focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-        />
+        <Input type="search" name="q" defaultValue={q} placeholder="Search by username…" />
       </form>
 
       <ul className="mt-4 divide-y divide-border rounded-lg border border-border bg-surface">
@@ -69,11 +63,7 @@ export default function Users() {
               <p className="flex items-center gap-2 text-sm font-medium text-ink">
                 {user.display_name ?? user.username}
                 <span className="text-ink-muted">@{user.username}</span>
-                {Boolean(user.is_super_admin) && (
-                  <span className="rounded bg-ink px-1.5 py-0.5 text-xs text-surface">
-                    super admin
-                  </span>
-                )}
+                {Boolean(user.is_super_admin) && <Badge>super admin</Badge>}
               </p>
               <p className="text-xs text-ink-muted">
                 {userRoleIds[user.id]?.length
@@ -84,16 +74,13 @@ export default function Users() {
 
             <form method="post" className="flex items-center gap-2">
               <input type="hidden" name="username" value={user.username} />
-              <select
-                name="role_id"
-                className="rounded-md border border-border-strong px-2 py-1.5 text-sm focus:border-primary focus:outline-none"
-              >
+              <Select name="role_id">
                 {roles.map((role) => (
                   <option key={role.id} value={role.id}>
                     {role.name}
                   </option>
                 ))}
-              </select>
+              </Select>
               <Button type="submit" name="intent" value="assign" size="sm" variant="secondary">
                 Assign
               </Button>

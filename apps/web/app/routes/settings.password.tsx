@@ -1,6 +1,6 @@
 import { redirect, useActionData, useLoaderData } from "react-router";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
-import { Button } from "@rinf/ui";
+import { Button, Field, Input } from "@rinf/ui";
 import { changePassword } from "@rinf/plugin-auth";
 import { accountHasPassword, currentUser } from "../plugins.server";
 
@@ -39,35 +39,27 @@ export default function SettingsPassword() {
 
       <form method="post" className="mt-4 space-y-4">
         {hasPassword && (
-          <div>
-            <label htmlFor="current_password" className="mb-1.5 block text-sm font-medium text-ink-soft">
-              Current password
-            </label>
-            <input
+          <Field label="Current password" htmlFor="current_password">
+            <Input
               id="current_password"
               name="current_password"
               type="password"
               autoComplete="current-password"
               required
-              className="w-full rounded-md border border-border-strong px-3 py-2.5 placeholder:text-ink-faint focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
             />
-          </div>
+          </Field>
         )}
 
-        <div>
-          <label htmlFor="new_password" className="mb-1.5 block text-sm font-medium text-ink-soft">
-            New password
-          </label>
-          <input
+        <Field label="New password" htmlFor="new_password">
+          <Input
             id="new_password"
             name="new_password"
             type="password"
             autoComplete="new-password"
             required
             minLength={8}
-            className="w-full rounded-md border border-border-strong px-3 py-2.5 placeholder:text-ink-faint focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
           />
-        </div>
+        </Field>
 
         {actionData && "error" in actionData && (
           <p className="text-sm text-danger">{actionData.error}</p>

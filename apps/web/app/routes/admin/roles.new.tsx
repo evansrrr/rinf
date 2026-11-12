@@ -1,6 +1,6 @@
 import { redirect, useActionData } from "react-router";
 import type { ActionFunctionArgs } from "react-router";
-import { Button } from "@rinf/ui";
+import { Button, Field, Input } from "@rinf/ui";
 import { adminCreateRole } from "../../plugins.server";
 import { requireSuperAdmin } from "./guards.server";
 
@@ -25,18 +25,9 @@ export default function NewRole() {
       <h2 className="text-lg font-semibold text-ink">Create identity group</h2>
 
       <form method="post" className="mt-4 max-w-md space-y-4">
-        <div>
-          <label htmlFor="name" className="mb-1.5 block text-sm font-medium text-ink-soft">
-            Role name
-          </label>
-          <input
-            id="name"
-            name="name"
-            required
-            placeholder="e.g. Moderator"
-            className="w-full rounded-md border border-border-strong px-3 py-2.5 placeholder:text-ink-faint focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-          />
-        </div>
+        <Field label="Role name" htmlFor="name">
+          <Input id="name" name="name" required placeholder="e.g. Moderator" />
+        </Field>
 
         {actionData?.error && <p className="text-sm text-danger">{actionData.error}</p>}
 

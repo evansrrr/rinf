@@ -2,7 +2,7 @@ import { redirect, useLoaderData, useSubmit } from "react-router";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
-import { Avatar, Button } from "@rinf/ui";
+import { Avatar, Button, Field, Input, Textarea } from "@rinf/ui";
 import { updateProfile } from "@rinf/plugin-auth";
 import { authSettings, currentUser } from "../plugins.server";
 import { compressImage } from "../lib/image";
@@ -99,31 +99,19 @@ export default function ProfileSettings() {
         )}
 
         {settings.profile.nickname && (
-          <div>
-            <label htmlFor="display_name" className="mb-1.5 block text-sm font-medium text-ink-soft">
-              Display name
-            </label>
-            <input
+          <Field label="Display name" htmlFor="display_name">
+            <Input
               id="display_name"
               name="display_name"
               defaultValue={user.displayName === user.username ? "" : user.displayName}
-              className="w-full rounded-md border border-border-strong px-3 py-2.5 placeholder:text-ink-faint focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
             />
-          </div>
+          </Field>
         )}
 
         {settings.profile.bio && (
-          <div>
-            <label htmlFor="bio" className="mb-1.5 block text-sm font-medium text-ink-soft">
-              Bio
-            </label>
-            <textarea
-              id="bio"
-              name="bio"
-              rows={3}
-              className="w-full rounded-md border border-border-strong px-3 py-2.5 placeholder:text-ink-faint focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-            />
-          </div>
+          <Field label="Bio" htmlFor="bio">
+            <Textarea id="bio" name="bio" rows={3} />
+          </Field>
         )}
 
         <Button type="submit">Save changes</Button>

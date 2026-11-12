@@ -1,6 +1,6 @@
 import { Form, Link, redirect, useLoaderData } from "react-router";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
-import { Button } from "@rinf/ui";
+import { Button, Field, Input } from "@rinf/ui";
 import { consumeVerificationCode, setUserEmail } from "@rinf/plugin-auth";
 import { accountEmail, currentUser } from "../plugins.server";
 
@@ -80,20 +80,17 @@ export default function SettingsEmail() {
             <span className="font-medium text-ink">{formEmail}</span>.
           </p>
           <input type="hidden" name="email" value={formEmail} />
-          <div>
-            <label htmlFor="code" className="mb-1.5 block text-sm font-medium text-ink-soft">
-              Verification code
-            </label>
-            <input
+          <Field label="Verification code" htmlFor="code">
+            <Input
               id="code"
               name="code"
               inputMode="numeric"
               autoComplete="one-time-code"
               required
               placeholder="123456"
-              className="w-full rounded-md border border-border-strong px-3 py-2.5 text-center text-lg tracking-widest placeholder:text-ink-faint focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+              className="text-center text-lg tracking-widest"
             />
-          </div>
+          </Field>
           <Button type="submit">Verify and bind</Button>
           <p className="text-sm text-ink-muted">
             <Link to="/settings/email" className="hover:text-primary">
@@ -104,20 +101,16 @@ export default function SettingsEmail() {
       ) : (
         <Form method="post" action="/auth/request-code" className="mt-4 space-y-4">
           <input type="hidden" name="purpose" value="bind_email" />
-          <div>
-            <label htmlFor="email" className="mb-1.5 block text-sm font-medium text-ink-soft">
-              New email
-            </label>
-            <input
+          <Field label="New email" htmlFor="email">
+            <Input
               id="email"
               name="email"
               type="email"
               autoComplete="email"
               required
               placeholder="you@school.edu"
-              className="w-full rounded-md border border-border-strong px-3 py-2.5 placeholder:text-ink-faint focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
             />
-          </div>
+          </Field>
           <Button type="submit" variant="secondary">
             Send code
           </Button>

@@ -1,6 +1,6 @@
 import { Form, Link, redirect, useActionData, useLoaderData } from "react-router";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
-import { Button } from "@rinf/ui";
+import { Button, Field, Input, Textarea } from "@rinf/ui";
 import { createSession, registerUser, sessionCookie } from "@rinf/plugin-auth";
 import { authSettings } from "../plugins.server";
 
@@ -61,60 +61,51 @@ export default function Register() {
       <p className="mt-1 text-sm text-ink-soft">A username is all that is required.</p>
 
       <Form method="post" className="mt-6 space-y-4">
-        <div>
-          <label htmlFor="username" className="mb-1.5 block text-sm font-medium text-ink-soft">
-            Username
-          </label>
-          <input
+        <Field label="Username" htmlFor="username">
+          <Input
             id="username"
             name="username"
             autoComplete="username"
             required
             placeholder="letters, numbers, _ and -"
-            className="w-full rounded-md border border-border-strong px-3 py-2.5 placeholder:text-ink-faint focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
           />
-        </div>
+        </Field>
 
-        <div>
-          <label htmlFor="password" className="mb-1.5 block text-sm font-medium text-ink-soft">
-            Password
-          </label>
-          <input
+        <Field label="Password" htmlFor="password">
+          <Input
             id="password"
             name="password"
             type="password"
             autoComplete="new-password"
             required
             minLength={8}
-            className="w-full rounded-md border border-border-strong px-3 py-2.5 placeholder:text-ink-faint focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
           />
-        </div>
+        </Field>
 
         {settings.profile.nickname && (
-          <div>
-            <label htmlFor="display_name" className="mb-1.5 block text-sm font-medium text-ink-soft">
-              Display name <span className="text-ink-faint">(optional)</span>
-            </label>
-            <input
-              id="display_name"
-              name="display_name"
-              className="w-full rounded-md border border-border-strong px-3 py-2.5 placeholder:text-ink-faint focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-            />
-          </div>
+          <Field
+            label={
+              <>
+                Display name <span className="text-ink-faint">(optional)</span>
+              </>
+            }
+            htmlFor="display_name"
+          >
+            <Input id="display_name" name="display_name" />
+          </Field>
         )}
 
         {settings.profile.bio && (
-          <div>
-            <label htmlFor="bio" className="mb-1.5 block text-sm font-medium text-ink-soft">
-              Bio <span className="text-ink-faint">(optional)</span>
-            </label>
-            <textarea
-              id="bio"
-              name="bio"
-              rows={3}
-              className="w-full rounded-md border border-border-strong px-3 py-2.5 placeholder:text-ink-faint focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-            />
-          </div>
+          <Field
+            label={
+              <>
+                Bio <span className="text-ink-faint">(optional)</span>
+              </>
+            }
+            htmlFor="bio"
+          >
+            <Textarea id="bio" name="bio" rows={3} />
+          </Field>
         )}
 
         {actionData?.error && <p className="text-sm text-danger">{actionData.error}</p>}

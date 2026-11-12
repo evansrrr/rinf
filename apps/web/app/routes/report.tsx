@@ -2,7 +2,7 @@ import { redirect, useActionData, useLoaderData } from "react-router";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { PostRepository } from "@rinf/core";
 import { CommentRepository } from "@rinf/plugin-comments";
-import { Button } from "@rinf/ui";
+import { Button, Field, Textarea } from "@rinf/ui";
 import type { ReportTargetType } from "@rinf/plugin-admin";
 import { adminCreateReport, currentUser } from "../plugins.server";
 
@@ -68,19 +68,15 @@ export default function Report() {
         <input type="hidden" name="id" value={id} />
         <input type="hidden" name="back_to" value={backTo} />
 
-        <div>
-          <label htmlFor="reason" className="mb-1.5 block text-sm font-medium text-ink-soft">
-            Reason
-          </label>
-          <textarea
+        <Field label="Reason" htmlFor="reason">
+          <Textarea
             id="reason"
             name="reason"
             rows={4}
             required
             placeholder="Why are you reporting this?"
-            className="w-full rounded-md border border-border-strong px-3 py-2.5 placeholder:text-ink-faint focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
           />
-        </div>
+        </Field>
 
         {actionData && "error" in actionData && (
           <p className="text-sm text-danger">{actionData.error}</p>

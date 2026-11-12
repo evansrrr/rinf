@@ -1,7 +1,7 @@
 import { Form, Link, redirect, useActionData, useLoaderData } from "react-router";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { PostRepository } from "@rinf/core";
-import { Button } from "@rinf/ui";
+import { Button, Field, Input, Textarea } from "@rinf/ui";
 import { MarkdownEditor } from "@rinf/plugin-markdown";
 import { currentUser, markdownSettings, superAdmin, userHasPermission } from "../plugins.server";
 
@@ -63,24 +63,18 @@ export default function EditPost() {
       <h1 className="mb-6 text-2xl font-bold text-ink">Edit post</h1>
 
       <Form method="post" className="space-y-5">
-        <div>
-          <label htmlFor="title" className="mb-1.5 block text-sm font-medium text-ink-soft">
-            Title
-          </label>
-          <input
+        <Field label="Title" htmlFor="title">
+          <Input
             id="title"
             name="title"
             required
             defaultValue={post.title}
             placeholder="Post title"
-            className="w-full rounded-md border border-border-strong px-3 py-2.5 text-lg placeholder:text-ink-faint focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+            className="text-lg"
           />
-        </div>
+        </Field>
 
-        <div>
-          <label htmlFor="content" className="mb-1.5 block text-sm font-medium text-ink-soft">
-            Content
-          </label>
+        <Field label="Content" htmlFor="content">
           {markdownEnabled ? (
             <MarkdownEditor
               name="content"
@@ -90,17 +84,16 @@ export default function EditPost() {
               placeholder="Write your post..."
             />
           ) : (
-            <textarea
+            <Textarea
               id="content"
               name="content"
               rows={12}
               required
               defaultValue={post.content}
               placeholder="Write your post..."
-              className="w-full rounded-md border border-border-strong px-3 py-2.5 leading-relaxed placeholder:text-ink-faint focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
             />
           )}
-        </div>
+        </Field>
 
         {actionData && "error" in actionData && (
           <p className="text-sm text-danger">{actionData.error}</p>

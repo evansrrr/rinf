@@ -1,6 +1,6 @@
 import { redirect, useActionData, useLoaderData } from "react-router";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
-import { Button } from "@rinf/ui";
+import { Button, Field } from "@rinf/ui";
 import { deleteAccount, sessionCookie } from "@rinf/plugin-auth";
 import { authSettings, currentUser } from "../plugins.server";
 
@@ -47,15 +47,21 @@ export default function SettingsAccount() {
       </p>
 
       <form method="post" className="mt-4 space-y-4 rounded-lg border border-danger-border bg-danger-surface p-4">
-        <label htmlFor="confirm" className="block text-sm font-medium text-ink-soft">
-          Type <span className="font-semibold">{user.username}</span> to confirm deletion
-        </label>
-        <input
-          id="confirm"
-          name="confirm"
-          required
-          className="w-full rounded-md border border-danger-border px-3 py-2.5 focus:border-danger focus:outline-none focus:ring-1 focus:ring-danger"
-        />
+        <Field
+          label={
+            <>
+              Type <span className="font-semibold">{user.username}</span> to confirm deletion
+            </>
+          }
+          htmlFor="confirm"
+        >
+          <input
+            id="confirm"
+            name="confirm"
+            required
+            className="w-full rounded-md border border-danger-border px-3 py-2.5 focus:border-danger focus:outline-none focus:ring-1 focus:ring-danger"
+          />
+        </Field>
 
         {actionData && "error" in actionData && (
           <p className="text-sm text-danger">{actionData.error}</p>

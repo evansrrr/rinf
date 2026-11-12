@@ -1,6 +1,6 @@
 import { Form, Link, redirect, useLoaderData } from "react-router";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
-import { Button } from "@rinf/ui";
+import { Button, Field, Input } from "@rinf/ui";
 import { consumeVerificationCode, resetPassword } from "@rinf/plugin-auth";
 import { boot } from "../plugins.server";
 
@@ -64,34 +64,27 @@ export default function ResetPassword() {
             We sent a 6-digit code to <span className="font-medium text-ink">{email}</span>.
           </p>
           <input type="hidden" name="email" value={email} />
-          <div>
-            <label htmlFor="code" className="mb-1.5 block text-sm font-medium text-ink-soft">
-              Verification code
-            </label>
-            <input
+          <Field label="Verification code" htmlFor="code">
+            <Input
               id="code"
               name="code"
               inputMode="numeric"
               autoComplete="one-time-code"
               required
               placeholder="123456"
-              className="w-full rounded-md border border-border-strong px-3 py-2.5 text-center text-lg tracking-widest placeholder:text-ink-faint focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+              className="text-center text-lg tracking-widest"
             />
-          </div>
-          <div>
-            <label htmlFor="password" className="mb-1.5 block text-sm font-medium text-ink-soft">
-              New password
-            </label>
-            <input
+          </Field>
+          <Field label="New password" htmlFor="password">
+            <Input
               id="password"
               name="password"
               type="password"
               autoComplete="new-password"
               required
               minLength={8}
-              className="w-full rounded-md border border-border-strong px-3 py-2.5 placeholder:text-ink-faint focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
             />
-          </div>
+          </Field>
           <Button type="submit" className="w-full">
             Reset password
           </Button>
@@ -104,20 +97,16 @@ export default function ResetPassword() {
       ) : (
         <Form method="post" action="/auth/request-code" className="mt-6 space-y-4">
           <input type="hidden" name="purpose" value="reset_password" />
-          <div>
-            <label htmlFor="email" className="mb-1.5 block text-sm font-medium text-ink-soft">
-              Email
-            </label>
-            <input
+          <Field label="Email" htmlFor="email">
+            <Input
               id="email"
               name="email"
               type="email"
               autoComplete="email"
               required
               placeholder="you@school.edu"
-              className="w-full rounded-md border border-border-strong px-3 py-2.5 placeholder:text-ink-faint focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
             />
-          </div>
+          </Field>
           <Button type="submit" className="w-full">
             Send reset code
           </Button>

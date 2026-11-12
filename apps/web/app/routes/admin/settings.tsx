@@ -1,6 +1,6 @@
 import { redirect, useLoaderData } from "react-router";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
-import { Button } from "@rinf/ui";
+import { Button, Field, Input } from "@rinf/ui";
 import { AUTH_SETTING_KEYS } from "@rinf/plugin-auth";
 import { MODERATION_SETTING_KEYS } from "@rinf/plugin-admin";
 import { COMMENT_SETTING_KEYS } from "@rinf/plugin-comments";
@@ -119,20 +119,9 @@ function NumberField({
   hint?: string;
 }) {
   return (
-    <div>
-      <label htmlFor={name} className="mb-1.5 block text-sm font-medium text-ink-soft">
-        {label}
-      </label>
-      <input
-        id={name}
-        name={name}
-        type="number"
-        min={0}
-        defaultValue={defaultValue}
-        className="w-full rounded-md border border-border-strong px-3 py-2.5 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-      />
-      {hint && <p className="mt-1 text-xs text-ink-muted">{hint}</p>}
-    </div>
+    <Field label={label} htmlFor={name} hint={hint}>
+      <Input id={name} name={name} type="number" min={0} defaultValue={defaultValue} />
+    </Field>
   );
 }
 

@@ -1,6 +1,6 @@
 import { Form, Link, redirect, useActionData, useLoaderData } from "react-router";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
-import { Button } from "@rinf/ui";
+import { Button, Field, Input } from "@rinf/ui";
 import {
   checkLoginRateLimit,
   clientIp,
@@ -138,32 +138,19 @@ export default function Login() {
 
       {passwordLoginEnabled && (
         <Form method="post" className="mt-6 space-y-4">
-          <div>
-            <label htmlFor="username" className="mb-1.5 block text-sm font-medium text-ink-soft">
-              Username
-            </label>
-            <input
-              id="username"
-              name="username"
-              autoComplete="username"
-              required
-              className="w-full rounded-md border border-border-strong px-3 py-2.5 placeholder:text-ink-faint focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-            />
-          </div>
+          <Field label="Username" htmlFor="username">
+            <Input id="username" name="username" autoComplete="username" required />
+          </Field>
 
-          <div>
-            <label htmlFor="password" className="mb-1.5 block text-sm font-medium text-ink-soft">
-              Password
-            </label>
-            <input
+          <Field label="Password" htmlFor="password">
+            <Input
               id="password"
               name="password"
               type="password"
               autoComplete="current-password"
               required
-              className="w-full rounded-md border border-border-strong px-3 py-2.5 placeholder:text-ink-faint focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
             />
-          </div>
+          </Field>
 
           {actionData?.error && <p className="text-sm text-danger">{actionData.error}</p>}
 
@@ -191,20 +178,17 @@ export default function Login() {
                 We sent a 6-digit code to <span className="font-medium text-ink">{email}</span>.
               </p>
               <input type="hidden" name="email" value={email} />
-              <div>
-                <label htmlFor="code" className="mb-1.5 block text-sm font-medium text-ink-soft">
-                  Verification code
-                </label>
-                <input
+              <Field label="Verification code" htmlFor="code">
+                <Input
                   id="code"
                   name="code"
                   inputMode="numeric"
                   autoComplete="one-time-code"
                   required
                   placeholder="123456"
-                  className="w-full rounded-md border border-border-strong px-3 py-2.5 text-center text-lg tracking-widest placeholder:text-ink-faint focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                  className="text-center text-lg tracking-widest"
                 />
-              </div>
+              </Field>
               <Button type="submit" variant="secondary" className="w-full">
                 Verify and log in
               </Button>
@@ -216,20 +200,16 @@ export default function Login() {
             </Form>
           ) : (
             <Form method="post" action="/auth/request-code" className="mt-4 space-y-4">
-              <div>
-                <label htmlFor="email" className="mb-1.5 block text-sm font-medium text-ink-soft">
-                  Email
-                </label>
-                <input
+              <Field label="Email" htmlFor="email">
+                <Input
                   id="email"
                   name="email"
                   type="email"
                   autoComplete="email"
                   required
                   placeholder="you@school.edu"
-                  className="w-full rounded-md border border-border-strong px-3 py-2.5 placeholder:text-ink-faint focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                 />
-              </div>
+              </Field>
               <Button type="submit" variant="secondary" className="w-full">
                 Send code
               </Button>
