@@ -205,6 +205,9 @@ importers:
       '@rinf/ui':
         specifier: workspace:*
         version: link:../../packages/ui
+      markdown-it:
+        specifier: ^14.3.3
+        version: 14.3.3
       react:
         specifier: 18.3.1
         version: 18.3.1

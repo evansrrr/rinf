@@ -5,6 +5,9 @@ import { defineConfig } from "vite";
 
 export default defineConfig({
   plugins: [cloudflareDevProxy(), tailwindcss(), reactRouter()],
+  optimizeDeps: {
+    include: ["markdown-it"],
+  },
   ssr: {
     noExternal: [
       "@rinf/core",
