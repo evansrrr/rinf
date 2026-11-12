@@ -2,17 +2,19 @@ import { Link, useLoaderData } from "react-router";
 import type { LoaderFunctionArgs } from "react-router";
 import { PostRepository } from "@rinf/core";
 import { Avatar, PostCard } from "@rinf/ui";
-import { postAuthors } from "../plugins.server";
+import { markdownToPlainText } from "@rinf/plugin-markdown";
+import { markdownSettings, postAuthors } from "../plugins.server";
 
 export async function loader({ context }: LoaderFunctionArgs) {
   const db = context.cloudflare.env.DB;
   const posts = await new PostRepository(db).list();
   const authors = await postAuthors(db, posts);
-  return { posts, authors: Object.fromEntries(authors) };
+  const markdown = await markdownSettings(db);
+  return { posts, authors: Object.fromEntries(authors), markdownEnabled: markdown.enabled };
 }
 
 export default function Index() {
-  const { posts, authors } = useLoaderData<typeof loader>();
+  const { posts, authors, markdownEnabled } = useLoaderData<typeof loader>();
 
   return (
     <section>
@@ -45,7 +47,7 @@ export default function Index() {
               <Link key={post.id} to={`/posts/${post.id}`} className="group block">
                 <PostCard
                   title={post.title}
-                  excerpt={post.content}
+                  excerpt={markdownEnabled ? markdownToPlainText(post.content) : post.content}
                   createdAt={post.created_at}
                   author={
                     author ? { name: author.displayName, avatarUrl: author.avatarUrl } : undefined

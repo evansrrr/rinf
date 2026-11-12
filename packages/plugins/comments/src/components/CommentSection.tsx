@@ -1,10 +1,18 @@
-import { useState } from "react";
+import { useState, type ComponentType } from "react";
 import { Avatar, Button, timeAgo } from "@rinf/ui";
 import type { Comment } from "../types";
 
 export interface CommentAuthor {
   name: string;
   avatarUrl: string | null;
+}
+
+/** Props for the comment input editor (satisfied by both a native textarea and a markdown editor). */
+export interface CommentEditorProps {
+  name: string;
+  rows?: number;
+  placeholder?: string;
+  required?: boolean;
 }
 
 export interface CommentSectionProps {
@@ -18,6 +26,13 @@ export interface CommentSectionProps {
   deletableComments?: Record<string, boolean>;
   /** Whether the viewer can report comments. */
   canReport?: boolean;
+  /**
+   * Optional renderer for comment bodies. When provided it returns sanitized
+   * HTML (e.g. `renderMarkdown`); otherwise comment text is rendered verbatim.
+   */
+  renderContent?: (text: string) => string;
+  /** Optional editor component for the comment/reply input (e.g. a markdown editor). */
+  EditorComponent?: ComponentType<CommentEditorProps>;
 }
 
 function CommentBody({
@@ -26,12 +41,14 @@ function CommentBody({
   canEdit,
   canDelete,
   canReport,
+  renderContent,
 }: {
   comment: Comment;
   author: CommentAuthor | undefined;
   canEdit?: boolean;
   canDelete?: boolean;
   canReport?: boolean;
+  renderContent?: (text: string) => string;
 }) {
   const name = author?.name ?? "Anonymous";
 
@@ -74,15 +91,34 @@ function CommentBody({
           </span>
         )}
       </div>
-      <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-neutral-800">
-        {comment.content}
-      </p>
+      {renderContent ? (
+        <div
+          className="markdown-body mt-2 text-sm leading-relaxed text-neutral-800"
+          dangerouslySetInnerHTML={{ __html: renderContent(comment.content) }}
+        />
+      ) : (
+        <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-neutral-800">
+          {comment.content}
+        </p>
+      )}
     </div>
   );
 }
 
 const textareaClass =
   "w-full rounded-md border border-neutral-300 px-3 py-2.5 placeholder:text-neutral-400 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary";
+
+function DefaultCommentEditor({ name, rows, placeholder, required }: CommentEditorProps) {
+  return (
+    <textarea
+      name={name}
+      required={required}
+      rows={rows}
+      placeholder={placeholder}
+      className={textareaClass}
+    />
+  );
+}
 
 export function CommentSection({
   postId,
@@ -92,8 +128,11 @@ export function CommentSection({
   editableComments = {},
   deletableComments = {},
   canReport = false,
+  renderContent,
+  EditorComponent,
 }: CommentSectionProps) {
   const [replyingTo, setReplyingTo] = useState<string | null>(null);
+  const Editor = EditorComponent ?? DefaultCommentEditor;
 
   const topLevel = comments.filter((comment) => !comment.parent_id);
   const repliesByParent = new Map<string, Comment[]>();
@@ -111,7 +150,7 @@ export function CommentSection({
 
       {canComment ? (
         <form method="post" action={`/posts/${postId}/comments`} className="mt-4 space-y-3">
-          <textarea name="content" required rows={3} placeholder="Add a comment..." className={textareaClass} />
+          <Editor name="content" required rows={3} placeholder="Add a comment..." />
           <Button type="submit">Post comment</Button>
         </form>
       ) : (
@@ -136,6 +175,7 @@ export function CommentSection({
                 canEdit={editableComments[comment.id]}
                 canDelete={deletableComments[comment.id]}
                 canReport={canReport}
+                renderContent={renderContent}
               />
 
               {canComment && (
@@ -153,7 +193,7 @@ export function CommentSection({
               {replyingTo === comment.id && (
                 <form method="post" action={`/posts/${postId}/comments`} className="mt-3 space-y-3">
                   <input type="hidden" name="parent_id" value={comment.id} />
-                  <textarea name="content" required rows={2} placeholder="Write a reply..." className={textareaClass} />
+                  <Editor name="content" required rows={2} placeholder="Write a reply..." />
                   <Button type="submit" size="sm">
                     Reply
                   </Button>
@@ -172,6 +212,7 @@ export function CommentSection({
                         canEdit={editableComments[reply.id]}
                         canDelete={deletableComments[reply.id]}
                         canReport={canReport}
+                        renderContent={renderContent}
                       />
                     );
                   })}

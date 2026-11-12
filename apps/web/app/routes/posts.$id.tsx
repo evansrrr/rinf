@@ -3,7 +3,15 @@ import type { LoaderFunctionArgs } from "react-router";
 import { PostRepository } from "@rinf/core";
 import { Avatar, readTimeMinutes } from "@rinf/ui";
 import { CommentRepository, CommentSection, type CommentAuthor } from "@rinf/plugin-comments";
-import { commentSettings, currentUser, superAdmin, userHasPermission, usersById } from "../plugins.server";
+import { MarkdownEditor, renderMarkdown } from "@rinf/plugin-markdown";
+import {
+  commentSettings,
+  currentUser,
+  markdownSettings,
+  superAdmin,
+  userHasPermission,
+  usersById,
+} from "../plugins.server";
 
 export async function loader({ params, request, context }: LoaderFunctionArgs) {
   const db = context.cloudflare.env.DB;
@@ -42,6 +50,7 @@ export async function loader({ params, request, context }: LoaderFunctionArgs) {
   }
 
   const settings = await commentSettings(db);
+  const markdown = await markdownSettings(db);
 
   const isAdmin = user ? await superAdmin(db, user.id) : false;
   const canDeleteAnyPost = user
@@ -94,6 +103,8 @@ export async function loader({ params, request, context }: LoaderFunctionArgs) {
     editableComments,
     deletableComments,
     canReport: Boolean(user),
+    markdownEnabled: markdown.enabled,
+    postHtml: markdown.enabled ? renderMarkdown(post.content) : null,
   };
 }
 
@@ -110,6 +121,8 @@ export default function PostPage() {
     editableComments,
     deletableComments,
     canReport,
+    markdownEnabled,
+    postHtml,
   } = useLoaderData<typeof loader>();
   const authorName = author?.displayName ?? "Anonymous";
 
@@ -172,9 +185,16 @@ export default function PostPage() {
         </h1>
 
         <div className="mt-6 border-t border-neutral-100 pt-6">
-          <div className="whitespace-pre-wrap text-lg leading-relaxed text-neutral-800">
-            {post.content}
-          </div>
+          {postHtml != null ? (
+            <div
+              className="markdown-body text-lg leading-relaxed text-neutral-800"
+              dangerouslySetInnerHTML={{ __html: postHtml }}
+            />
+          ) : (
+            <div className="whitespace-pre-wrap text-lg leading-relaxed text-neutral-800">
+              {post.content}
+            </div>
+          )}
         </div>
       </article>
 
@@ -186,6 +206,8 @@ export default function PostPage() {
         editableComments={editableComments}
         deletableComments={deletableComments}
         canReport={canReport}
+        renderContent={markdownEnabled ? renderMarkdown : undefined}
+        EditorComponent={markdownEnabled ? MarkdownEditor : undefined}
       />
     </div>
   );

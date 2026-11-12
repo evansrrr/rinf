@@ -1,14 +1,22 @@
-import { Form, Link, redirect, useActionData } from "react-router";
-import type { ActionFunctionArgs } from "react-router";
+import { Form, Link, redirect, useActionData, useLoaderData } from "react-router";
+import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { PostRepository } from "@rinf/core";
 import { Button } from "@rinf/ui";
+import { MarkdownEditor } from "@rinf/plugin-markdown";
 import {
   authSettings,
   boot,
   currentUser,
+  markdownSettings,
   moderationSettings,
   userHasPermission,
 } from "../plugins.server";
+
+export async function loader({ context }: LoaderFunctionArgs) {
+  const db = context.cloudflare.env.DB;
+  const markdown = await markdownSettings(db);
+  return { markdownEnabled: markdown.enabled };
+}
 
 export async function action({ request, context }: ActionFunctionArgs) {
   const db = context.cloudflare.env.DB;
@@ -44,6 +52,7 @@ export async function action({ request, context }: ActionFunctionArgs) {
 }
 
 export default function NewPost() {
+  const { markdownEnabled } = useLoaderData<typeof loader>();
   const actionData = useActionData<typeof action>();
 
   return (
@@ -68,14 +77,18 @@ export default function NewPost() {
           <label htmlFor="content" className="mb-1.5 block text-sm font-medium text-neutral-700">
             Content
           </label>
-          <textarea
-            id="content"
-            name="content"
-            rows={10}
-            required
-            placeholder="Write your post..."
-            className="w-full rounded-md border border-neutral-300 px-3 py-2.5 leading-relaxed placeholder:text-neutral-400 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-          />
+          {markdownEnabled ? (
+            <MarkdownEditor name="content" rows={10} required placeholder="Write your post..." />
+          ) : (
+            <textarea
+              id="content"
+              name="content"
+              rows={10}
+              required
+              placeholder="Write your post..."
+              className="w-full rounded-md border border-neutral-300 px-3 py-2.5 leading-relaxed placeholder:text-neutral-400 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+            />
+          )}
         </div>
 
         {actionData?.error && <p className="text-sm text-red-600">{actionData.error}</p>}

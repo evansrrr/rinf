@@ -26,6 +26,10 @@ import {
   type CommentSettings,
 } from "@rinf/plugin-comments";
 import {
+  getMarkdownSettings as readMarkdownSettings,
+  type MarkdownSettings,
+} from "@rinf/plugin-markdown";
+import {
   adminPlugin,
   approvePost,
   assignRoleToUser,
@@ -139,6 +143,11 @@ export async function usersById(db: D1Database, ids: string[]): Promise<Map<stri
 export async function commentSettings(db: D1Database): Promise<CommentSettings> {
   await boot(db);
   return readCommentSettings(new D1SettingsStore(db));
+}
+
+export async function markdownSettings(db: D1Database): Promise<MarkdownSettings> {
+  await boot(db);
+  return readMarkdownSettings(new D1SettingsStore(db));
 }
 
 // ---- admin / RBAC ----

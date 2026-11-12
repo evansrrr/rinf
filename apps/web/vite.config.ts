@@ -12,6 +12,8 @@ export default defineConfig({
       "@rinf/plugin-auth",
       "@rinf/plugin-comments",
       "@rinf/plugin-admin",
+      "@rinf/plugin-markdown",
+      "markdown-it",
     ],
   },
 });

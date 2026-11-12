@@ -2,7 +2,8 @@ import { Form, Link, redirect, useActionData, useLoaderData } from "react-router
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { PostRepository } from "@rinf/core";
 import { Button } from "@rinf/ui";
-import { currentUser, superAdmin, userHasPermission } from "../plugins.server";
+import { MarkdownEditor } from "@rinf/plugin-markdown";
+import { currentUser, markdownSettings, superAdmin, userHasPermission } from "../plugins.server";
 
 async function canEdit(db: D1Database, request: Request, postId: string): Promise<boolean> {
   const post = await new PostRepository(db).get(postId);
@@ -28,7 +29,8 @@ export async function loader({ params, request, context }: LoaderFunctionArgs) {
     throw new Response("Forbidden", { status: 403 });
   }
 
-  return { post };
+  const markdown = await markdownSettings(db);
+  return { post, markdownEnabled: markdown.enabled };
 }
 
 export async function action({ request, params, context }: ActionFunctionArgs) {
@@ -53,7 +55,7 @@ export async function action({ request, params, context }: ActionFunctionArgs) {
 }
 
 export default function EditPost() {
-  const { post } = useLoaderData<typeof loader>();
+  const { post, markdownEnabled } = useLoaderData<typeof loader>();
   const actionData = useActionData<typeof action>();
 
   return (
@@ -79,15 +81,25 @@ export default function EditPost() {
           <label htmlFor="content" className="mb-1.5 block text-sm font-medium text-neutral-700">
             Content
           </label>
-          <textarea
-            id="content"
-            name="content"
-            rows={12}
-            required
-            defaultValue={post.content}
-            placeholder="Write your post..."
-            className="w-full rounded-md border border-neutral-300 px-3 py-2.5 leading-relaxed placeholder:text-neutral-400 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-          />
+          {markdownEnabled ? (
+            <MarkdownEditor
+              name="content"
+              rows={12}
+              required
+              defaultValue={post.content}
+              placeholder="Write your post..."
+            />
+          ) : (
+            <textarea
+              id="content"
+              name="content"
+              rows={12}
+              required
+              defaultValue={post.content}
+              placeholder="Write your post..."
+              className="w-full rounded-md border border-neutral-300 px-3 py-2.5 leading-relaxed placeholder:text-neutral-400 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+            />
+          )}
         </div>
 
         {actionData && "error" in actionData && (

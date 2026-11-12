@@ -3,7 +3,8 @@ import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { Button } from "@rinf/ui";
 import { AUTH_SETTING_KEYS } from "@rinf/plugin-auth";
 import { MODERATION_SETTING_KEYS } from "@rinf/plugin-admin";
-import { authSettings, moderationSettings, setSetting } from "../../plugins.server";
+import { MARKDOWN_SETTING_KEYS } from "@rinf/plugin-markdown";
+import { authSettings, markdownSettings, moderationSettings, setSetting } from "../../plugins.server";
 import { requireSuperAdmin } from "./guards.server";
 
 const INT_KEYS = [
@@ -18,8 +19,12 @@ const INT_KEYS = [
 export async function loader({ request, context }: LoaderFunctionArgs) {
   const db = context.cloudflare.env.DB;
   await requireSuperAdmin(db, request);
-  const [auth, moderation] = await Promise.all([authSettings(db), moderationSettings(db)]);
-  return { auth, moderation };
+  const [auth, moderation, markdown] = await Promise.all([
+    authSettings(db),
+    moderationSettings(db),
+    markdownSettings(db),
+  ]);
+  return { auth, moderation, markdown };
 }
 
 export async function action({ request, context }: ActionFunctionArgs) {
@@ -36,6 +41,12 @@ export async function action({ request, context }: ActionFunctionArgs) {
     db,
     MODERATION_SETTING_KEYS.prePublishReview,
     formData.get("pre_publish_review") === "on" ? "true" : "false"
+  );
+
+  await setSetting(
+    db,
+    MARKDOWN_SETTING_KEYS.enabled,
+    formData.get("markdown_enabled") === "on" ? "true" : "false"
   );
 
   for (const key of INT_KEYS) {
@@ -76,7 +87,7 @@ function NumberField({
 }
 
 export default function Settings() {
-  const { auth, moderation } = useLoaderData<typeof loader>();
+  const { auth, moderation, markdown } = useLoaderData<typeof loader>();
 
   return (
     <section>
@@ -157,6 +168,23 @@ export default function Settings() {
           <p className="text-xs text-neutral-500">
             When enabled, new posts are held for review and only published after a moderator
             approves them.
+          </p>
+        </div>
+
+        <div className="space-y-4 rounded-lg border border-neutral-200 bg-white p-5">
+          <h3 className="text-base font-semibold text-neutral-800">Markdown</h3>
+          <label className="flex items-center gap-2 text-sm text-neutral-700">
+            <input
+              type="checkbox"
+              name="markdown_enabled"
+              defaultChecked={markdown.enabled}
+              className="h-4 w-4 rounded border-neutral-300 text-primary focus:ring-primary"
+            />
+            Enable Markdown editor and rendering
+          </label>
+          <p className="text-xs text-neutral-500">
+            When enabled, posts and comments are authored with a Markdown editor (with preview) and
+            rendered as formatted HTML. Disabled keeps the plain-text editor.
           </p>
         </div>
 

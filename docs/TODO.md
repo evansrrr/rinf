@@ -5,17 +5,13 @@ file when items land or are dropped.
 
 ## Deferred from earlier phases
 
-1. **Markdown editor** — the default post/comment editor is plain text only.
-   Markdown (or rich text) support should be added as a plugin later; the core
-   `posts.content` / `comments.content` fields already store arbitrary text.
-2. **OAuth connectors (GitHub / Google)** — deployer-configured; requires
+1. **OAuth connectors (GitHub / Google)** — deployer-configured; requires
    per-platform OAuth app credentials. The `OAuthConnector` abstraction already
    exists in `@rinf/plugin-auth`.
-3. **SSO login** — deployer-configured (OIDC/OAuth2). Not implemented.
+2. **SSO login** — deployer-configured (OIDC/OAuth2). Not implemented.
 
 ## Future plugins (Phase 7)
 
-- `markdown` — Markdown editor + rendering for posts/comments.
 - `github` — GitHub profile integration.
 - `qq` — official QQ open-platform bot (webhook callback).
 - `analytics` — visit and engagement statistics.
@@ -42,4 +38,6 @@ file when items land or are dropped.
   `edit:any`) — basic forum capabilities.
 - Report review flow — reported content is not auto-removed; a moderator's
   explicit decision removes (resolve) or keeps (dismiss) the content.
+- Markdown editor plugin (`@rinf/plugin-markdown`) — `markdown.enabled` toggle,
+  Write/Preview editor, XSS-safe server-side rendering, plain-text excerpts.
 

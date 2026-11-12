@@ -10,6 +10,7 @@ Planned plugins (each is a workspace package under `packages/plugins/`):
 | `auth` | users, sessions, password + email-code login, tunable rate limiting, avatar upload, edit profile, super admin, anonymous-posting toggle | — | done |
 | `comments` | threaded comments on posts | `auth` | done |
 | `admin` | RBAC: identity groups (roles), fixed permission catalog, user assignment, super-admin dashboard, pre-publication review | `auth` | done |
+| `markdown` | Markdown editor (with preview) and rendering for posts and comments | — | done |
 | `moderation` | reports, appeal flow, review notifications | `admin` | planned |
 | `github` | GitHub OAuth connector | `auth` | planned |
 | `qq` | official QQ open-platform bot | — | planned |
@@ -85,3 +86,19 @@ replies. Authorship is resolved through the `auth` plugin's user resolver.
 Comments require sign-in by default, toggleable via `comments.allow_anonymous`.
 Comments can be deleted by their author, the post author (own post), or a
 `comment:delete:any` / `comment:delete:own` holder.
+
+## markdown
+
+A capability plugin: it registers no schema, permissions, or routes. It
+provides a Markdown renderer (`renderMarkdown` / `markdownToPlainText`), a
+`MarkdownEditor` component with Write/Preview tabs, and the `markdown.enabled`
+setting (default off). When disabled, the site keeps the plain-text editor and
+verbatim rendering.
+
+- **Safe by default** — the renderer uses `html: false` (raw HTML is escaped)
+  and a link-protocol allowlist that blocks `javascript:`, `data:`, and other
+  dangerous schemes, so rendered output is safe for `dangerouslySetInnerHTML`.
+- **Server-side rendering** — post bodies and comment text are rendered on the
+  server; card excerpts are reduced to plain text via `markdownToPlainText`.
+- **Decoupled from comments** — the `comments` plugin accepts an optional
+  `renderContent` / `EditorComponent` prop, so it never depends on `markdown`.

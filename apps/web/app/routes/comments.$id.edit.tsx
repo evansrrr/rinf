@@ -1,8 +1,9 @@
 import { Form, Link, redirect, useActionData, useLoaderData } from "react-router";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { CommentRepository } from "@rinf/plugin-comments";
+import { MarkdownEditor } from "@rinf/plugin-markdown";
 import { Button } from "@rinf/ui";
-import { currentUser, superAdmin, userHasPermission } from "../plugins.server";
+import { currentUser, markdownSettings, superAdmin, userHasPermission } from "../plugins.server";
 
 async function canEdit(db: D1Database, request: Request, commentId: string): Promise<boolean> {
   const comment = await new CommentRepository(db).findById(commentId);
@@ -28,7 +29,8 @@ export async function loader({ params, request, context }: LoaderFunctionArgs) {
     throw new Response("Forbidden", { status: 403 });
   }
 
-  return { comment };
+  const markdown = await markdownSettings(db);
+  return { comment, markdownEnabled: markdown.enabled };
 }
 
 export async function action({ request, params, context }: ActionFunctionArgs) {
@@ -52,7 +54,7 @@ export async function action({ request, params, context }: ActionFunctionArgs) {
 }
 
 export default function EditComment() {
-  const { comment } = useLoaderData<typeof loader>();
+  const { comment, markdownEnabled } = useLoaderData<typeof loader>();
   const actionData = useActionData<typeof action>();
 
   return (
@@ -64,15 +66,25 @@ export default function EditComment() {
           <label htmlFor="content" className="mb-1.5 block text-sm font-medium text-neutral-700">
             Comment
           </label>
-          <textarea
-            id="content"
-            name="content"
-            rows={6}
-            required
-            defaultValue={comment.content}
-            placeholder="Write your comment..."
-            className="w-full rounded-md border border-neutral-300 px-3 py-2.5 leading-relaxed placeholder:text-neutral-400 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-          />
+          {markdownEnabled ? (
+            <MarkdownEditor
+              name="content"
+              rows={6}
+              required
+              defaultValue={comment.content}
+              placeholder="Write your comment..."
+            />
+          ) : (
+            <textarea
+              id="content"
+              name="content"
+              rows={6}
+              required
+              defaultValue={comment.content}
+              placeholder="Write your comment..."
+              className="w-full rounded-md border border-neutral-300 px-3 py-2.5 leading-relaxed placeholder:text-neutral-400 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+            />
+          )}
         </div>
 
         {actionData && "error" in actionData && (
