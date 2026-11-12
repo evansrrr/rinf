@@ -1,5 +1,12 @@
 @import "tailwindcss";
 
+/* Tailwind's automatic content scan only walks the app directory; classes
+   used inside workspace packages (packages/ui, packages/plugins) must be
+   scanned explicitly, otherwise utilities like `rounded-full` are silently
+   dropped from the generated CSS. */
+@source "../../../packages/ui";
+@source "../../../packages/plugins";
+
 @theme {
   --color-primary: #404ed3;
   --color-primary-hover: #333ea9;

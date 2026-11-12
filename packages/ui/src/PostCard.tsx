@@ -18,20 +18,30 @@ export function PostCard({ title, excerpt, createdAt, author }: PostCardProps) {
 
   return (
     <article className="px-4 py-6 transition-colors hover:bg-neutral-50 sm:px-6">
-      <div className="flex items-center gap-2">
-        <Avatar name={authorName} src={author?.avatarUrl ?? undefined} size="sm" />
-        <span className="text-sm text-neutral-700">{authorName}</span>
-        <span className="text-sm text-neutral-300">·</span>
-        <time className="text-sm text-neutral-500">{timeAgo(createdAt)}</time>
+      <div className="flex gap-3 sm:gap-4">
+        <Avatar
+          name={authorName}
+          src={author?.avatarUrl ?? undefined}
+          size="md"
+          className="mt-0.5 shrink-0"
+        />
+
+        <div className="min-w-0 flex-1">
+          <h2 className="text-xl font-bold leading-snug text-neutral-900 group-hover:text-primary sm:text-2xl">
+            {title}
+          </h2>
+
+          <p className="mt-1.5 line-clamp-2 text-neutral-600">{excerpt}</p>
+
+          <div className="mt-2.5 flex flex-wrap items-center gap-x-1.5 text-sm text-neutral-500">
+            <span className="font-medium text-neutral-700">{authorName}</span>
+            <span className="text-neutral-300">·</span>
+            <time>{timeAgo(createdAt)}</time>
+            <span className="text-neutral-300">·</span>
+            <span>{readTimeMinutes(excerpt)} min read</span>
+          </div>
+        </div>
       </div>
-
-      <h2 className="mt-2 text-2xl font-bold leading-tight text-neutral-900 group-hover:text-primary">
-        {title}
-      </h2>
-
-      <p className="mt-1 line-clamp-2 text-neutral-600">{excerpt}</p>
-
-      <div className="mt-3 text-sm text-neutral-500">{readTimeMinutes(excerpt)} min read</div>
     </article>
   );
 }
