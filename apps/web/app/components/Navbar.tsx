@@ -49,15 +49,6 @@ export function Navbar({ user, settings, isAdmin = false }: NavbarProps) {
         </form>
 
         <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
-          {isAdmin && (
-            <Link
-              to="/admin"
-              className="text-sm font-medium text-ink-soft transition-colors hover:text-primary"
-            >
-              Admin
-            </Link>
-          )}
-
           <button
             type="button"
             aria-label="Messages"
@@ -85,7 +76,7 @@ export function Navbar({ user, settings, isAdmin = false }: NavbarProps) {
             Create Post
           </Link>
 
-          <UserNav user={user} settings={settings} />
+          <UserNav user={user} settings={settings} isAdmin={isAdmin} />
         </div>
       </div>
     </header>
