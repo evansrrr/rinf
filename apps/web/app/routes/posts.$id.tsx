@@ -1,4 +1,4 @@
-import { useLoaderData } from "react-router";
+import { Link, useLoaderData } from "react-router";
 import type { LoaderFunctionArgs } from "react-router";
 import { PostRepository } from "@rinf/core";
 import { Avatar, readTimeMinutes } from "@rinf/ui";
@@ -142,7 +142,16 @@ export default function PostPage() {
       )}
       <article className="rounded-lg border border-border bg-surface p-6 sm:p-8">
         <div className="flex items-center gap-3">
-          <Avatar name={authorName} src={author?.avatarUrl ?? undefined} />
+          {author ? (
+            <Link
+              to={`/users/${author.username}`}
+              className="shrink-0 transition-opacity hover:opacity-80"
+            >
+              <Avatar name={authorName} src={author.avatarUrl ?? undefined} />
+            </Link>
+          ) : (
+            <Avatar name={authorName} />
+          )}
           <div>
             <p className="text-sm font-medium text-ink">{authorName}</p>
             <p className="text-xs text-ink-muted">

@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import { Avatar } from "./Avatar";
 import { readTimeMinutes, timeAgo } from "./format";
 
@@ -7,6 +8,10 @@ export interface PostAuthor {
 }
 
 export interface PostCardProps {
+  /** Link target for the post title/body. */
+  href: string;
+  /** Optional link target for the author avatar (e.g. the user profile). */
+  authorHref?: string;
   title: string;
   excerpt: string;
   createdAt: number;
@@ -16,6 +21,8 @@ export interface PostCardProps {
 }
 
 export function PostCard({
+  href,
+  authorHref,
   title,
   excerpt,
   createdAt,
@@ -28,15 +35,21 @@ export function PostCard({
   return (
     <article className="px-4 py-6 transition-colors hover:bg-muted sm:px-6">
       <div className="flex gap-3 sm:gap-4">
-        <Avatar
-          name={authorName}
-          src={author?.avatarUrl ?? undefined}
-          size="md"
-          className="mt-0.5 shrink-0"
-        />
+        {authorHref ? (
+          <Link
+            to={authorHref}
+            className="mt-0.5 shrink-0 transition-opacity hover:opacity-80"
+          >
+            <Avatar name={authorName} src={author?.avatarUrl ?? undefined} size="md" />
+          </Link>
+        ) : (
+          <div className="mt-0.5 shrink-0">
+            <Avatar name={authorName} src={author?.avatarUrl ?? undefined} size="md" />
+          </div>
+        )}
 
-        <div className="min-w-0 flex-1">
-          <h2 className="text-xl font-bold leading-snug text-ink group-hover:text-primary sm:text-2xl">
+        <Link to={href} className="group min-w-0 flex-1">
+          <h2 className="text-xl font-bold leading-snug text-ink transition-colors group-hover:text-primary sm:text-2xl">
             {title}
           </h2>
 
@@ -88,7 +101,7 @@ export function PostCard({
               </span>
             )}
           </div>
-        </div>
+        </Link>
       </div>
     </article>
   );

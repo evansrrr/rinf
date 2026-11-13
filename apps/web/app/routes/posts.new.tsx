@@ -56,7 +56,7 @@ export default function NewPost() {
   const actionData = useActionData<typeof action>();
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-8">
+    <section className="mx-auto max-w-3xl">
       <h1 className="mb-6 text-2xl font-bold text-ink">Create a post</h1>
 
       <Form method="post" className="space-y-5">
@@ -87,6 +87,6 @@ export default function NewPost() {
           </Link>
         </div>
       </Form>
-    </main>
+    </section>
   );
 }

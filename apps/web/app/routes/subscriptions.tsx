@@ -1,4 +1,4 @@
-import { Link, redirect, useLoaderData } from "react-router";
+import { redirect, useLoaderData } from "react-router";
 import type { LoaderFunctionArgs } from "react-router";
 import { PostRepository, type Post } from "@rinf/core";
 import { PostCard } from "@rinf/ui";
@@ -50,18 +50,19 @@ export default function Subscriptions() {
           {posts.map((post) => {
             const author = post.author_id ? authors[post.author_id] : undefined;
             return (
-              <Link key={post.id} to={`/posts/${post.id}`} className="group block">
-                <PostCard
-                  title={post.title}
-                  excerpt={markdownEnabled ? markdownToPlainText(post.content) : post.content}
-                  createdAt={post.created_at}
-                  author={
-                    author ? { name: author.displayName, avatarUrl: author.avatarUrl } : undefined
-                  }
-                  likeCount={likeCounts[post.id]}
-                  commentCount={commentCounts[post.id]}
-                />
-              </Link>
+              <PostCard
+                key={post.id}
+                href={`/posts/${post.id}`}
+                authorHref={author ? `/users/${author.username}` : undefined}
+                title={post.title}
+                excerpt={markdownEnabled ? markdownToPlainText(post.content) : post.content}
+                createdAt={post.created_at}
+                author={
+                  author ? { name: author.displayName, avatarUrl: author.avatarUrl } : undefined
+                }
+                likeCount={likeCounts[post.id]}
+                commentCount={commentCounts[post.id]}
+              />
             );
           })}
         </div>

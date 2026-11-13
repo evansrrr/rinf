@@ -83,16 +83,16 @@ export default function UserPage() {
         ) : (
           <div className="divide-y divide-border rounded-lg bg-surface shadow-sm">
             {posts.map((post) => (
-              <Link key={post.id} to={`/posts/${post.id}`} className="group block">
-                <PostCard
-                  title={post.title}
-                  excerpt={markdownEnabled ? markdownToPlainText(post.content) : post.content}
-                  createdAt={post.created_at}
-                  author={{ name: user.displayName, avatarUrl: user.avatarUrl }}
-                  likeCount={likeCounts[post.id]}
-                  commentCount={commentCounts[post.id]}
-                />
-              </Link>
+              <PostCard
+                key={post.id}
+                href={`/posts/${post.id}`}
+                title={post.title}
+                excerpt={markdownEnabled ? markdownToPlainText(post.content) : post.content}
+                createdAt={post.created_at}
+                author={{ name: user.displayName, avatarUrl: user.avatarUrl }}
+                likeCount={likeCounts[post.id]}
+                commentCount={commentCounts[post.id]}
+              />
             ))}
           </div>
         )}

@@ -1,32 +1,28 @@
-import { Link } from "react-router";
+import { NavLink } from "react-router";
+
+function linkClass({ isActive }: { isActive: boolean }) {
+  return `block rounded-md px-3 py-2 text-sm transition-colors ${
+    isActive
+      ? "bg-muted font-semibold text-ink"
+      : "text-ink-soft hover:bg-muted hover:text-ink"
+  }`;
+}
 
 export function LeftSidebar() {
   return (
     <nav className="sticky top-20 space-y-1">
-      <Link
-        to="/"
-        className="block rounded-md bg-muted px-3 py-2 text-sm font-semibold text-ink"
-      >
+      <NavLink to="/" end className={linkClass}>
         Home
-      </Link>
-      <Link
-        to="/posts/new"
-        className="block rounded-md px-3 py-2 text-sm text-ink-soft transition-colors hover:bg-muted hover:text-ink"
-      >
+      </NavLink>
+      <NavLink to="/posts/new" end className={linkClass}>
         New post
-      </Link>
-      <Link
-        to="/bookmarks"
-        className="block rounded-md px-3 py-2 text-sm text-ink-soft transition-colors hover:bg-muted hover:text-ink"
-      >
+      </NavLink>
+      <NavLink to="/bookmarks" end className={linkClass}>
         Bookmarks
-      </Link>
-      <Link
-        to="/subscriptions"
-        className="block rounded-md px-3 py-2 text-sm text-ink-soft transition-colors hover:bg-muted hover:text-ink"
-      >
+      </NavLink>
+      <NavLink to="/subscriptions" end className={linkClass}>
         Subscriptions
-      </Link>
+      </NavLink>
     </nav>
   );
 }
