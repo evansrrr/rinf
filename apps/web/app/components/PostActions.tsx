@@ -1,3 +1,4 @@
+import { CsrfField } from "./CsrfField";
 import { Form } from "react-router";
 import type { PostEngagement } from "@rinf/plugin-engagement";
 
@@ -67,6 +68,7 @@ function ActionButton({
 }) {
   return (
     <Form method="post" action={`/posts/${postId}/engage`}>
+      <CsrfField />
       <input type="hidden" name="intent" value={intent} />
       <button
         type="submit"
@@ -87,9 +89,11 @@ function ActionButton({
 export function PostActions({
   postId,
   engagement,
+  isOwnPost = false,
 }: {
   postId: string;
   engagement: PostEngagement;
+  isOwnPost?: boolean;
 }) {
   return (
     <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-border pt-5">
@@ -99,9 +103,20 @@ export function PostActions({
       <ActionButton postId={postId} intent="bookmark" active={engagement.bookmarked}>
         {engagement.bookmarked ? "Bookmarked" : "Bookmark"}
       </ActionButton>
-      <ActionButton postId={postId} intent="subscribe" active={engagement.subscribed}>
-        {engagement.subscribed ? "Subscribed" : "Subscribe"}
-      </ActionButton>
+      {isOwnPost ? (
+        <span
+          aria-disabled="true"
+          title="You can't subscribe to your own post"
+          className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium text-ink-faint"
+        >
+          <ActionIcon intent="subscribe" active={false} />
+          Subscribe
+        </span>
+      ) : (
+        <ActionButton postId={postId} intent="subscribe" active={engagement.subscribed}>
+          {engagement.subscribed ? "Subscribed" : "Subscribe"}
+        </ActionButton>
+      )}
     </div>
   );
 }

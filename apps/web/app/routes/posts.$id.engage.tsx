@@ -8,6 +8,7 @@ import {
   toggleLike,
   toggleSubscription,
 } from "../plugins.server";
+import { requireCsrf } from "../lib/csrf";
 
 export async function action({ request, params, context }: ActionFunctionArgs) {
   const db = context.cloudflare.env.DB;
@@ -22,7 +23,7 @@ export async function action({ request, params, context }: ActionFunctionArgs) {
     throw redirect("/login");
   }
 
-  const formData = await request.formData();
+  const formData = await requireCsrf(request);
   const intent = String(formData.get("intent") ?? "");
   const redirectTo = String(formData.get("redirectTo") ?? "");
 
@@ -38,7 +39,11 @@ export async function action({ request, params, context }: ActionFunctionArgs) {
   } else if (intent === "bookmark") {
     await toggleBookmark(db, postId, user.id);
   } else if (intent === "subscribe") {
-    await toggleSubscription(db, postId, user.id);
+    // Authors can't subscribe to their own posts (the button is disabled
+    // client-side too); ignore the request rather than creating a self-subscription.
+    if (post.author_id !== user.id) {
+      await toggleSubscription(db, postId, user.id);
+    }
   }
 
   // Only allow same-origin relative redirects to avoid an open redirect.

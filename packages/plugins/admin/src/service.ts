@@ -245,3 +245,67 @@ export async function resolveReport(db: D1DatabaseLike, id: string): Promise<voi
 export async function dismissReport(db: D1DatabaseLike, id: string): Promise<void> {
   await db.prepare("UPDATE reports SET status = 'dismissed' WHERE id = ?").bind(id).run();
 }
+
+// ---- Appeals (content-owner appeals of a moderation removal) ----
+
+export type AppealTargetType = "post" | "comment";
+export type AppealStatus = "pending" | "resolved" | "rejected";
+
+export interface Appeal {
+  id: string;
+  target_type: AppealTargetType;
+  target_id: string;
+  user_id: string;
+  reason: string;
+  status: AppealStatus;
+  created_at: number;
+}
+
+export interface NewAppeal {
+  targetType: AppealTargetType;
+  targetId: string;
+  userId: string;
+  reason: string;
+}
+
+export async function createAppeal(db: D1DatabaseLike, input: NewAppeal): Promise<Appeal> {
+  const appeal: Appeal = {
+    id: crypto.randomUUID(),
+    target_type: input.targetType,
+    target_id: input.targetId,
+    user_id: input.userId,
+    reason: input.reason,
+    status: "pending",
+    created_at: Date.now(),
+  };
+  await db
+    .prepare(
+      "INSERT INTO appeals (id, target_type, target_id, user_id, reason, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)"
+    )
+    .bind(
+      appeal.id,
+      appeal.target_type,
+      appeal.target_id,
+      appeal.user_id,
+      appeal.reason,
+      appeal.status,
+      appeal.created_at
+    )
+    .run();
+  return appeal;
+}
+
+export async function listPendingAppeals(db: D1DatabaseLike): Promise<Appeal[]> {
+  const result = await db
+    .prepare("SELECT * FROM appeals WHERE status = 'pending' ORDER BY created_at ASC")
+    .all<Appeal>();
+  return result.results;
+}
+
+export async function resolveAppeal(db: D1DatabaseLike, id: string): Promise<void> {
+  await db.prepare("UPDATE appeals SET status = 'resolved' WHERE id = ?").bind(id).run();
+}
+
+export async function rejectAppeal(db: D1DatabaseLike, id: string): Promise<void> {
+  await db.prepare("UPDATE appeals SET status = 'rejected' WHERE id = ?").bind(id).run();
+}

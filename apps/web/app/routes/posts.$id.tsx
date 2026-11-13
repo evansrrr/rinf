@@ -1,4 +1,5 @@
-import { Link, useLoaderData } from "react-router";
+import { CsrfField } from "../components/CsrfField";
+import { Link, useLoaderData, useRouteLoaderData } from "react-router";
 import type { LoaderFunctionArgs } from "react-router";
 import { PostRepository } from "@rinf/core";
 import { Avatar, readTimeMinutes } from "@rinf/ui";
@@ -25,14 +26,14 @@ export async function loader({ params, request, context }: LoaderFunctionArgs) {
   const user = await currentUser(db, request);
 
   // Non-published posts are restricted: pending posts are visible to their
-  // author or a moderator; hidden (deleted) posts are visible to moderators only.
+  // author or a moderator; hidden (removed) posts are visible to their author
+  // (so they can appeal) or a moderator.
   if (post.status !== "published") {
     const isAuthor = Boolean(user && user.id === post.author_id);
     const canModerate = Boolean(
       user && (await userHasPermission(db, user.id, "post:moderate"))
     );
-    const allowed = post.status === "pending" ? isAuthor || canModerate : canModerate;
-    if (!allowed) {
+    if (!isAuthor && !canModerate) {
       throw new Response("Not Found", { status: 404 });
     }
   }
@@ -102,6 +103,8 @@ export async function loader({ params, request, context }: LoaderFunctionArgs) {
     commentAuthors,
     canComment: Boolean(user) || settings.allowAnonymous,
     isPending: post.status === "pending",
+    isRemoved: post.status === "hidden",
+    isOwnPost: Boolean(user && post.author_id === user.id),
     canEditPost,
     canDeletePost,
     editableComments,
@@ -122,6 +125,8 @@ export default function PostPage() {
     commentAuthors,
     canComment,
     isPending,
+    isRemoved,
+    isOwnPost,
     canEditPost,
     canDeletePost,
     editableComments,
@@ -132,12 +137,24 @@ export default function PostPage() {
     engagement,
   } = useLoaderData<typeof loader>();
   const authorName = author?.displayName ?? "Anonymous";
+  const root = useRouteLoaderData<{ csrf?: string }>("root");
 
   return (
     <div>
       {isPending && (
         <div className="mb-4 rounded-lg border border-warning-border bg-warning-surface px-4 py-3 text-sm text-warning">
           This post is awaiting moderation and is not yet publicly visible.
+        </div>
+      )}
+      {isRemoved && isOwnPost && (
+        <div className="mb-4 rounded-lg border border-danger-border bg-danger-surface px-4 py-3 text-sm text-danger">
+          This post was removed after a report.{" "}
+          <a
+            href={`/appeal?type=post&id=${post.id}`}
+            className="font-medium underline hover:opacity-80"
+          >
+            Appeal this decision
+          </a>
         </div>
       )}
       <article className="rounded-lg border border-border bg-surface p-6 sm:p-8">
@@ -184,6 +201,7 @@ export default function PostPage() {
               )}
               {canDeletePost && (
                 <form method="post" action={`/posts/${post.id}/delete`}>
+                  <CsrfField />
                   <button
                     type="submit"
                     className="text-sm text-ink-faint transition-colors hover:text-danger"
@@ -213,7 +231,7 @@ export default function PostPage() {
           )}
         </div>
 
-        <PostActions postId={post.id} engagement={engagement} />
+        <PostActions postId={post.id} engagement={engagement} isOwnPost={isOwnPost} />
       </article>
 
       <CommentSection
@@ -226,6 +244,7 @@ export default function PostPage() {
         canReport={canReport}
         renderContent={markdownEnabled ? renderMarkdown : undefined}
         EditorComponent={markdownEnabled ? MarkdownEditor : undefined}
+        csrfToken={root?.csrf}
       />
     </div>
   );

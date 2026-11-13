@@ -6,6 +6,8 @@ import { Avatar, Button, Field, Input, Textarea } from "@rinf/ui";
 import { updateProfile } from "@rinf/plugin-auth";
 import { authSettings, currentUser } from "../plugins.server";
 import { compressImage } from "../lib/image";
+import { CsrfField } from "../components/CsrfField";
+import { requireCsrf } from "../lib/csrf";
 
 export async function loader({ request, context }: LoaderFunctionArgs) {
   const db = context.cloudflare.env.DB;
@@ -21,7 +23,7 @@ export async function action({ request, context }: ActionFunctionArgs) {
   if (!user) throw redirect("/login");
   const settings = await authSettings(env.DB);
 
-  const formData = await request.formData();
+  const formData = await requireCsrf(request);
   const displayName = String(formData.get("display_name") ?? "").trim() || null;
   const bio = String(formData.get("bio") ?? "").trim() || null;
 
@@ -76,6 +78,7 @@ export default function ProfileSettings() {
       <p className="mt-1 text-sm text-ink-soft">@{user.username}</p>
 
       <form onSubmit={handleSubmit} className="mt-6 space-y-6">
+        <CsrfField />
         {settings.profile.avatar && (
           <div>
             <label className="mb-2 block text-sm font-medium text-ink-soft">Avatar</label>

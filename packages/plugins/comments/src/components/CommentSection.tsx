@@ -33,6 +33,8 @@ export interface CommentSectionProps {
   renderContent?: (text: string) => string;
   /** Optional editor component for the comment/reply input (e.g. a markdown editor). */
   EditorComponent?: ComponentType<CommentEditorProps>;
+  /** CSRF token injected into the comment/delete forms (mirrors the server cookie). */
+  csrfToken?: string;
 }
 
 function CommentBody({
@@ -42,6 +44,7 @@ function CommentBody({
   canDelete,
   canReport,
   renderContent,
+  csrfToken,
 }: {
   comment: Comment;
   author: CommentAuthor | undefined;
@@ -49,6 +52,7 @@ function CommentBody({
   canDelete?: boolean;
   canReport?: boolean;
   renderContent?: (text: string) => string;
+  csrfToken?: string;
 }) {
   const name = author?.name ?? "Anonymous";
 
@@ -80,6 +84,7 @@ function CommentBody({
             )}
             {canDelete && (
               <form method="post" action={`/comments/${comment.id}/delete`}>
+                {csrfToken && <input type="hidden" name="csrf" value={csrfToken} />}
                 <button
                   type="submit"
                   className="text-xs text-ink-faint transition-colors hover:text-danger"
@@ -121,6 +126,7 @@ export function CommentSection({
   canReport = false,
   renderContent,
   EditorComponent,
+  csrfToken,
 }: CommentSectionProps) {
   const [replyingTo, setReplyingTo] = useState<string | null>(null);
   const Editor = EditorComponent ?? DefaultCommentEditor;
@@ -141,6 +147,7 @@ export function CommentSection({
 
       {canComment ? (
         <form method="post" action={`/posts/${postId}/comments`} className="mt-4 space-y-3">
+          {csrfToken && <input type="hidden" name="csrf" value={csrfToken} />}
           <Editor name="content" required rows={3} placeholder="Add a comment..." />
           <Button type="submit">Post comment</Button>
         </form>
@@ -167,6 +174,7 @@ export function CommentSection({
                 canDelete={deletableComments[comment.id]}
                 canReport={canReport}
                 renderContent={renderContent}
+                csrfToken={csrfToken}
               />
 
               {canComment && (
@@ -183,6 +191,7 @@ export function CommentSection({
 
               {replyingTo === comment.id && (
                 <form method="post" action={`/posts/${postId}/comments`} className="mt-3 space-y-3">
+                  {csrfToken && <input type="hidden" name="csrf" value={csrfToken} />}
                   <input type="hidden" name="parent_id" value={comment.id} />
                   <Editor name="content" required rows={2} placeholder="Write a reply..." />
                   <Button type="submit" size="sm">
@@ -204,6 +213,7 @@ export function CommentSection({
                         canDelete={deletableComments[reply.id]}
                         canReport={canReport}
                         renderContent={renderContent}
+                        csrfToken={csrfToken}
                       />
                     );
                   })}

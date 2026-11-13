@@ -1,3 +1,5 @@
+import { CsrfField } from "../components/CsrfField";
+import { requireCsrf } from "../lib/csrf";
 import { redirect, useActionData, useLoaderData } from "react-router";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { Button, Field, Input } from "@rinf/ui";
@@ -17,7 +19,7 @@ export async function action({ request, context }: ActionFunctionArgs) {
   const user = await currentUser(db, request);
   if (!user) throw redirect("/login");
 
-  const formData = await request.formData();
+  const formData = await requireCsrf(request);
   const currentPassword = String(formData.get("current_password") ?? "");
   const newPassword = String(formData.get("new_password") ?? "");
 
@@ -38,6 +40,7 @@ export default function SettingsPassword() {
       </p>
 
       <form method="post" className="mt-4 space-y-4">
+        <CsrfField />
         {hasPassword && (
           <Field label="Current password" htmlFor="current_password">
             <Input

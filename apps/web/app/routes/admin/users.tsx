@@ -1,3 +1,5 @@
+import { CsrfField } from "../../components/CsrfField";
+import { requireCsrf } from "../../lib/csrf";
 import { redirect, useLoaderData } from "react-router";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { Badge, Button, Input, Select } from "@rinf/ui";
@@ -30,7 +32,7 @@ export async function action({ request, context }: ActionFunctionArgs) {
   const db = context.cloudflare.env.DB;
   await requireSuperAdmin(db, request);
 
-  const formData = await request.formData();
+  const formData = await requireCsrf(request);
   const username = String(formData.get("username") ?? "").trim();
   const roleId = String(formData.get("role_id") ?? "");
   const intent = String(formData.get("intent") ?? "");
@@ -73,6 +75,7 @@ export default function Users() {
             </div>
 
             <form method="post" className="flex items-center gap-2">
+              <CsrfField />
               <input type="hidden" name="username" value={user.username} />
               <Select name="role_id">
                 {roles.map((role) => (

@@ -12,6 +12,8 @@ import {
 } from "@rinf/plugin-auth";
 import { listProviderStatuses } from "@rinf/plugin-oauth";
 import { authSettings, boot, oauthSettings } from "../plugins.server";
+import { CsrfField } from "../components/CsrfField";
+import { requireCsrf } from "../lib/csrf";
 
 const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 30;
 
@@ -42,7 +44,7 @@ export async function action({ request, context }: ActionFunctionArgs) {
   const db = env.DB;
   await boot(db);
 
-  const formData = await request.formData();
+  const formData = await requireCsrf(request);
   const username = String(formData.get("username") ?? "").trim();
   const password = String(formData.get("password") ?? "");
 
@@ -138,6 +140,7 @@ export default function Login() {
 
       {passwordLoginEnabled && (
         <Form method="post" className="mt-6 space-y-4">
+          <CsrfField />
           <Field label="Username" htmlFor="username">
             <Input id="username" name="username" autoComplete="username" required />
           </Field>
@@ -174,6 +177,7 @@ export default function Login() {
 
           {emailSent ? (
             <Form method="post" action="/auth/verify-code" className="mt-4 space-y-4">
+              <CsrfField />
               <p className="text-sm text-ink-soft">
                 We sent a 6-digit code to <span className="font-medium text-ink">{email}</span>.
               </p>
@@ -200,6 +204,7 @@ export default function Login() {
             </Form>
           ) : (
             <Form method="post" action="/auth/request-code" className="mt-4 space-y-4">
+              <CsrfField />
               <Field label="Email" htmlFor="email">
                 <Input
                   id="email"

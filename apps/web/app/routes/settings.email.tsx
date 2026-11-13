@@ -3,6 +3,8 @@ import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { Button, Field, Input } from "@rinf/ui";
 import { consumeVerificationCode, setUserEmail } from "@rinf/plugin-auth";
 import { accountEmail, currentUser } from "../plugins.server";
+import { CsrfField } from "../components/CsrfField";
+import { requireCsrf } from "../lib/csrf";
 
 export async function loader({ request, context }: LoaderFunctionArgs) {
   const db = context.cloudflare.env.DB;
@@ -26,7 +28,7 @@ export async function action({ request, context }: ActionFunctionArgs) {
   const user = await currentUser(db, request);
   if (!user) throw redirect("/login");
 
-  const formData = await request.formData();
+  const formData = await requireCsrf(request);
   const email = String(formData.get("email") ?? "").trim();
   const code = String(formData.get("code") ?? "").trim();
 
@@ -75,6 +77,7 @@ export default function SettingsEmail() {
 
       {sent ? (
         <Form method="post" className="mt-4 space-y-4">
+          <CsrfField />
           <p className="text-sm text-ink-soft">
             We sent a 6-digit code to{" "}
             <span className="font-medium text-ink">{formEmail}</span>.
@@ -100,6 +103,7 @@ export default function SettingsEmail() {
         </Form>
       ) : (
         <Form method="post" action="/auth/request-code" className="mt-4 space-y-4">
+          <CsrfField />
           <input type="hidden" name="purpose" value="bind_email" />
           <Field label="New email" htmlFor="email">
             <Input

@@ -3,7 +3,9 @@ import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { PostRepository } from "@rinf/core";
 import { Button, Field, Input, Textarea } from "@rinf/ui";
 import { MarkdownEditor } from "@rinf/plugin-markdown";
-import { currentUser, markdownSettings, superAdmin, userHasPermission } from "../plugins.server";
+import { currentUser, markdownSettings, moderationSettings, superAdmin, userHasPermission } from "../plugins.server";
+import { CsrfField } from "../components/CsrfField";
+import { requireCsrf } from "../lib/csrf";
 
 async function canEdit(db: D1Database, request: Request, postId: string): Promise<boolean> {
   const post = await new PostRepository(db).get(postId);
@@ -42,7 +44,7 @@ export async function action({ request, params, context }: ActionFunctionArgs) {
     throw new Response("Forbidden", { status: 403 });
   }
 
-  const formData = await request.formData();
+  const formData = await requireCsrf(request);
   const title = String(formData.get("title") ?? "").trim();
   const content = String(formData.get("content") ?? "").trim();
 
@@ -50,7 +52,19 @@ export async function action({ request, params, context }: ActionFunctionArgs) {
     return { error: "Title and content are required." };
   }
 
-  await new PostRepository(db).update(post.id, { title, content });
+  // Re-submit for review: when pre-publication review is enabled, an author's
+  // edit sends a previously published post back to the moderation queue. Mods
+  // and super admins editing on the author's behalf keep the current status.
+  const user = await currentUser(db, request);
+  const moderation = await moderationSettings(db);
+  const isAuthor = post.author_id === user?.id;
+  const reSubmit = moderation.prePublishReview && isAuthor;
+
+  await new PostRepository(db).update(post.id, {
+    title,
+    content,
+    ...(reSubmit ? { status: "pending" as const } : {}),
+  });
   return redirect(`/posts/${post.id}`);
 }
 
@@ -63,6 +77,7 @@ export default function EditPost() {
       <h1 className="mb-6 text-2xl font-bold text-ink">Edit post</h1>
 
       <Form method="post" className="space-y-5">
+        <CsrfField />
         <Field label="Title" htmlFor="title">
           <Input
             id="title"

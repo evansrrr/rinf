@@ -8,6 +8,7 @@ import {
   themeMode,
   unreadNotificationCount,
 } from "./plugins.server";
+import { csrfCookie, generateCsrfToken, readCsrfToken } from "./lib/csrf";
 import appStylesHref from "./app.css?url";
 
 export const links: LinksFunction = () => [{ rel: "stylesheet", href: appStylesHref }];
@@ -21,7 +22,19 @@ export async function loader({ request, context }: LoaderFunctionArgs) {
   ]);
   const isAdmin = user ? await superAdmin(db, user.id) : false;
   const unreadCount = user ? await unreadNotificationCount(db, user.id) : 0;
-  return { user, settings, isAdmin, theme, unreadCount };
+
+  // CSRF: issue a token on first visit and mirror it into the loader payload.
+  const existing = readCsrfToken(request);
+  const csrf = existing ?? generateCsrfToken();
+  const headers = new Headers({ "Content-Type": "application/json" });
+  if (!existing) {
+    const secure = new URL(request.url).protocol === "https:";
+    headers.set("Set-Cookie", csrfCookie(csrf, secure));
+  }
+
+  return new Response(JSON.stringify({ user, settings, isAdmin, theme, unreadCount, csrf }), {
+    headers,
+  });
 }
 
 // Runs before first paint to avoid a flash of the wrong theme. Reads the

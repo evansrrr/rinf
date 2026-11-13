@@ -1,13 +1,17 @@
 import { redirect, useLoaderData } from "react-router";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
+import { PostRepository } from "@rinf/core";
 import { Button } from "@rinf/ui";
 import {
   adminApprovePost,
   adminPendingPosts,
   adminRejectPost,
+  notifyModerationDecision,
   postAuthors,
 } from "../plugins.server";
 import { requireModerator } from "./admin/guards.server";
+import { CsrfField } from "../components/CsrfField";
+import { requireCsrf } from "../lib/csrf";
 
 export async function loader({ request, context }: LoaderFunctionArgs) {
   const db = context.cloudflare.env.DB;
@@ -22,13 +26,28 @@ export async function action({ request, context }: ActionFunctionArgs) {
   const db = context.cloudflare.env.DB;
   await requireModerator(db, request);
 
-  const formData = await request.formData();
+  const formData = await requireCsrf(request);
   const intent = String(formData.get("intent") ?? "");
   const postId = String(formData.get("post_id") ?? "");
 
   if (postId) {
-    if (intent === "approve") await adminApprovePost(db, postId);
-    if (intent === "reject") await adminRejectPost(db, postId);
+    const post = await new PostRepository(db).get(postId);
+    if (intent === "approve") {
+      await adminApprovePost(db, postId);
+      await notifyModerationDecision(db, {
+        postId,
+        postAuthorId: post?.author_id ?? null,
+        decision: "approved",
+      });
+    }
+    if (intent === "reject") {
+      await adminRejectPost(db, postId);
+      await notifyModerationDecision(db, {
+        postId,
+        postAuthorId: post?.author_id ?? null,
+        decision: "rejected",
+      });
+    }
   }
 
   return redirect("/moderation");
@@ -60,6 +79,7 @@ export default function Moderation() {
               </p>
 
               <form method="post" className="mt-4 flex items-center gap-3">
+                <CsrfField />
                 <input type="hidden" name="post_id" value={post.id} />
                 <Button type="submit" name="intent" value="approve">
                   Approve

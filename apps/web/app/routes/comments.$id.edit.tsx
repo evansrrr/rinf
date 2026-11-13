@@ -4,6 +4,8 @@ import { CommentRepository } from "@rinf/plugin-comments";
 import { MarkdownEditor } from "@rinf/plugin-markdown";
 import { Button, Field, Textarea } from "@rinf/ui";
 import { currentUser, markdownSettings, superAdmin, userHasPermission } from "../plugins.server";
+import { CsrfField } from "../components/CsrfField";
+import { requireCsrf } from "../lib/csrf";
 
 async function canEdit(db: D1Database, request: Request, commentId: string): Promise<boolean> {
   const comment = await new CommentRepository(db).findById(commentId);
@@ -42,7 +44,7 @@ export async function action({ request, params, context }: ActionFunctionArgs) {
     throw new Response("Forbidden", { status: 403 });
   }
 
-  const formData = await request.formData();
+  const formData = await requireCsrf(request);
   const content = String(formData.get("content") ?? "").trim();
 
   if (!content) {
@@ -62,6 +64,7 @@ export default function EditComment() {
       <h1 className="mb-6 text-2xl font-bold text-ink">Edit comment</h1>
 
       <Form method="post" className="space-y-4">
+        <CsrfField />
         <Field label="Comment" htmlFor="content">
           {markdownEnabled ? (
             <MarkdownEditor

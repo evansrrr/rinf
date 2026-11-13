@@ -1,5 +1,5 @@
 import type { D1DatabaseLike } from "./db";
-import type { NewPost, Post } from "./types";
+import type { NewPost, Post, PostStatus } from "./types";
 
 /** Escapes LIKE wildcards (`%`, `_`, `\`) so user input matches literally. */
 export function escapeLike(input: string): string {
@@ -70,17 +70,32 @@ export class PostRepository {
       .run();
   }
 
-  /** Updates a post's title and content, preserving its status. */
-  async update(id: string, input: { title: string; content: string }): Promise<Post | null> {
+  /**
+   * Updates a post's title and content, optionally changing its status.
+   * Without a `status`, the existing status is preserved.
+   */
+  async update(
+    id: string,
+    input: { title: string; content: string; status?: PostStatus }
+  ): Promise<Post | null> {
     const current = await this.get(id);
     if (!current) return null;
+    const status = input.status ?? current.status;
 
     await this.db
-      .prepare("UPDATE posts SET title = ?, content = ?, updated_at = ? WHERE id = ?")
-      .bind(input.title, input.content, Date.now(), id)
+      .prepare("UPDATE posts SET title = ?, content = ?, status = ?, updated_at = ? WHERE id = ?")
+      .bind(input.title, input.content, status, Date.now(), id)
       .run();
 
     return this.get(id);
+  }
+
+  /** Changes a post's status (e.g. restore a hidden post, or re-submit for review). */
+  async setStatus(id: string, status: PostStatus): Promise<void> {
+    await this.db
+      .prepare("UPDATE posts SET status = ?, updated_at = ? WHERE id = ?")
+      .bind(status, Date.now(), id)
+      .run();
   }
 
   async create(input: NewPost): Promise<Post> {

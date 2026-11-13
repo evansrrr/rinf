@@ -3,9 +3,11 @@ import type { ActionFunctionArgs } from "react-router";
 import { PostRepository } from "@rinf/core";
 import { CommentRepository } from "@rinf/plugin-comments";
 import { currentUser, superAdmin, userHasPermission } from "../plugins.server";
+import { requireCsrf } from "../lib/csrf";
 
 export async function action({ request, params, context }: ActionFunctionArgs) {
   const db = context.cloudflare.env.DB;
+  await requireCsrf(request);
   const comment = await new CommentRepository(db).findById(params.id ?? "");
   if (!comment) throw new Response("Not Found", { status: 404 });
 

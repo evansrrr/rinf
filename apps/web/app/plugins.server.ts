@@ -48,6 +48,7 @@ import {
   adminPlugin,
   approvePost,
   assignRoleToUser,
+  createAppeal,
   createRole,
   createReport,
   deleteRole,
@@ -57,17 +58,21 @@ import {
   getUserPermissions as readUserPermissions,
   hasPermission as readHasPermission,
   isSuperAdmin as readIsSuperAdmin,
+  listPendingAppeals,
   listPendingPosts,
   listPendingReports,
   listRoleMemberIds,
   listRoles,
   listUserRoleIds,
+  rejectAppeal,
   rejectPost,
   removeRoleFromUser,
   renameRole,
+  resolveAppeal,
   resolveReport,
   setRolePermissions,
   type ModerationSettings,
+  type NewAppeal,
   type NewReport,
 } from "@rinf/plugin-admin";
 
@@ -326,6 +331,28 @@ export async function adminDismissReport(db: D1Database, id: string) {
   return dismissReport(db, id);
 }
 
+// ---- appeals ----
+
+export async function adminCreateAppeal(db: D1Database, input: NewAppeal) {
+  await boot(db);
+  return createAppeal(db, input);
+}
+
+export async function adminPendingAppeals(db: D1Database) {
+  await boot(db);
+  return listPendingAppeals(db);
+}
+
+export async function adminResolveAppeal(db: D1Database, id: string) {
+  await boot(db);
+  return resolveAppeal(db, id);
+}
+
+export async function adminRejectAppeal(db: D1Database, id: string) {
+  await boot(db);
+  return rejectAppeal(db, id);
+}
+
 // ---- engagement (likes / bookmarks / subscriptions) ----
 
 /**
@@ -476,6 +503,51 @@ export async function notifyLikeCreated(
     userId: postAuthorId,
     actorId,
     type: "like",
+    postId,
+  });
+}
+
+/** Notifies the author when a moderator approves or rejects their post. */
+export async function notifyModerationDecision(
+  db: D1Database,
+  input: { postId: string; postAuthorId: string | null; decision: "approved" | "rejected" }
+): Promise<void> {
+  const { postId, postAuthorId, decision } = input;
+  if (!postAuthorId) return;
+  await boot(db);
+  await new NotificationRepository(db).create({
+    userId: postAuthorId,
+    type: decision === "approved" ? "post_approved" : "post_rejected",
+    postId,
+  });
+}
+
+/** Notifies the author when their post is removed after a report. */
+export async function notifyPostRemoved(
+  db: D1Database,
+  input: { postId: string; postAuthorId: string | null }
+): Promise<void> {
+  const { postId, postAuthorId } = input;
+  if (!postAuthorId) return;
+  await boot(db);
+  await new NotificationRepository(db).create({
+    userId: postAuthorId,
+    type: "post_removed",
+    postId,
+  });
+}
+
+/** Notifies the author of an appeal outcome (approved → restored, rejected → upheld). */
+export async function notifyAppealDecision(
+  db: D1Database,
+  input: { postId: string; postAuthorId: string | null; decision: "approved" | "rejected" }
+): Promise<void> {
+  const { postId, postAuthorId, decision } = input;
+  if (!postAuthorId) return;
+  await boot(db);
+  await new NotificationRepository(db).create({
+    userId: postAuthorId,
+    type: decision === "approved" ? "appeal_approved" : "appeal_rejected",
     postId,
   });
 }

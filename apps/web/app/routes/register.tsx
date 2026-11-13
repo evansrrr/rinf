@@ -3,6 +3,8 @@ import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { Button, Field, Input, Textarea } from "@rinf/ui";
 import { createSession, registerUser, sessionCookie } from "@rinf/plugin-auth";
 import { authSettings } from "../plugins.server";
+import { CsrfField } from "../components/CsrfField";
+import { requireCsrf } from "../lib/csrf";
 
 const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 30;
 
@@ -23,7 +25,7 @@ export async function action({ request, context }: ActionFunctionArgs) {
     throw redirect("/");
   }
 
-  const formData = await request.formData();
+  const formData = await requireCsrf(request);
   const username = String(formData.get("username") ?? "").trim();
   const password = String(formData.get("password") ?? "");
   const displayName = String(formData.get("display_name") ?? "").trim() || undefined;
@@ -61,6 +63,7 @@ export default function Register() {
       <p className="mt-1 text-sm text-ink-soft">A username is all that is required.</p>
 
       <Form method="post" className="mt-6 space-y-4">
+        <CsrfField />
         <Field label="Username" htmlFor="username">
           <Input
             id="username"

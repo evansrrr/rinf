@@ -1,3 +1,5 @@
+import { CsrfField } from "../components/CsrfField";
+import { requireCsrf } from "../lib/csrf";
 import { redirect, useLoaderData } from "react-router";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { Button } from "@rinf/ui";
@@ -18,7 +20,7 @@ export async function action({ request, context }: ActionFunctionArgs) {
   const user = await currentUser(db, request);
   if (!user) throw redirect("/login");
 
-  const formData = await request.formData();
+  const formData = await requireCsrf(request);
   const sessionId = String(formData.get("session_id") ?? "").trim();
   const revokeAll = String(formData.get("revoke_all") ?? "");
 
@@ -58,6 +60,7 @@ export default function SettingsSessions() {
             </div>
             {!session.current && (
               <form method="post">
+                <CsrfField />
                 <input type="hidden" name="session_id" value={session.id} />
                 <Button type="submit" variant="ghost" size="sm">
                   Revoke
@@ -70,6 +73,7 @@ export default function SettingsSessions() {
 
       {sessions.length > 1 && (
         <form method="post" className="mt-6">
+          <CsrfField />
           <input type="hidden" name="revoke_all" value="1" />
           <Button type="submit" variant="secondary">
             Log out all other devices

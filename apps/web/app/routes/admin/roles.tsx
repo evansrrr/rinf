@@ -1,3 +1,5 @@
+import { CsrfField } from "../../components/CsrfField";
+import { requireCsrf } from "../../lib/csrf";
 import { Form, Link, redirect, useLoaderData } from "react-router";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { Button } from "@rinf/ui";
@@ -12,7 +14,7 @@ export async function action({ request, context }: ActionFunctionArgs) {
   const db = context.cloudflare.env.DB;
   await requireSuperAdmin(db, request);
 
-  const formData = await request.formData();
+  const formData = await requireCsrf(request);
   if (String(formData.get("intent") ?? "") === "delete") {
     const roleId = String(formData.get("role_id") ?? "");
     if (roleId) await adminDeleteRole(db, roleId);
@@ -53,6 +55,7 @@ export default function Roles() {
                 </p>
               </div>
               <Form method="post">
+                <CsrfField />
                 <input type="hidden" name="intent" value="delete" />
                 <input type="hidden" name="role_id" value={role.id} />
                 <Button type="submit" variant="ghost" size="sm">

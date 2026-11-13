@@ -7,9 +7,12 @@ import {
   adminDismissReport,
   adminPendingReports,
   adminResolveReport,
+  notifyPostRemoved,
   usersById,
 } from "../plugins.server";
 import { requireModerator } from "./admin/guards.server";
+import { CsrfField } from "../components/CsrfField";
+import { requireCsrf } from "../lib/csrf";
 
 export async function loader({ request, context }: LoaderFunctionArgs) {
   const db = context.cloudflare.env.DB;
@@ -48,7 +51,7 @@ export async function action({ request, context }: ActionFunctionArgs) {
   const db = context.cloudflare.env.DB;
   await requireModerator(db, request);
 
-  const formData = await request.formData();
+  const formData = await requireCsrf(request);
   const intent = String(formData.get("intent") ?? "");
   const reportId = String(formData.get("report_id") ?? "");
   const targetType = String(formData.get("target_type") ?? "");
@@ -57,7 +60,12 @@ export async function action({ request, context }: ActionFunctionArgs) {
   if (reportId && targetType && targetId) {
     if (intent === "resolve") {
       if (targetType === "post") {
+        const post = await new PostRepository(db).get(targetId);
         await new PostRepository(db).softDelete(targetId);
+        await notifyPostRemoved(db, {
+          postId: targetId,
+          postAuthorId: post?.author_id ?? null,
+        });
       } else if (targetType === "comment") {
         await new CommentRepository(db).delete(targetId);
       }
@@ -112,6 +120,7 @@ export default function ModerationReports() {
                 </div>
 
                 <form method="post" className="mt-4 flex items-center gap-3">
+                  <CsrfField />
                   <input type="hidden" name="report_id" value={report.id} />
                   <input type="hidden" name="target_type" value={report.target_type} />
                   <input type="hidden" name="target_id" value={report.target_id} />

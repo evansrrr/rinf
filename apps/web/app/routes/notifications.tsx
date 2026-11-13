@@ -9,6 +9,8 @@ import {
   markAllNotificationsRead,
   usersById,
 } from "../plugins.server";
+import { CsrfField } from "../components/CsrfField";
+import { requireCsrf } from "../lib/csrf";
 
 interface NotificationItem {
   id: string;
@@ -66,6 +68,7 @@ export async function action({ request, context }: ActionFunctionArgs) {
   const db = context.cloudflare.env.DB;
   const user = await currentUser(db, request);
   if (!user) throw redirect("/login");
+  await requireCsrf(request);
   await markAllNotificationsRead(db, user.id);
   return redirect("/notifications");
 }
@@ -75,7 +78,21 @@ const VERBS: Record<NotificationType, string> = {
   reply: "replied to your comment",
   like: "liked your post",
   subscription: "commented on a post you follow",
+  post_approved: "Your post was approved and is now live",
+  post_rejected: "Your post was rejected during moderation",
+  post_removed: "Your post was removed after a report",
+  appeal_approved: "Your appeal was approved and your post was restored",
+  appeal_rejected: "Your appeal was rejected",
 };
+
+/** Moderation notices have no actor — the verb is a complete sentence. */
+const SYSTEM_TYPES: ReadonlySet<NotificationType> = new Set([
+  "post_approved",
+  "post_rejected",
+  "post_removed",
+  "appeal_approved",
+  "appeal_rejected",
+]);
 
 function NotificationIcon({ type }: { type: NotificationType }) {
   if (type === "like") {
@@ -136,6 +153,7 @@ export default function Notifications() {
         <h1 className="text-2xl font-bold text-ink">Notifications</h1>
         {unreadCount > 0 && (
           <Form method="post">
+            <CsrfField />
             <button type="submit" className="text-sm font-medium text-primary hover:underline">
               Mark all as read
             </button>
@@ -161,16 +179,20 @@ export default function Notifications() {
                 <NotificationIcon type={item.type} />
               </span>
               <div className="min-w-0 flex-1">
-                <p className="text-sm text-ink">
-                  {item.actorHref ? (
-                    <Link to={item.actorHref} className="font-semibold hover:underline">
-                      {item.actorName}
-                    </Link>
-                  ) : (
-                    <span className="font-semibold">{item.actorName}</span>
-                  )}{" "}
-                  {VERBS[item.type]}
-                </p>
+                {SYSTEM_TYPES.has(item.type) ? (
+                  <p className="text-sm text-ink">{VERBS[item.type]}</p>
+                ) : (
+                  <p className="text-sm text-ink">
+                    {item.actorHref ? (
+                      <Link to={item.actorHref} className="font-semibold hover:underline">
+                        {item.actorName}
+                      </Link>
+                    ) : (
+                      <span className="font-semibold">{item.actorName}</span>
+                    )}{" "}
+                    {VERBS[item.type]}
+                  </p>
+                )}
                 {item.postHref ? (
                   <Link
                     to={item.postHref}

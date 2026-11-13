@@ -1,8 +1,19 @@
 /**
  * In-app notification kinds. Each maps to a user-facing sentence on the
- * notifications page (e.g. "X replied to your comment").
+ * notifications page (e.g. "X replied to your comment"). Moderation kinds
+ * (`post_approved`, `post_rejected`, `post_removed`, `appeal_*`) are system
+ * notifications without an actor.
  */
-export type NotificationType = "comment" | "reply" | "like" | "subscription";
+export type NotificationType =
+  | "comment"
+  | "reply"
+  | "like"
+  | "subscription"
+  | "post_approved"
+  | "post_rejected"
+  | "post_removed"
+  | "appeal_approved"
+  | "appeal_rejected";
 
 export interface Notification {
   id: string;

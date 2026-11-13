@@ -11,6 +11,8 @@ import {
   moderationSettings,
   userHasPermission,
 } from "../plugins.server";
+import { CsrfField } from "../components/CsrfField";
+import { requireCsrf } from "../lib/csrf";
 
 export async function loader({ context }: LoaderFunctionArgs) {
   const db = context.cloudflare.env.DB;
@@ -22,7 +24,7 @@ export async function action({ request, context }: ActionFunctionArgs) {
   const db = context.cloudflare.env.DB;
   await boot(db);
 
-  const formData = await request.formData();
+  const formData = await requireCsrf(request);
   const title = String(formData.get("title") ?? "").trim();
   const content = String(formData.get("content") ?? "").trim();
 
@@ -60,6 +62,7 @@ export default function NewPost() {
       <h1 className="mb-6 text-2xl font-bold text-ink">Create a post</h1>
 
       <Form method="post" className="space-y-5">
+        <CsrfField />
         <Field label="Title" htmlFor="title">
           <Input id="title" name="title" required placeholder="Post title" className="text-lg" />
         </Field>

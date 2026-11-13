@@ -5,6 +5,8 @@ import { CommentRepository } from "@rinf/plugin-comments";
 import { Button, Field, Textarea } from "@rinf/ui";
 import type { ReportTargetType } from "@rinf/plugin-admin";
 import { adminCreateReport, currentUser } from "../plugins.server";
+import { CsrfField } from "../components/CsrfField";
+import { requireCsrf } from "../lib/csrf";
 
 export async function loader({ request, context }: LoaderFunctionArgs) {
   const db = context.cloudflare.env.DB;
@@ -40,7 +42,7 @@ export async function action({ request, context }: ActionFunctionArgs) {
   const user = await currentUser(db, request);
   if (!user) throw redirect("/login");
 
-  const formData = await request.formData();
+  const formData = await requireCsrf(request);
   const type = String(formData.get("type") ?? "") as ReportTargetType;
   const id = String(formData.get("id") ?? "");
   const reason = String(formData.get("reason") ?? "").trim();
@@ -64,6 +66,7 @@ export default function Report() {
       <p className="mt-2 truncate text-sm text-ink-soft">“{title}”</p>
 
       <form method="post" className="mt-6 space-y-4">
+        <CsrfField />
         <input type="hidden" name="type" value={type} />
         <input type="hidden" name="id" value={id} />
         <input type="hidden" name="back_to" value={backTo} />

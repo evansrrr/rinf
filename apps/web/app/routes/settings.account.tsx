@@ -1,3 +1,5 @@
+import { CsrfField } from "../components/CsrfField";
+import { requireCsrf } from "../lib/csrf";
 import { redirect, useActionData, useLoaderData } from "react-router";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { Button, Field } from "@rinf/ui";
@@ -17,7 +19,7 @@ export async function action({ request, context }: ActionFunctionArgs) {
   const user = await currentUser(db, request);
   if (!user) throw redirect("/login");
 
-  const formData = await request.formData();
+  const formData = await requireCsrf(request);
   const confirmation = String(formData.get("confirm") ?? "").trim();
 
   if (confirmation !== user.username) {
@@ -47,6 +49,7 @@ export default function SettingsAccount() {
       </p>
 
       <form method="post" className="mt-4 space-y-4 rounded-lg border border-danger-border bg-danger-surface p-4">
+        <CsrfField />
         <Field
           label={
             <>

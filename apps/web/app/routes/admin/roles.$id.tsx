@@ -1,3 +1,5 @@
+import { CsrfField } from "../../components/CsrfField";
+import { requireCsrf } from "../../lib/csrf";
 import { redirect, useActionData, useLoaderData } from "react-router";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { Button, Field, Input } from "@rinf/ui";
@@ -40,7 +42,7 @@ export async function action({ request, params, context }: ActionFunctionArgs) {
   await requireSuperAdmin(db, request);
 
   const roleId = params.id ?? "";
-  const formData = await request.formData();
+  const formData = await requireCsrf(request);
   const intent = String(formData.get("intent") ?? "");
 
   if (intent === "rename") {
@@ -89,6 +91,7 @@ export default function EditRole() {
       )}
 
       <form method="post" className="flex max-w-md items-end gap-3">
+        <CsrfField />
         <input type="hidden" name="intent" value="rename" />
         <Field label="Rename" htmlFor="name" className="flex-1">
           <Input id="name" name="name" required defaultValue={role.name} />
@@ -97,6 +100,7 @@ export default function EditRole() {
       </form>
 
       <form method="post" className="space-y-5">
+        <CsrfField />
         <input type="hidden" name="intent" value="permissions" />
         <h3 className="text-base font-semibold text-ink">Permissions</h3>
 
@@ -141,6 +145,7 @@ export default function EditRole() {
                   {user.displayName} <span className="text-ink-muted">@{user.username}</span>
                 </span>
                 <form method="post">
+                  <CsrfField />
                   <input type="hidden" name="intent" value="remove_member" />
                   <input type="hidden" name="user_id" value={id} />
                   <Button type="submit" variant="ghost" size="sm">
@@ -153,6 +158,7 @@ export default function EditRole() {
         )}
 
         <form method="post" className="flex max-w-md items-end gap-3">
+          <CsrfField />
           <input type="hidden" name="intent" value="assign" />
           <Field label="Add member by username" htmlFor="username" className="flex-1">
             <Input id="username" name="username" required placeholder="username" />

@@ -3,6 +3,7 @@ import type { ActionFunctionArgs } from "react-router";
 import { PostRepository } from "@rinf/core";
 import { CommentRepository } from "@rinf/plugin-comments";
 import { commentSettings, currentUser, notifyCommentCreated } from "../plugins.server";
+import { requireCsrf } from "../lib/csrf";
 
 export async function action({ request, params, context }: ActionFunctionArgs) {
   const db = context.cloudflare.env.DB;
@@ -17,7 +18,7 @@ export async function action({ request, params, context }: ActionFunctionArgs) {
     throw redirect("/login");
   }
 
-  const formData = await request.formData();
+  const formData = await requireCsrf(request);
   const content = String(formData.get("content") ?? "").trim();
   const parentId = String(formData.get("parent_id") ?? "").trim() || null;
 

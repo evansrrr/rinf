@@ -18,6 +18,7 @@ const links = [
   { to: "/admin/users", label: "Users" },
   { to: "/moderation", label: "Moderation" },
   { to: "/moderation/reports", label: "Reports" },
+  { to: "/moderation/appeals", label: "Appeals" },
   { to: "/admin/settings", label: "Settings" },
 ];
 

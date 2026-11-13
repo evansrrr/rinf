@@ -1,3 +1,5 @@
+import { CsrfField } from "../components/CsrfField";
+import { requireCsrf } from "../lib/csrf";
 import { Form, Link, redirect, useLoaderData } from "react-router";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { Button, Field, Input } from "@rinf/ui";
@@ -18,7 +20,7 @@ export async function action({ request, context }: ActionFunctionArgs) {
   const db = context.cloudflare.env.DB;
   await boot(db);
 
-  const formData = await request.formData();
+  const formData = await requireCsrf(request);
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const code = String(formData.get("code") ?? "").trim();
   const password = String(formData.get("password") ?? "");
@@ -60,6 +62,7 @@ export default function ResetPassword() {
 
       {sent ? (
         <Form method="post" className="mt-6 space-y-4">
+          <CsrfField />
           <p className="text-sm text-ink-soft">
             We sent a 6-digit code to <span className="font-medium text-ink">{email}</span>.
           </p>
@@ -96,6 +99,7 @@ export default function ResetPassword() {
         </Form>
       ) : (
         <Form method="post" action="/auth/request-code" className="mt-6 space-y-4">
+          <CsrfField />
           <input type="hidden" name="purpose" value="reset_password" />
           <Field label="Email" htmlFor="email">
             <Input

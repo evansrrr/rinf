@@ -1,3 +1,4 @@
+import { requireCsrf } from "../lib/csrf";
 import { redirect } from "react-router";
 import type { ActionFunctionArgs } from "react-router";
 import {
@@ -14,7 +15,7 @@ export async function action({ request, context }: ActionFunctionArgs) {
   const db = context.cloudflare.env.DB;
   await boot(db);
 
-  const formData = await request.formData();
+  const formData = await requireCsrf(request);
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const code = String(formData.get("code") ?? "").trim();
 

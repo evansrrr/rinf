@@ -1,3 +1,5 @@
+import { CsrfField } from "../../components/CsrfField";
+import { requireCsrf } from "../../lib/csrf";
 import { redirect, useLoaderData } from "react-router";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { Button, Field, Input } from "@rinf/ui";
@@ -63,7 +65,7 @@ export async function action({ request, context }: ActionFunctionArgs) {
   const db = context.cloudflare.env.DB;
   await requireSuperAdmin(db, request);
 
-  const formData = await request.formData();
+  const formData = await requireCsrf(request);
 
   for (const key of [AUTH_SETTING_KEYS.verificationRateLimit, AUTH_SETTING_KEYS.loginRateLimit]) {
     await setSetting(db, key, formData.get(key) === "on" ? "true" : "false");
@@ -160,6 +162,7 @@ export default function Settings() {
       <h2 className="text-lg font-semibold text-ink">Site settings</h2>
 
       <form method="post" className="mt-4 space-y-8">
+        <CsrfField />
         <div className="space-y-4 rounded-lg border border-border bg-surface p-5">
           <h3 className="text-base font-semibold text-ink">Appearance</h3>
           <p className="text-xs text-ink-muted">

@@ -1,3 +1,5 @@
+import { CsrfField } from "../../components/CsrfField";
+import { requireCsrf } from "../../lib/csrf";
 import { redirect, useActionData } from "react-router";
 import type { ActionFunctionArgs } from "react-router";
 import { Button, Field, Input } from "@rinf/ui";
@@ -8,7 +10,7 @@ export async function action({ request, context }: ActionFunctionArgs) {
   const db = context.cloudflare.env.DB;
   await requireSuperAdmin(db, request);
 
-  const formData = await request.formData();
+  const formData = await requireCsrf(request);
   const name = String(formData.get("name") ?? "").trim();
   const result = await adminCreateRole(db, name);
   if (!result.ok) {
@@ -25,6 +27,7 @@ export default function NewRole() {
       <h2 className="text-lg font-semibold text-ink">Create identity group</h2>
 
       <form method="post" className="mt-4 max-w-md space-y-4">
+        <CsrfField />
         <Field label="Role name" htmlFor="name">
           <Input id="name" name="name" required placeholder="e.g. Moderator" />
         </Field>

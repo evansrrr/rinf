@@ -1,4 +1,4 @@
-import { Form, Link } from "react-router";
+import { Form, Link, useRouteLoaderData } from "react-router";
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Avatar } from "@rinf/ui";
@@ -33,6 +33,7 @@ function MenuLink({
 export function UserNav({ user, settings, isAdmin = false }: UserNavProps) {
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
+  const root = useRouteLoaderData<{ csrf?: string }>("root");
 
   // Close on outside click and Escape.
   useEffect(() => {
@@ -123,6 +124,7 @@ export function UserNav({ user, settings, isAdmin = false }: UserNavProps) {
 
           <div className="border-t border-border p-1.5">
             <Form method="post" action="/logout">
+              {root?.csrf ? <input type="hidden" name="csrf" value={root.csrf} /> : null}
               <button
                 type="submit"
                 className="block w-full rounded-md px-3 py-2 text-left text-sm text-ink transition-colors hover:bg-muted"

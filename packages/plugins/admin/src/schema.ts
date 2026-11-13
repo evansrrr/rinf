@@ -30,4 +30,14 @@ CREATE TABLE IF NOT EXISTS reports (
   created_at  INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_reports_status ON reports (status, created_at);
+CREATE TABLE IF NOT EXISTS appeals (
+  id          TEXT PRIMARY KEY,
+  target_type TEXT NOT NULL,
+  target_id   TEXT NOT NULL,
+  user_id     TEXT NOT NULL,
+  reason      TEXT NOT NULL,
+  status      TEXT NOT NULL DEFAULT 'pending',
+  created_at  INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_appeals_status ON appeals (status, created_at);
 `;
