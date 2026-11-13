@@ -76,6 +76,15 @@ export class EngagementRepository {
     return result.results;
   }
 
+  /** User ids subscribed to a post (used to fan out subscription notifications). */
+  async listSubscriberIds(postId: string): Promise<string[]> {
+    const rows = await this.db
+      .prepare("SELECT user_id FROM post_subscriptions WHERE post_id = ?")
+      .bind(postId)
+      .all<{ user_id: string }>();
+    return rows.results.map((row) => row.user_id);
+  }
+
   // ---- internal helpers ----
 
   private async idsFor(table: string, userId: string, postIds: string[]): Promise<Set<string>> {

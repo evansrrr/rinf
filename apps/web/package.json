@@ -19,6 +19,7 @@
     "@rinf/plugin-comments": "workspace:*",
     "@rinf/plugin-engagement": "workspace:*",
     "@rinf/plugin-markdown": "workspace:*",
+    "@rinf/plugin-notifications": "workspace:*",
     "@rinf/plugin-oauth": "workspace:*",
     "@rinf/ui": "workspace:*",
     "markdown-it": "^14.3.3",

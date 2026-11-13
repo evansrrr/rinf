@@ -2,7 +2,7 @@ import { redirect } from "react-router";
 import type { ActionFunctionArgs } from "react-router";
 import { PostRepository } from "@rinf/core";
 import { CommentRepository } from "@rinf/plugin-comments";
-import { commentSettings, currentUser } from "../plugins.server";
+import { commentSettings, currentUser, notifyCommentCreated } from "../plugins.server";
 
 export async function action({ request, params, context }: ActionFunctionArgs) {
   const db = context.cloudflare.env.DB;
@@ -22,12 +22,22 @@ export async function action({ request, params, context }: ActionFunctionArgs) {
   const parentId = String(formData.get("parent_id") ?? "").trim() || null;
 
   if (content) {
-    await new CommentRepository(db).create({
+    const comment = await new CommentRepository(db).create({
       postId: post.id,
       authorId: user?.id ?? null,
       parentId,
       content,
     });
+
+    if (user) {
+      await notifyCommentCreated(db, {
+        postId: post.id,
+        postAuthorId: post.author_id ?? null,
+        commentId: comment.id,
+        parentId,
+        actorId: user.id,
+      });
+    }
   }
 
   return redirect(`/posts/${post.id}`);

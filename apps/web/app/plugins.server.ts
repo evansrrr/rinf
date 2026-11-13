@@ -32,6 +32,10 @@ import {
   type PostEngagement,
 } from "@rinf/plugin-engagement";
 import {
+  NotificationRepository,
+  notificationsPlugin,
+} from "@rinf/plugin-notifications";
+import {
   getMarkdownSettings as readMarkdownSettings,
   type MarkdownSettings,
 } from "@rinf/plugin-markdown";
@@ -98,6 +102,8 @@ export function boot(db: D1Database): Promise<void> {
         // Engagement (likes/bookmarks/subscriptions) needs a signed-in user for
         // every relation, so it is registered only alongside auth.
         registry.register(engagementPlugin);
+        // Notifications reference a recipient user, so likewise auth-only.
+        registry.register(notificationsPlugin);
       }
       // Comments owns its own schema and falls back to anonymous authorship, so
       // it stays registered even when the account system is disabled.
@@ -403,4 +409,88 @@ export async function postStats(
     likeCounts: Object.fromEntries(likeCounts),
     commentCounts: Object.fromEntries(commentCounts),
   };
+}
+
+// ---- notifications ----
+
+/**
+ * Fans out notifications after a comment is created. Recipients are deduped
+ * and the actor is never notified about their own action: the post author gets
+ * a "comment", a parent comment's author gets a "reply", and the post's
+ * subscribers get a "subscription" ping.
+ */
+export async function notifyCommentCreated(
+  db: D1Database,
+  input: {
+    postId: string;
+    postAuthorId: string | null;
+    commentId: string;
+    parentId: string | null;
+    actorId: string;
+  }
+): Promise<void> {
+  await boot(db);
+  const repo = new NotificationRepository(db);
+  const { postId, postAuthorId, commentId, parentId, actorId } = input;
+
+  if (postAuthorId && postAuthorId !== actorId) {
+    await repo.create({ userId: postAuthorId, actorId, type: "comment", postId, commentId });
+  }
+
+  if (parentId) {
+    const parent = await new CommentRepository(db).findById(parentId);
+    if (parent?.author_id && parent.author_id !== actorId && parent.author_id !== postAuthorId) {
+      await repo.create({
+        userId: parent.author_id,
+        actorId,
+        type: "reply",
+        postId,
+        commentId,
+      });
+    }
+  }
+
+  const subscribers = await new EngagementRepository(db).listSubscriberIds(postId);
+  for (const subscriberId of subscribers) {
+    if (subscriberId !== actorId && subscriberId !== postAuthorId) {
+      await repo.create({
+        userId: subscriberId,
+        actorId,
+        type: "subscription",
+        postId,
+        commentId,
+      });
+    }
+  }
+}
+
+/** Notifies the post author when someone likes their post (own likes excluded). */
+export async function notifyLikeCreated(
+  db: D1Database,
+  input: { postId: string; postAuthorId: string | null; actorId: string }
+): Promise<void> {
+  const { postId, postAuthorId, actorId } = input;
+  if (!postAuthorId || postAuthorId === actorId) return;
+  await boot(db);
+  await new NotificationRepository(db).create({
+    userId: postAuthorId,
+    actorId,
+    type: "like",
+    postId,
+  });
+}
+
+export async function listNotifications(db: D1Database, userId: string) {
+  await boot(db);
+  return new NotificationRepository(db).listByUser(userId);
+}
+
+export async function unreadNotificationCount(db: D1Database, userId: string): Promise<number> {
+  await boot(db);
+  return new NotificationRepository(db).countUnread(userId);
+}
+
+export async function markAllNotificationsRead(db: D1Database, userId: string): Promise<void> {
+  await boot(db);
+  await new NotificationRepository(db).markAllRead(userId);
 }

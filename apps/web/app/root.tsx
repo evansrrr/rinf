@@ -1,7 +1,13 @@
 import { Links, Meta, Outlet, Scripts, ScrollRestoration, useLoaderData } from "react-router";
 import type { LinksFunction, LoaderFunctionArgs } from "react-router";
 import { Navbar } from "./components/Navbar";
-import { authSettings, currentUser, superAdmin, themeMode } from "./plugins.server";
+import {
+  authSettings,
+  currentUser,
+  superAdmin,
+  themeMode,
+  unreadNotificationCount,
+} from "./plugins.server";
 import appStylesHref from "./app.css?url";
 
 export const links: LinksFunction = () => [{ rel: "stylesheet", href: appStylesHref }];
@@ -14,7 +20,8 @@ export async function loader({ request, context }: LoaderFunctionArgs) {
     themeMode(db),
   ]);
   const isAdmin = user ? await superAdmin(db, user.id) : false;
-  return { user, settings, isAdmin, theme };
+  const unreadCount = user ? await unreadNotificationCount(db, user.id) : 0;
+  return { user, settings, isAdmin, theme, unreadCount };
 }
 
 // Runs before first paint to avoid a flash of the wrong theme. Reads the
@@ -34,7 +41,7 @@ const themeInitScript = `(function () {
 })();`;
 
 export default function App() {
-  const { user, settings, isAdmin, theme } = useLoaderData<typeof loader>();
+  const { user, settings, isAdmin, theme, unreadCount } = useLoaderData<typeof loader>();
 
   return (
     <html lang="en" data-theme={theme} suppressHydrationWarning>
@@ -46,7 +53,7 @@ export default function App() {
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
       <body className="min-h-screen bg-canvas text-ink antialiased">
-        <Navbar user={user} settings={settings} isAdmin={isAdmin} />
+        <Navbar user={user} settings={settings} isAdmin={isAdmin} unreadCount={unreadCount} />
         <Outlet />
         <ScrollRestoration />
         <Scripts />

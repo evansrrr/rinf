@@ -1,7 +1,13 @@
 import { redirect } from "react-router";
 import type { ActionFunctionArgs } from "react-router";
 import { PostRepository } from "@rinf/core";
-import { currentUser, toggleBookmark, toggleLike, toggleSubscription } from "../plugins.server";
+import {
+  currentUser,
+  notifyLikeCreated,
+  toggleBookmark,
+  toggleLike,
+  toggleSubscription,
+} from "../plugins.server";
 
 export async function action({ request, params, context }: ActionFunctionArgs) {
   const db = context.cloudflare.env.DB;
@@ -21,7 +27,14 @@ export async function action({ request, params, context }: ActionFunctionArgs) {
   const redirectTo = String(formData.get("redirectTo") ?? "");
 
   if (intent === "like") {
-    await toggleLike(db, postId, user.id);
+    const liked = await toggleLike(db, postId, user.id);
+    if (liked) {
+      await notifyLikeCreated(db, {
+        postId,
+        postAuthorId: post.author_id ?? null,
+        actorId: user.id,
+      });
+    }
   } else if (intent === "bookmark") {
     await toggleBookmark(db, postId, user.id);
   } else if (intent === "subscribe") {

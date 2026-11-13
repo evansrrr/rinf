@@ -14,6 +14,7 @@ export default [
   route("posts/:id/engage", "routes/posts.$id.engage.tsx"),
   route("login", "routes/login.tsx"),
   route("register", "routes/register.tsx"),
+  route("notifications", "routes/notifications.tsx"),
   route("logout", "routes/logout.tsx"),
   route("auth/request-code", "routes/auth.request-code.tsx"),
   route("auth/verify-code", "routes/auth.verify-code.tsx"),
