@@ -21,10 +21,16 @@ import {
   type UserProfile,
 } from "@rinf/plugin-auth";
 import {
+  CommentRepository,
   commentsPlugin,
   getCommentSettings as readCommentSettings,
   type CommentSettings,
 } from "@rinf/plugin-comments";
+import {
+  engagementPlugin,
+  EngagementRepository,
+  type PostEngagement,
+} from "@rinf/plugin-engagement";
 import {
   getMarkdownSettings as readMarkdownSettings,
   type MarkdownSettings,
@@ -89,6 +95,9 @@ export function boot(db: D1Database): Promise<void> {
         // OAuth owns oauth_accounts (references users), so it is registered only
         // alongside auth.
         registry.register(oauthPlugin);
+        // Engagement (likes/bookmarks/subscriptions) needs a signed-in user for
+        // every relation, so it is registered only alongside auth.
+        registry.register(engagementPlugin);
       }
       // Comments owns its own schema and falls back to anonymous authorship, so
       // it stays registered even when the account system is disabled.
@@ -309,4 +318,89 @@ export async function adminResolveReport(db: D1Database, id: string) {
 export async function adminDismissReport(db: D1Database, id: string) {
   await boot(db);
   return dismissReport(db, id);
+}
+
+// ---- engagement (likes / bookmarks / subscriptions) ----
+
+/**
+ * Aggregated engagement for a batch of posts from a viewer's perspective.
+ * `likeCount` is always populated; the three booleans are false when the
+ * viewer is signed out or auth is disabled (the tables don't exist then).
+ */
+export async function engagementForPosts(
+  db: D1Database,
+  postIds: string[],
+  userId: string | null
+): Promise<Map<string, PostEngagement>> {
+  await boot(db);
+
+  const empty = new Map<string, PostEngagement>();
+  for (const id of postIds) {
+    empty.set(id, { likeCount: 0, liked: false, bookmarked: false, subscribed: false });
+  }
+  if (!(await authIsEnabled(db))) return empty;
+
+  const repo = new EngagementRepository(db);
+  const [likes, liked, bookmarked, subscribed] = await Promise.all([
+    repo.likeCounts(postIds),
+    userId ? repo.likedPostIds(userId, postIds) : Promise.resolve(new Set<string>()),
+    userId ? repo.bookmarkedPostIds(userId, postIds) : Promise.resolve(new Set<string>()),
+    userId ? repo.subscribedPostIds(userId, postIds) : Promise.resolve(new Set<string>()),
+  ]);
+
+  const map = new Map<string, PostEngagement>();
+  for (const id of postIds) {
+    map.set(id, {
+      likeCount: likes.get(id) ?? 0,
+      liked: liked.has(id),
+      bookmarked: bookmarked.has(id),
+      subscribed: subscribed.has(id),
+    });
+  }
+  return map;
+}
+
+export async function toggleLike(db: D1Database, postId: string, userId: string): Promise<boolean> {
+  await boot(db);
+  return new EngagementRepository(db).toggleLike(postId, userId);
+}
+
+export async function toggleBookmark(
+  db: D1Database,
+  postId: string,
+  userId: string
+): Promise<boolean> {
+  await boot(db);
+  return new EngagementRepository(db).toggleBookmark(postId, userId);
+}
+
+export async function toggleSubscription(
+  db: D1Database,
+  postId: string,
+  userId: string
+): Promise<boolean> {
+  await boot(db);
+  return new EngagementRepository(db).toggleSubscription(postId, userId);
+}
+
+/**
+ * Public per-post like + comment counts for feed/search/user listings. Returned
+ * as plain objects (not Maps) so React Router's loader serialization preserves
+ * them; missing entries mean "no interaction yet" and are left undefined.
+ */
+export async function postStats(
+  db: D1Database,
+  postIds: string[]
+): Promise<{ likeCounts: Record<string, number>; commentCounts: Record<string, number> }> {
+  await boot(db);
+  const [likeCounts, commentCounts] = await Promise.all([
+    authIsEnabled(db).then((enabled) =>
+      enabled ? new EngagementRepository(db).likeCounts(postIds) : Promise.resolve(new Map())
+    ),
+    new CommentRepository(db).getCommentCounts(postIds),
+  ]);
+  return {
+    likeCounts: Object.fromEntries(likeCounts),
+    commentCounts: Object.fromEntries(commentCounts),
+  };
 }

@@ -39,6 +39,19 @@ export class PostRepository {
     return this.db.prepare("SELECT * FROM posts WHERE id = ?").bind(id).first<Post>();
   }
 
+  /** Fetches published posts by id, e.g. a user's bookmarked/subscribed set. */
+  async listByIds(ids: string[], limit = 100): Promise<Post[]> {
+    if (ids.length === 0) return [];
+    const placeholders = ids.map(() => "?").join(", ");
+    const result = await this.db
+      .prepare(
+        `SELECT * FROM posts WHERE id IN (${placeholders}) AND status = 'published' ORDER BY created_at DESC LIMIT ?`
+      )
+      .bind(...ids, limit)
+      .all<Post>();
+    return result.results;
+  }
+
   async listByAuthor(authorId: string, limit = 50, offset = 0): Promise<Post[]> {
     const result = await this.db
       .prepare(

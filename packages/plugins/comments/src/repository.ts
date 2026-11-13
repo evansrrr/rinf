@@ -4,6 +4,19 @@ import type { Comment, NewComment } from "./types";
 export class CommentRepository {
   constructor(private db: D1DatabaseLike) {}
 
+  /** Published comment counts for a batch of posts, keyed by post id. */
+  async getCommentCounts(postIds: string[]): Promise<Map<string, number>> {
+    if (postIds.length === 0) return new Map();
+    const placeholders = postIds.map(() => "?").join(", ");
+    const rows = await this.db
+      .prepare(
+        `SELECT post_id, COUNT(*) AS n FROM comments WHERE post_id IN (${placeholders}) AND status = 'published' GROUP BY post_id`
+      )
+      .bind(...postIds)
+      .all<{ post_id: string; n: number }>();
+    return new Map(rows.results.map((row) => [row.post_id, row.n]));
+  }
+
   async listByPost(postId: string): Promise<Comment[]> {
     const result = await this.db
       .prepare(

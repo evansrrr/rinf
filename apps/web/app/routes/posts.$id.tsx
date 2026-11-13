@@ -4,9 +4,11 @@ import { PostRepository } from "@rinf/core";
 import { Avatar, readTimeMinutes } from "@rinf/ui";
 import { CommentRepository, CommentSection, type CommentAuthor } from "@rinf/plugin-comments";
 import { MarkdownEditor, renderMarkdown } from "@rinf/plugin-markdown";
+import { PostActions } from "../components/PostActions";
 import {
   commentSettings,
   currentUser,
+  engagementForPosts,
   markdownSettings,
   superAdmin,
   userHasPermission,
@@ -51,6 +53,8 @@ export async function loader({ params, request, context }: LoaderFunctionArgs) {
 
   const settings = await commentSettings(db);
   const markdown = await markdownSettings(db);
+
+  const engagement = await engagementForPosts(db, [post.id], user?.id ?? null);
 
   const isAdmin = user ? await superAdmin(db, user.id) : false;
   const canDeleteAnyPost = user
@@ -105,6 +109,8 @@ export async function loader({ params, request, context }: LoaderFunctionArgs) {
     canReport: Boolean(user),
     markdownEnabled: markdown.enabled,
     postHtml: markdown.enabled ? renderMarkdown(post.content) : null,
+    engagement:
+      engagement.get(post.id) ?? { likeCount: 0, liked: false, bookmarked: false, subscribed: false },
   };
 }
 
@@ -123,6 +129,7 @@ export default function PostPage() {
     canReport,
     markdownEnabled,
     postHtml,
+    engagement,
   } = useLoaderData<typeof loader>();
   const authorName = author?.displayName ?? "Anonymous";
 
@@ -196,6 +203,8 @@ export default function PostPage() {
             </div>
           )}
         </div>
+
+        <PostActions postId={post.id} engagement={engagement} />
       </article>
 
       <CommentSection

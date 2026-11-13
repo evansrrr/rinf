@@ -3,7 +3,7 @@ import type { LoaderFunctionArgs } from "react-router";
 import { PostRepository } from "@rinf/core";
 import { PostCard } from "@rinf/ui";
 import { markdownToPlainText } from "@rinf/plugin-markdown";
-import { markdownSettings, postAuthors } from "../plugins.server";
+import { markdownSettings, postAuthors, postStats } from "../plugins.server";
 
 export async function loader({ request, context }: LoaderFunctionArgs) {
   const db = context.cloudflare.env.DB;
@@ -11,22 +11,35 @@ export async function loader({ request, context }: LoaderFunctionArgs) {
   const query = (url.searchParams.get("q") ?? "").trim();
 
   if (!query) {
-    return { query: "", posts: [], authors: {}, markdownEnabled: false };
+    return {
+      query: "",
+      posts: [],
+      authors: {},
+      markdownEnabled: false,
+      likeCounts: {},
+      commentCounts: {},
+    };
   }
 
   const posts = await new PostRepository(db).search(query);
-  const authors = await postAuthors(db, posts);
-  const markdown = await markdownSettings(db);
+  const [authors, markdown, stats] = await Promise.all([
+    postAuthors(db, posts),
+    markdownSettings(db),
+    postStats(db, posts.map((post) => post.id)),
+  ]);
   return {
     query,
     posts,
     authors: Object.fromEntries(authors),
     markdownEnabled: markdown.enabled,
+    likeCounts: stats.likeCounts,
+    commentCounts: stats.commentCounts,
   };
 }
 
 export default function Search() {
-  const { query, posts, authors, markdownEnabled } = useLoaderData<typeof loader>();
+  const { query, posts, authors, markdownEnabled, likeCounts, commentCounts } =
+    useLoaderData<typeof loader>();
 
   return (
     <section>
@@ -79,6 +92,8 @@ export default function Search() {
                   author={
                     author ? { name: author.displayName, avatarUrl: author.avatarUrl } : undefined
                   }
+                  likeCount={likeCounts[post.id]}
+                  commentCount={commentCounts[post.id]}
                 />
               </Link>
             );

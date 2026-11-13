@@ -3,7 +3,13 @@ import type { LoaderFunctionArgs } from "react-router";
 import { PostRepository } from "@rinf/core";
 import { Avatar, PostCard } from "@rinf/ui";
 import { markdownToPlainText } from "@rinf/plugin-markdown";
-import { authSettings, currentUser, markdownSettings, userProfile } from "../plugins.server";
+import {
+  authSettings,
+  currentUser,
+  markdownSettings,
+  postStats,
+  userProfile,
+} from "../plugins.server";
 
 export async function loader({ params, request, context }: LoaderFunctionArgs) {
   const db = context.cloudflare.env.DB;
@@ -17,21 +23,25 @@ export async function loader({ params, request, context }: LoaderFunctionArgs) {
     throw new Response("Not Found", { status: 404 });
   }
 
-  const [posts, markdown, viewer] = await Promise.all([
-    new PostRepository(db).listByAuthor(user.id),
+  const posts = await new PostRepository(db).listByAuthor(user.id);
+  const [markdown, viewer, stats] = await Promise.all([
     markdownSettings(db),
     currentUser(db, request),
+    postStats(db, posts.map((post) => post.id)),
   ]);
   return {
     user,
     posts,
     markdownEnabled: markdown.enabled,
     isOwnProfile: Boolean(viewer && viewer.id === user.id),
+    likeCounts: stats.likeCounts,
+    commentCounts: stats.commentCounts,
   };
 }
 
 export default function UserPage() {
-  const { user, posts, markdownEnabled, isOwnProfile } = useLoaderData<typeof loader>();
+  const { user, posts, markdownEnabled, isOwnProfile, likeCounts, commentCounts } =
+    useLoaderData<typeof loader>();
 
   return (
     <section className="space-y-6">
@@ -79,6 +89,8 @@ export default function UserPage() {
                   excerpt={markdownEnabled ? markdownToPlainText(post.content) : post.content}
                   createdAt={post.created_at}
                   author={{ name: user.displayName, avatarUrl: user.avatarUrl }}
+                  likeCount={likeCounts[post.id]}
+                  commentCount={commentCounts[post.id]}
                 />
               </Link>
             ))}

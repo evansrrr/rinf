@@ -15,14 +15,18 @@ export function LeftSidebar() {
       >
         New post
       </Link>
-
-      <div className="pt-4">
-        <p className="px-3 pb-2 text-xs font-semibold uppercase tracking-wide text-ink-faint">
-          Coming soon
-        </p>
-        <span className="block rounded-md px-3 py-2 text-sm text-ink-faint">Tags</span>
-        <span className="block rounded-md px-3 py-2 text-sm text-ink-faint">Reading list</span>
-      </div>
+      <Link
+        to="/bookmarks"
+        className="block rounded-md px-3 py-2 text-sm text-ink-soft transition-colors hover:bg-muted hover:text-ink"
+      >
+        Bookmarks
+      </Link>
+      <Link
+        to="/subscriptions"
+        className="block rounded-md px-3 py-2 text-sm text-ink-soft transition-colors hover:bg-muted hover:text-ink"
+      >
+        Subscriptions
+      </Link>
     </nav>
   );
 }

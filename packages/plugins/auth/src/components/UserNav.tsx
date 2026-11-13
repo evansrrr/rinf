@@ -105,6 +105,12 @@ export function UserNav({ user, settings, isAdmin = false }: UserNavProps) {
                 Profile
               </MenuLink>
             )}
+            <MenuLink to="/bookmarks" onClick={() => setOpen(false)}>
+              Bookmarks
+            </MenuLink>
+            <MenuLink to="/subscriptions" onClick={() => setOpen(false)}>
+              Subscriptions
+            </MenuLink>
             {isAdmin && (
               <MenuLink to="/admin" onClick={() => setOpen(false)}>
                 Dashboard
