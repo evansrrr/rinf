@@ -1,4 +1,4 @@
-import { redirect, useLoaderData, useSubmit } from "react-router";
+import { redirect, useActionData, useLoaderData, useSubmit } from "react-router";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
@@ -6,6 +6,7 @@ import { Avatar, Button, Field, Input, Textarea } from "@rinf/ui";
 import { updateProfile } from "@rinf/plugin-auth";
 import { authSettings, currentUser } from "../plugins.server";
 import { compressImage } from "../lib/image";
+import { avatarKeyFromUrl, isOwnAvatarUrl, validateAvatar } from "../lib/image.server";
 import { CsrfField } from "../components/CsrfField";
 import { requireCsrf } from "../lib/csrf";
 
@@ -14,7 +15,12 @@ export async function loader({ request, context }: LoaderFunctionArgs) {
   const user = await currentUser(db, request);
   if (!user) throw redirect("/login");
   const settings = await authSettings(db);
-  return { user, settings };
+
+  // R2 is an optional binding; without it the avatar field is not offered at all
+  // rather than failing on submit.
+  const avatarAvailable = Boolean(context.cloudflare.env.AVATARS) && settings.profile.avatar;
+
+  return { user, settings, avatarAvailable };
 }
 
 export async function action({ request, context }: ActionFunctionArgs) {
@@ -29,12 +35,35 @@ export async function action({ request, context }: ActionFunctionArgs) {
 
   let avatarUrl: string | null | undefined;
   const avatar = formData.get("avatar");
+
   if (avatar instanceof File && avatar.size > 0) {
-    const key = `${user.id}/${Date.now()}.jpg`;
-    await env.AVATARS.put(key, avatar.stream(), {
-      httpMetadata: { contentType: "image/jpeg" },
+    const bucket = env.AVATARS as R2Bucket | undefined;
+    if (!bucket) {
+      return { error: "Avatar uploads are not enabled on this deployment." };
+    }
+
+    // The browser compresses the image, but that is a client-side convenience —
+    // size and the actual file type are enforced here.
+    const checked = await validateAvatar(avatar);
+    if (!checked.ok) {
+      return {
+        error:
+          checked.reason === "too_large"
+            ? "That image is larger than 2 MB."
+            : "That file is not a JPEG, PNG or WebP image.",
+      };
+    }
+
+    const key = `${user.id}/${Date.now()}.${checked.image.extension}`;
+    await bucket.put(key, avatar.stream(), {
+      httpMetadata: { contentType: checked.image.contentType },
     });
     avatarUrl = `/avatars/${key}`;
+
+    // Drop the previous file so repeated edits do not accumulate in the bucket.
+    if (isOwnAvatarUrl(user.avatarUrl, user.id)) {
+      await bucket.delete(avatarKeyFromUrl(user.avatarUrl));
+    }
   }
 
   await updateProfile(env.DB, user.id, {
@@ -47,7 +76,8 @@ export async function action({ request, context }: ActionFunctionArgs) {
 }
 
 export default function ProfileSettings() {
-  const { user, settings } = useLoaderData<typeof loader>();
+  const { user, settings, avatarAvailable } = useLoaderData<typeof loader>();
+  const actionData = useActionData<typeof action>();
   const submit = useSubmit();
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
@@ -79,7 +109,7 @@ export default function ProfileSettings() {
 
       <form onSubmit={handleSubmit} className="mt-6 space-y-6">
         <CsrfField />
-        {settings.profile.avatar && (
+        {avatarAvailable && (
           <div>
             <label className="mb-2 block text-sm font-medium text-ink-soft">Avatar</label>
             <div className="flex items-center gap-4">
@@ -92,10 +122,13 @@ export default function ProfileSettings() {
                 <input
                   type="file"
                   name="avatar"
-                  accept="image/*"
+                  accept="image/jpeg,image/png,image/webp"
                   onChange={handleFileChange}
                   className="block w-full text-sm text-ink-soft file:mr-3 file:rounded-md file:border-0 file:bg-primary-soft file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-primary-ink file:transition-colors hover:file:bg-primary hover:file:text-white"
                 />
+                <p className="mt-1 text-xs text-ink-faint">
+                  JPEG, PNG or WebP · up to 2 MB · resized in your browser.
+                </p>
               </div>
             </div>
           </div>
@@ -116,6 +149,8 @@ export default function ProfileSettings() {
             <Textarea id="bio" name="bio" rows={3} />
           </Field>
         )}
+
+        {actionData?.error && <p className="text-sm text-danger">{actionData.error}</p>}
 
         <Button type="submit">Save changes</Button>
       </form>

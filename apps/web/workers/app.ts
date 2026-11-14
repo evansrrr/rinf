@@ -26,9 +26,21 @@ export default {
     const url = new URL(request.url);
 
     // Serve avatar uploads stored in R2.
-    if (url.pathname.startsWith("/avatars/") && request.method === "GET") {
+    if (url.pathname.startsWith("/avatars/")) {
+      if (request.method !== "GET") {
+        return new Response("Method Not Allowed", { status: 405 });
+      }
+
+      // The bucket is an optional binding: a deployment that has not created the
+      // R2 bucket simply has no avatars. Without this guard the request throws
+      // (`undefined.get`) and every avatar turns into a 500.
+      const bucket = env.AVATARS as R2Bucket | undefined;
+      if (!bucket) {
+        return new Response("Not Found", { status: 404 });
+      }
+
       const key = url.pathname.slice("/avatars/".length);
-      const object = await env.AVATARS.get(key);
+      const object = await bucket.get(key);
       if (!object) {
         return new Response("Not Found", { status: 404 });
       }
