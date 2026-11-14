@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { D1DatabaseLike, D1PreparedStatementLike, D1Result } from "./db";
-import { PostRepository, escapeLike } from "./posts";
+import { PostRepository, SEARCH_WINDOW_DAYS, escapeLike } from "./posts";
 
 class FakeStatement implements D1PreparedStatementLike {
   values: unknown[] = [];
@@ -21,7 +21,10 @@ class FakeStatement implements D1PreparedStatementLike {
 
 class FakeDb implements D1DatabaseLike {
   statement = new FakeStatement();
-  prepare(_query: string): D1PreparedStatementLike {
+  /** Last prepared SQL, so tests can assert the shape of the query. */
+  query = "";
+  prepare(query: string): D1PreparedStatementLike {
+    this.query = query;
     return this.statement;
   }
 }
@@ -57,12 +60,60 @@ describe("escapeLike", () => {
 });
 
 describe("PostRepository.search", () => {
-  it("binds escaped patterns for title and content", async () => {
+  const DAY = 24 * 60 * 60 * 1000;
+
+  it("bounds the scan to the search window by default", async () => {
     const db = new FakeDb();
-    const repo = new PostRepository(db);
 
-    await repo.search("100% done");
+    await new PostRepository(db).search("100% done");
 
-    expect(db.statement.values).toEqual(["%100\\% done%", "%100\\% done%", 50, 0]);
+    const [since, titlePattern, contentPattern, orderPattern, limit, offset] =
+      db.statement.values as [number, string, string, string, number, number];
+
+    // ~365 days back: cheap assertions on the boundary rather than an exact clock.
+    expect(since).toBeGreaterThan(Date.now() - (SEARCH_WINDOW_DAYS + 1) * DAY);
+    expect(since).toBeLessThan(Date.now() - (SEARCH_WINDOW_DAYS - 1) * DAY);
+
+    expect(titlePattern).toBe("%100\\% done%");
+    expect(contentPattern).toBe("%100\\% done%");
+    expect(orderPattern).toBe("%100\\% done%");
+    expect(limit).toBe(50);
+    expect(offset).toBe(0);
+  });
+
+  it("scans everything when allTime is requested", async () => {
+    const db = new FakeDb();
+
+    await new PostRepository(db).search("physics", { allTime: true });
+
+    expect((db.statement.values as unknown[])[0]).toBe(0);
+  });
+
+  it("filters by status and orders title hits first", async () => {
+    const db = new FakeDb();
+
+    await new PostRepository(db).search("physics");
+
+    expect(db.query).toContain("status = 'published'");
+    expect(db.query).toContain("created_at >= ?");
+    expect(db.query).toContain("ORDER BY (title LIKE ?");
+  });
+
+  it("returns an excerpt rather than full bodies", async () => {
+    const db = new FakeDb();
+
+    await new PostRepository(db).search("physics");
+
+    expect(db.query).toContain("substr(content, 1, 400)");
+    expect(db.query).not.toContain("SELECT *");
+  });
+
+  it("passes limit and offset through", async () => {
+    const db = new FakeDb();
+
+    await new PostRepository(db).search("physics", { limit: 21, offset: 40 });
+
+    const values = db.statement.values as unknown[];
+    expect(values.slice(-2)).toEqual([21, 40]);
   });
 });

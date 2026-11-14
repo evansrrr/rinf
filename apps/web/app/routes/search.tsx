@@ -1,4 +1,4 @@
-import { Form, useLoaderData } from "react-router";
+import { Form, Link, useLoaderData, useSearchParams } from "react-router";
 import type { LoaderFunctionArgs } from "react-router";
 import { useT } from "@rinf/i18n";
 import { PostRepository } from "@rinf/core";
@@ -16,6 +16,9 @@ export async function loader({ request, context }: LoaderFunctionArgs) {
   const url = new URL(request.url);
   const query = (url.searchParams.get("q") ?? "").trim();
   const page = parsePageParam(url.searchParams.get("page"));
+  // Old posts are opt-in: the default scan is bounded so a query costs a range of
+  // recent rows instead of the whole table.
+  const allTime = url.searchParams.get("all") === "1";
 
   if (!query) {
     return {
@@ -27,11 +30,16 @@ export async function loader({ request, context }: LoaderFunctionArgs) {
       commentCounts: {},
       page: 1,
       hasMore: false,
+      allTime,
     };
   }
 
   const offset = (page - 1) * PAGE_SIZE;
-  const rows = await new PostRepository(db).search(query, PAGE_SIZE + 1, offset);
+  const rows = await new PostRepository(db).search(query, {
+    limit: PAGE_SIZE + 1,
+    offset,
+    allTime,
+  });
   const { items: posts, hasMore } = splitPage(rows);
 
   const [authors, markdown, stats] = await Promise.all([
@@ -48,13 +56,31 @@ export async function loader({ request, context }: LoaderFunctionArgs) {
     commentCounts: stats.commentCounts,
     page,
     hasMore,
+    allTime,
   };
 }
 
 export default function Search() {
-  const { query, posts, authors, markdownEnabled, likeCounts, commentCounts, page, hasMore } =
-    useLoaderData<typeof loader>();
+  const {
+    query,
+    posts,
+    authors,
+    markdownEnabled,
+    likeCounts,
+    commentCounts,
+    page,
+    hasMore,
+    allTime,
+  } = useLoaderData<typeof loader>();
+  const [searchParams] = useSearchParams();
   const t = useT();
+
+  const allTimeHref = (() => {
+    const next = new URLSearchParams(searchParams);
+    next.set("all", "1");
+    next.delete("page");
+    return `?${next.toString()}`;
+  })();
 
   return (
     <section>
@@ -79,13 +105,26 @@ export default function Search() {
       </Form>
 
       {query ? (
-        <p className="mb-4 text-sm text-ink-muted">
-          {page === 1
-            ? posts.length === 1
-              ? t("search.resultOne", { query })
-              : t("search.resultMany", { count: posts.length, query })
-            : t("home.page", { page })}
-        </p>
+        <div className="mb-4 flex flex-wrap items-baseline gap-x-2 text-sm text-ink-muted">
+          <span>
+            {page === 1
+              ? posts.length === 1
+                ? t("search.resultOne", { query })
+                : t("search.resultMany", { count: posts.length, query })
+              : t("home.page", { page })}
+          </span>
+          <span className="text-ink-faint">·</span>
+          {allTime ? (
+            <span>{t("search.allTimeNote")}</span>
+          ) : (
+            <span>
+              {t("search.windowNote")}{" "}
+              <Link to={allTimeHref} className="font-medium text-primary hover:underline">
+                {t("search.searchAllTime")}
+              </Link>
+            </span>
+          )}
+        </div>
       ) : (
         <p className="mb-4 text-sm text-ink-muted">{t("search.intro")}</p>
       )}

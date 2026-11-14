@@ -82,6 +82,9 @@ export const en = {
   "search.resultMany": "{count} results for “{query}”",
   "search.noResultsTitle": "No results",
   "search.noResultsBody": "No posts match “{query}”. Try different keywords.",
+  "search.windowNote": "Searching the last year of posts.",
+  "search.searchAllTime": "Search all history",
+  "search.allTimeNote": "Searching all history, older posts included. This can be slower.",
 
   // Settings.
   "settings.title": "Settings",

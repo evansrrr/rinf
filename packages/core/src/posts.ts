@@ -6,6 +6,34 @@ export function escapeLike(input: string): string {
   return input.replace(/[\\%_]/g, (ch) => `\\${ch}`);
 }
 
+/**
+ * How far back search looks by default.
+ *
+ * D1 bills `rows_read`, and a `LIKE '%q%'` predicate cannot use an index, so it
+ * touches every published row — on a year of forum traffic that is thousands of
+ * rows per query. Bounding the scan with `created_at >= ?` turns it into an
+ * indexed range scan, so the cost tracks recent activity instead of total
+ * history. Callers that need old posts ask for `allTime`.
+ *
+ * Full-text search was considered and rejected: FTS5 is available in D1, but
+ * neither tokenizer handles this content. `unicode61` treats a run of CJK as one
+ * token (searching 学校 matches nothing), and `trigram` needs at least three
+ * characters, so the most common two-character Chinese word — 物理, 数学 — never
+ * matches. Covering those would mean falling back to LIKE anyway, keeping the scan
+ * and adding trigger maintenance on top.
+ */
+export const SEARCH_WINDOW_DAYS = 365;
+
+/** Characters of body text returned by search; long enough for a two-line excerpt. */
+const SEARCH_EXCERPT_CHARS = 400;
+
+export interface SearchOptions {
+  limit?: number;
+  offset?: number;
+  /** Search the whole history instead of the last `SEARCH_WINDOW_DAYS`. */
+  allTime?: boolean;
+}
+
 export class PostRepository {
   constructor(private db: D1DatabaseLike) {}
 
@@ -24,13 +52,23 @@ export class PostRepository {
    * case-insensitive `LIKE` substring matching. The query is escaped so
    * `%`/`_`/`\` are treated literally rather than as wildcards.
    */
-  async search(query: string, limit = 50, offset = 0): Promise<Post[]> {
+  async search(query: string, options: SearchOptions = {}): Promise<Post[]> {
+    const { limit = 50, offset = 0, allTime = false } = options;
     const pattern = `%${escapeLike(query)}%`;
+    const since = allTime ? 0 : Date.now() - SEARCH_WINDOW_DAYS * 24 * 60 * 60 * 1000;
+
     const result = await this.db
       .prepare(
-        "SELECT * FROM posts WHERE status = 'published' AND (title LIKE ? ESCAPE '\\' OR content LIKE ? ESCAPE '\\') ORDER BY created_at DESC LIMIT ? OFFSET ?"
+        `SELECT id, title, substr(content, 1, ${SEARCH_EXCERPT_CHARS}) AS content,
+                status, author_id, created_at, updated_at
+         FROM posts
+         WHERE status = 'published'
+           AND created_at >= ?
+           AND (title LIKE ? ESCAPE '\\' OR content LIKE ? ESCAPE '\\')
+         ORDER BY (title LIKE ? ESCAPE '\\') DESC, created_at DESC
+         LIMIT ? OFFSET ?`
       )
-      .bind(pattern, pattern, limit, offset)
+      .bind(since, pattern, pattern, pattern, limit, offset)
       .all<Post>();
     return result.results;
   }

@@ -73,6 +73,9 @@ export const zhCN: Record<keyof typeof en, string> = {
   "search.resultMany": "找到 {count} 条结果：{query}",
   "search.noResultsTitle": "没有结果",
   "search.noResultsBody": "没有匹配“{query}”的帖子，换个关键词试试。",
+  "search.windowNote": "仅搜索最近一年发布的帖子。",
+  "search.searchAllTime": "搜索全部历史",
+  "search.allTimeNote": "正在搜索全部历史（含较早的帖子），速度可能较慢。",
 
   "settings.title": "设置",
   "settings.tab.profile": "个人资料",
