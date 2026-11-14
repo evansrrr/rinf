@@ -60,6 +60,7 @@ export const en = {
   "post.awaitingReview": "This post is awaiting moderation and is not yet publicly visible.",
   "post.removedNotice": "This post was removed after a report.",
   "post.appeal": "Appeal this decision",
+  "comment.rateLimited": "You're commenting too quickly. Please wait a few minutes.",
 
   // Error boundary.
   "error.401Title": "Sign in required",

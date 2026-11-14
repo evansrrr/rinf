@@ -53,6 +53,7 @@ export const zhCN: Record<keyof typeof en, string> = {
   "post.awaitingReview": "这篇帖子正在等待审核，暂未公开。",
   "post.removedNotice": "这篇帖子因举报已被移除。",
   "post.appeal": "提出申诉",
+  "comment.rateLimited": "评论太频繁了，请过几分钟再试。",
 
   "error.401Title": "需要登录",
   "error.401Body": "请先登录后再访问这个页面。",

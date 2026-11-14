@@ -1,6 +1,6 @@
 import { Form, Link, redirect, useActionData, useLoaderData } from "react-router";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
-import { PostRepository } from "@rinf/core";
+import { consumeWriteBudget, PostRepository, writeLimitSubject } from "@rinf/core";
 import { Button, Field, Input, Textarea } from "@rinf/ui";
 import { MarkdownEditor } from "@rinf/plugin-markdown";
 import {
@@ -11,6 +11,7 @@ import {
   moderationSettings,
   userHasPermission,
 } from "../plugins.server";
+import { clientIp } from "@rinf/plugin-auth";
 import { CsrfField } from "../components/CsrfField";
 import { requireCsrf } from "../lib/csrf";
 
@@ -40,6 +41,17 @@ export async function action({ request, context }: ActionFunctionArgs) {
 
   if (user && !(await userHasPermission(db, user.id, "post:create"))) {
     return { error: "You do not have permission to create posts." };
+  }
+
+  // Anonymous posting is allowed on some deployments, so the write budget is
+  // charged per account when signed in and per IP otherwise.
+  const limit = await consumeWriteBudget(
+    db,
+    "post.create",
+    writeLimitSubject(user?.id ?? null, clientIp(request))
+  );
+  if (!limit.allowed) {
+    return { error: "You are posting too quickly. Please wait a few minutes and try again." };
   }
 
   // Pre-publication review: when enabled, new posts await moderation instead of

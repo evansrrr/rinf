@@ -30,6 +30,10 @@ export async function loader({ params, request, context }: LoaderFunctionArgs) {
 
   const user = await currentUser(db, request);
 
+  // Set by the comment action when the write budget is exhausted.
+  const commentNotice =
+    new URL(request.url).searchParams.get("comment") === "rate_limited" ? "rate_limited" : null;
+
   // One permission fetch for the whole page. `userPermissions` already returns
   // the complete effective set — defaults + role grants, and every permission
   // for the super admin — so the four `userHasPermission` calls plus two
@@ -105,6 +109,7 @@ export async function loader({ params, request, context }: LoaderFunctionArgs) {
     editableComments,
     deletableComments,
     canReport: Boolean(user),
+    commentNotice,
     markdownEnabled: markdown.enabled,
     postHtml: markdown.enabled ? renderMarkdown(post.content) : null,
     engagement:
@@ -127,6 +132,7 @@ export default function PostPage() {
     editableComments,
     deletableComments,
     canReport,
+    commentNotice,
     markdownEnabled,
     postHtml,
     engagement,
@@ -151,6 +157,11 @@ export default function PostPage() {
           >
             {t("post.appeal")}
           </a>
+        </div>
+      )}
+      {commentNotice === "rate_limited" && (
+        <div className="mb-4 rounded-lg border border-warning-border bg-warning-surface px-4 py-3 text-sm text-warning">
+          {t("comment.rateLimited")}
         </div>
       )}
       <article className="rounded-lg border border-border bg-surface p-6 sm:p-8">

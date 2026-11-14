@@ -24,6 +24,13 @@ CREATE TABLE IF NOT EXISTS posts (
   updated_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_posts_status_created ON posts (status, created_at DESC);
+CREATE TABLE IF NOT EXISTS rate_limit_events (
+  id         TEXT PRIMARY KEY,
+  scope      TEXT NOT NULL,
+  subject    TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_rate_limit_lookup ON rate_limit_events (scope, subject, created_at);
 `;
 
 const ALTER_TABLE_PATTERN = /^ALTER\s+TABLE\s+(\w+)\s+ADD\s+COLUMN\s+(\w+)/i;
