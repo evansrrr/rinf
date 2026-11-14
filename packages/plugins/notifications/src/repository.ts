@@ -5,7 +5,25 @@ export class NotificationRepository {
   constructor(private db: D1DatabaseLike) {}
 
   async create(input: NewNotification): Promise<void> {
-    await this.db
+    await this.statement(input).run();
+  }
+
+  /**
+   * Inserts several notifications in one round trip. Fan-out (post author +
+   * parent-comment author + every subscriber) is the hot path here, so it is
+   * batched rather than issued one INSERT per recipient.
+   */
+  async createMany(inputs: NewNotification[]): Promise<void> {
+    if (inputs.length === 0) return;
+    if (inputs.length === 1 || !this.db.batch) {
+      for (const input of inputs) await this.statement(input).run();
+      return;
+    }
+    await this.db.batch(inputs.map((input) => this.statement(input)));
+  }
+
+  private statement(input: NewNotification) {
+    return this.db
       .prepare(
         "INSERT INTO notifications (id, user_id, actor_id, type, post_id, comment_id, read, created_at) VALUES (?, ?, ?, ?, ?, ?, 0, ?)"
       )
@@ -17,8 +35,7 @@ export class NotificationRepository {
         input.postId ?? null,
         input.commentId ?? null,
         Date.now()
-      )
-      .run();
+      );
   }
 
   /** A user's notifications, newest first. */

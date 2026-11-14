@@ -1,6 +1,6 @@
 import { CsrfField } from "../components/CsrfField";
 import { Link, useLoaderData, useRouteLoaderData } from "react-router";
-import type { LoaderFunctionArgs } from "react-router";
+import type { LoaderFunctionArgs, MetaFunction } from "react-router";
 import { PostRepository } from "@rinf/core";
 import { Avatar, readTimeMinutes } from "@rinf/ui";
 import { CommentRepository, CommentSection, type CommentAuthor } from "@rinf/plugin-comments";
@@ -11,10 +11,14 @@ import {
   currentUser,
   engagementForPosts,
   markdownSettings,
-  superAdmin,
-  userHasPermission,
+  userPermissions,
   usersById,
 } from "../plugins.server";
+import { SITE_NAME } from "../lib/meta";
+
+export const meta: MetaFunction<typeof loader> = ({ data }) => [
+  { title: data ? `${data.post.title} · ${SITE_NAME}` : `Post · ${SITE_NAME}` },
+];
 
 export async function loader({ params, request, context }: LoaderFunctionArgs) {
   const db = context.cloudflare.env.DB;
@@ -25,14 +29,19 @@ export async function loader({ params, request, context }: LoaderFunctionArgs) {
 
   const user = await currentUser(db, request);
 
+  // One permission fetch for the whole page. `userPermissions` already returns
+  // the complete effective set — defaults + role grants, and every permission
+  // for the super admin — so the four `userHasPermission` calls plus two
+  // `superAdmin` calls that each cost their own round trip collapse into one
+  // `isSuperAdmin` query and one role join.
+  const permissions = user ? new Set(await userPermissions(db, user.id)) : new Set<string>();
+  const canModerate = permissions.has("post:moderate");
+
   // Non-published posts are restricted: pending posts are visible to their
   // author or a moderator; hidden (removed) posts are visible to their author
   // (so they can appeal) or a moderator.
   if (post.status !== "published") {
     const isAuthor = Boolean(user && user.id === post.author_id);
-    const canModerate = Boolean(
-      user && (await userHasPermission(db, user.id, "post:moderate"))
-    );
     if (!isAuthor && !canModerate) {
       throw new Response("Not Found", { status: 404 });
     }
@@ -57,43 +66,28 @@ export async function loader({ params, request, context }: LoaderFunctionArgs) {
 
   const engagement = await engagementForPosts(db, [post.id], user?.id ?? null);
 
-  const isAdmin = user ? await superAdmin(db, user.id) : false;
-  const canDeleteAnyPost = user
-    ? await userHasPermission(db, user.id, "post:delete:any")
-    : false;
-  const canEditAnyPost = user
-    ? await userHasPermission(db, user.id, "post:edit:any")
-    : false;
-  const canDeleteAnyComment = user
-    ? await userHasPermission(db, user.id, "comment:delete:any")
-    : false;
-  const canEditAnyComment = user
-    ? await userHasPermission(db, user.id, "comment:edit:any")
-    : false;
+  const canDeleteAnyPost = permissions.has("post:delete:any");
+  const canEditAnyPost = permissions.has("post:edit:any");
+  const canDeleteAnyComment = permissions.has("comment:delete:any");
+  const canEditAnyComment = permissions.has("comment:edit:any");
 
-  const canEditPost = Boolean(
-    user && (isAdmin || canEditAnyPost || post.author_id === user.id)
-  );
+  const canEditPost = Boolean(user && (canEditAnyPost || post.author_id === user.id));
 
-  const canDeletePost = Boolean(
-    user && (isAdmin || canDeleteAnyPost || post.author_id === user.id)
-  );
+  const canDeletePost = Boolean(user && (canDeleteAnyPost || post.author_id === user.id));
 
   const deletableComments: Record<string, boolean> = {};
   for (const comment of comments) {
     const isOwnComment = user && comment.author_id === user.id;
     const isOwnPost = user && post.author_id === user.id;
     deletableComments[comment.id] = Boolean(
-      user && (isAdmin || canDeleteAnyComment || isOwnComment || isOwnPost)
+      user && (canDeleteAnyComment || isOwnComment || isOwnPost)
     );
   }
 
   const editableComments: Record<string, boolean> = {};
   for (const comment of comments) {
     const isOwnComment = user && comment.author_id === user.id;
-    editableComments[comment.id] = Boolean(
-      user && (isAdmin || canEditAnyComment || isOwnComment)
-    );
+    editableComments[comment.id] = Boolean(user && (canEditAnyComment || isOwnComment));
   }
 
   return {

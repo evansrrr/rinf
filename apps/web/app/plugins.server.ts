@@ -34,6 +34,7 @@ import {
 import {
   NotificationRepository,
   notificationsPlugin,
+  type NewNotification,
 } from "@rinf/plugin-notifications";
 import {
   getMarkdownSettings as readMarkdownSettings,
@@ -125,14 +126,34 @@ async function authIsEnabled(db: D1Database): Promise<boolean> {
   return (await readAuthSettings(new D1SettingsStore(db))).enabled;
 }
 
+/**
+ * Resolves the signed-in user for a request.
+ *
+ * React Router runs the root loader and every nested loader in parallel with
+ * the *same* `Request` instance, and each of them needs the current user —
+ * naively that costs two session/user queries per loader (the root layout, the
+ * page, sometimes an action). Memoizing on the `Request` collapses them into a
+ * single lookup per request. The map is a `WeakMap`, so entries disappear with
+ * the request and nothing leaks across requests or isolates.
+ */
+const userPerRequest = new WeakMap<Request, Promise<PublicUser | null>>();
+
+export async function currentUser(db: D1Database, request: Request): Promise<PublicUser | null> {
+  const cached = userPerRequest.get(request);
+  if (cached) return cached;
+
+  const pending = (async () => {
+    if (!(await authIsEnabled(db))) return null;
+    return readCurrentUser(db, request);
+  })();
+
+  userPerRequest.set(request, pending);
+  return pending;
+}
+
 export async function authSettings(db: D1Database): Promise<AuthSettings> {
   await boot(db);
   return readAuthSettings(new D1SettingsStore(db));
-}
-
-export async function currentUser(db: D1Database, request: Request): Promise<PublicUser | null> {
-  if (!(await authIsEnabled(db))) return null;
-  return readCurrentUser(db, request);
 }
 
 export async function postAuthors(
@@ -457,17 +478,17 @@ export async function notifyCommentCreated(
   }
 ): Promise<void> {
   await boot(db);
-  const repo = new NotificationRepository(db);
   const { postId, postAuthorId, commentId, parentId, actorId } = input;
+  const pending: NewNotification[] = [];
 
   if (postAuthorId && postAuthorId !== actorId) {
-    await repo.create({ userId: postAuthorId, actorId, type: "comment", postId, commentId });
+    pending.push({ userId: postAuthorId, actorId, type: "comment", postId, commentId });
   }
 
   if (parentId) {
     const parent = await new CommentRepository(db).findById(parentId);
     if (parent?.author_id && parent.author_id !== actorId && parent.author_id !== postAuthorId) {
-      await repo.create({
+      pending.push({
         userId: parent.author_id,
         actorId,
         type: "reply",
@@ -480,7 +501,7 @@ export async function notifyCommentCreated(
   const subscribers = await new EngagementRepository(db).listSubscriberIds(postId);
   for (const subscriberId of subscribers) {
     if (subscriberId !== actorId && subscriberId !== postAuthorId) {
-      await repo.create({
+      pending.push({
         userId: subscriberId,
         actorId,
         type: "subscription",
@@ -489,6 +510,9 @@ export async function notifyCommentCreated(
       });
     }
   }
+
+  // One batched insert for the whole fan-out instead of one per recipient.
+  await new NotificationRepository(db).createMany(pending);
 }
 
 /** Notifies the post author when someone likes their post (own likes excluded). */
