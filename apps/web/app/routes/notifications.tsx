@@ -1,6 +1,7 @@
 import { Form, Link, redirect, useLoaderData } from "react-router";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { PostRepository } from "@rinf/core";
+import { useI18n } from "@rinf/i18n";
 import { timeAgo } from "@rinf/ui";
 import type { NotificationType } from "@rinf/plugin-notifications";
 import {
@@ -12,7 +13,7 @@ import {
 import { CsrfField } from "../components/CsrfField";
 import { pageMeta } from "../lib/meta";
 
-export const meta = pageMeta("Notifications");
+export const meta = pageMeta("common.notifications");
 import { requireCsrf } from "../lib/csrf";
 
 interface NotificationItem {
@@ -149,6 +150,7 @@ function NotificationIcon({ type }: { type: NotificationType }) {
 
 export default function Notifications() {
   const { items, unreadCount } = useLoaderData<typeof loader>();
+  const { locale } = useI18n();
 
   return (
     <main className="mx-auto max-w-2xl px-4 py-8">
@@ -206,7 +208,7 @@ export default function Notifications() {
                 ) : (
                   <p className="mt-0.5 truncate text-sm text-ink-muted">{item.postTitle}</p>
                 )}
-                <time className="mt-1 block text-xs text-ink-faint">{timeAgo(item.createdAt)}</time>
+                <time className="mt-1 block text-xs text-ink-faint">{timeAgo(item.createdAt, locale)}</time>
               </div>
             </div>
           ))}

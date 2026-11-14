@@ -1,5 +1,6 @@
 import { Links, Meta, Outlet, Scripts, ScrollRestoration, useLoaderData } from "react-router";
 import type { LinksFunction, LoaderFunctionArgs } from "react-router";
+import { I18nProvider } from "@rinf/i18n";
 import { Navbar } from "./components/Navbar";
 import { RouteError } from "./components/RouteError";
 import {
@@ -10,6 +11,7 @@ import {
   unreadNotificationCount,
 } from "./plugins.server";
 import { csrfCookie, generateCsrfToken, readCsrfToken } from "./lib/csrf";
+import { requestLocale } from "./lib/i18n.server";
 import { rootMeta } from "./lib/meta";
 import appStylesHref from "./app.css?url";
 
@@ -36,8 +38,20 @@ export async function loader({ request, context }: LoaderFunctionArgs) {
     headers.set("Set-Cookie", csrfCookie(csrf, secure));
   }
 
+  // Resolved on the server so the first paint is already in the right language.
+  const locale = requestLocale(request);
+
   return new Response(
-    JSON.stringify({ user, settings, isAdmin, theme, unreadCount, csrf, nonce: context.nonce }),
+    JSON.stringify({
+      user,
+      settings,
+      isAdmin,
+      theme,
+      unreadCount,
+      csrf,
+      nonce: context.nonce,
+      locale,
+    }),
     { headers }
   );
 }
@@ -59,28 +73,31 @@ const themeInitScript = `(function () {
 })();`;
 
 export default function App() {
-  const { user, settings, isAdmin, theme, unreadCount, nonce } = useLoaderData<typeof loader>();
+  const { user, settings, isAdmin, theme, unreadCount, nonce, locale } =
+    useLoaderData<typeof loader>();
 
   return (
-    <html lang="en" data-theme={theme} suppressHydrationWarning>
-      <head>
-        <meta charSet="utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <Meta />
-        <Links nonce={nonce} />
-        {/* Inline by necessity (it must run before first paint); the CSP nonce
-            is what allows it under `script-src 'nonce-…'`. */}
-        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: themeInitScript }} />
-      </head>
-      <body className="min-h-screen bg-canvas text-ink antialiased">
-        <Navbar user={user} settings={settings} isAdmin={isAdmin} unreadCount={unreadCount} />
-        <Outlet />
-        {/* Every script React Router emits (the inline context payload and the
-            module entry) must carry the nonce or the policy blocks hydration. */}
-        <ScrollRestoration nonce={nonce} />
-        <Scripts nonce={nonce} />
-      </body>
-    </html>
+    <I18nProvider locale={locale}>
+      <html lang={locale} data-theme={theme} suppressHydrationWarning>
+        <head>
+          <meta charSet="utf-8" />
+          <meta name="viewport" content="width=device-width, initial-scale=1" />
+          <Meta />
+          <Links nonce={nonce} />
+          {/* Inline by necessity (it must run before first paint); the CSP nonce
+              is what allows it under `script-src 'nonce-…'`. */}
+          <script nonce={nonce} dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        </head>
+        <body className="min-h-screen bg-canvas text-ink antialiased">
+          <Navbar user={user} settings={settings} isAdmin={isAdmin} unreadCount={unreadCount} />
+          <Outlet />
+          {/* Every script React Router emits (the inline context payload and the
+              module entry) must carry the nonce or the policy blocks hydration. */}
+          <ScrollRestoration nonce={nonce} />
+          <Scripts nonce={nonce} />
+        </body>
+      </html>
+    </I18nProvider>
   );
 }
 

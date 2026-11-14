@@ -1,5 +1,6 @@
 import { CsrfField } from "../components/CsrfField";
 import { Link, useLoaderData, useRouteLoaderData } from "react-router";
+import { useT } from "@rinf/i18n";
 import type { LoaderFunctionArgs, MetaFunction } from "react-router";
 import { PostRepository } from "@rinf/core";
 import { Avatar, readTimeMinutes } from "@rinf/ui";
@@ -130,24 +131,25 @@ export default function PostPage() {
     postHtml,
     engagement,
   } = useLoaderData<typeof loader>();
-  const authorName = author?.displayName ?? "Anonymous";
+  const t = useT();
+  const authorName = author?.displayName ?? t("post.anonymous");
   const root = useRouteLoaderData<{ csrf?: string }>("root");
 
   return (
     <div>
       {isPending && (
         <div className="mb-4 rounded-lg border border-warning-border bg-warning-surface px-4 py-3 text-sm text-warning">
-          This post is awaiting moderation and is not yet publicly visible.
+          {t("post.awaitingReview")}
         </div>
       )}
       {isRemoved && isOwnPost && (
         <div className="mb-4 rounded-lg border border-danger-border bg-danger-surface px-4 py-3 text-sm text-danger">
-          This post was removed after a report.{" "}
+          {t("post.removedNotice")}{" "}
           <a
             href={`/appeal?type=post&id=${post.id}`}
             className="font-medium underline hover:opacity-80"
           >
-            Appeal this decision
+            {t("post.appeal")}
           </a>
         </div>
       )}
@@ -171,7 +173,7 @@ export default function PostPage() {
                 day: "numeric",
                 year: "numeric",
               })}{" "}
-              · {readTimeMinutes(post.content)} min read
+              · {t("post.minRead", { minutes: readTimeMinutes(post.content) })}
             </p>
           </div>
 
@@ -182,7 +184,7 @@ export default function PostPage() {
                   href={`/report?type=post&id=${post.id}`}
                   className="text-sm text-ink-faint transition-colors hover:text-primary"
                 >
-                  Report
+                  {t("post.report")}
                 </a>
               )}
               {canEditPost && (
@@ -190,7 +192,7 @@ export default function PostPage() {
                   href={`/posts/${post.id}/edit`}
                   className="text-sm text-ink-faint transition-colors hover:text-primary"
                 >
-                  Edit
+                  {t("post.edit")}
                 </a>
               )}
               {canDeletePost && (
@@ -200,7 +202,7 @@ export default function PostPage() {
                     type="submit"
                     className="text-sm text-ink-faint transition-colors hover:text-danger"
                   >
-                    Delete
+                    {t("post.delete")}
                   </button>
                 </form>
               )}

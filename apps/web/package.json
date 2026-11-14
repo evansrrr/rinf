@@ -14,6 +14,7 @@
   "dependencies": {
     "@react-router/cloudflare": "7.8.2",
     "@rinf/core": "workspace:*",
+    "@rinf/i18n": "workspace:*",
     "@rinf/plugin-admin": "workspace:*",
     "@rinf/plugin-auth": "workspace:*",
     "@rinf/plugin-comments": "workspace:*",

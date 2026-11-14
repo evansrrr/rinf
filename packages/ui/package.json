@@ -11,6 +11,9 @@
   "scripts": {
     "typecheck": "tsc --noEmit"
   },
+  "dependencies": {
+    "@rinf/i18n": "workspace:*"
+  },
   "peerDependencies": {
     "react": "^18.3.0",
     "react-dom": "^18.3.0",

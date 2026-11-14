@@ -7,7 +7,7 @@ import { CsrfField } from "../components/CsrfField";
 import { requireCsrf } from "../lib/csrf";
 import { pageMeta } from "../lib/meta";
 
-export const meta = pageMeta("Create account");
+export const meta = pageMeta("common.createAccount");
 
 const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 30;
 

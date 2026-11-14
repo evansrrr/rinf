@@ -13,7 +13,7 @@ import {
 import { requireModerator } from "./admin/guards.server";
 import { pageMeta } from "../lib/meta";
 
-export const meta = pageMeta("Reports");
+export const meta = pageMeta("admin.nav.reports");
 import { CsrfField } from "../components/CsrfField";
 import { requireCsrf } from "../lib/csrf";
 

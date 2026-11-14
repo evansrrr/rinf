@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import { useI18n } from "@rinf/i18n";
 import { Avatar } from "./Avatar";
 import { readTimeMinutes, timeAgo } from "./format";
 
@@ -30,7 +31,8 @@ export function PostCard({
   likeCount,
   commentCount,
 }: PostCardProps) {
-  const authorName = author?.name ?? "Anonymous";
+  const { locale, t } = useI18n();
+  const authorName = author?.name ?? t("post.anonymous");
 
   return (
     <article className="px-4 py-6 transition-colors hover:bg-muted sm:px-6">
@@ -58,9 +60,9 @@ export function PostCard({
           <div className="mt-2.5 flex flex-wrap items-center gap-x-1.5 text-sm text-ink-muted">
             <span className="font-medium text-ink-soft">{authorName}</span>
             <span className="text-ink-faint">·</span>
-            <time>{timeAgo(createdAt)}</time>
+            <time>{timeAgo(createdAt, locale)}</time>
             <span className="text-ink-faint">·</span>
-            <span>{readTimeMinutes(excerpt)} min read</span>
+            <span>{t("post.minRead", { minutes: readTimeMinutes(excerpt) })}</span>
 
             {(commentCount != null || likeCount != null) && (
               <span className="ml-auto inline-flex items-center gap-3">

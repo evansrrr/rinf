@@ -1,4 +1,5 @@
 import { NavLink } from "react-router";
+import { useT } from "@rinf/i18n";
 
 function linkClass({ isActive }: { isActive: boolean }) {
   return `block rounded-md px-3 py-2 text-sm transition-colors ${
@@ -9,19 +10,21 @@ function linkClass({ isActive }: { isActive: boolean }) {
 }
 
 export function LeftSidebar() {
+  const t = useT();
+
   return (
     <nav className="sticky top-20 space-y-1">
       <NavLink to="/" end className={linkClass}>
-        Home
+        {t("common.home")}
       </NavLink>
       <NavLink to="/posts/new" end className={linkClass}>
-        New post
+        {t("common.newPost")}
       </NavLink>
       <NavLink to="/bookmarks" end className={linkClass}>
-        Bookmarks
+        {t("common.bookmarks")}
       </NavLink>
       <NavLink to="/subscriptions" end className={linkClass}>
-        Subscriptions
+        {t("common.subscriptions")}
       </NavLink>
     </nav>
   );

@@ -15,6 +15,7 @@ export default defineConfig({
   ssr: {
     noExternal: [
       "@rinf/core",
+      "@rinf/i18n",
       "@rinf/ui",
       "@rinf/plugin-auth",
       "@rinf/plugin-comments",
