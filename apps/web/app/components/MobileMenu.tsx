@@ -8,6 +8,8 @@ export interface MobileMenuProps {
   user: PublicUser | null;
   settings: AuthSettings;
   isAdmin?: boolean;
+  /** Holds the moderation permission; shows the moderation queue entry. */
+  canModerate?: boolean;
   unreadCount?: number;
 }
 
@@ -23,7 +25,13 @@ function itemClass({ isActive }: { isActive: boolean }) {
  * the feed links, account links and the language switch — so a phone user is not
  * limited to the avatar dropdown.
  */
-export function MobileMenu({ user, settings, isAdmin = false, unreadCount = 0 }: MobileMenuProps) {
+export function MobileMenu({
+  user,
+  settings,
+  isAdmin = false,
+  canModerate = false,
+  unreadCount = 0,
+}: MobileMenuProps) {
   const t = useT();
   const location = useLocation();
   const root = useRouteLoaderData<{ csrf?: string }>("root");
@@ -132,6 +140,11 @@ export function MobileMenu({ user, settings, isAdmin = false, unreadCount = 0 }:
                   {settings.profile.userPage && (
                     <NavLink to={`/users/${user.username}`} className={itemClass}>
                       {t("common.profile")}
+                    </NavLink>
+                  )}
+                  {canModerate && (
+                    <NavLink to="/moderation" end className={itemClass}>
+                      {t("admin.nav.moderation")}
                     </NavLink>
                   )}
                   {isAdmin && (

@@ -9,6 +9,8 @@ export interface UserNavProps {
   user: PublicUser | null;
   settings: AuthSettings;
   isAdmin?: boolean;
+  /** Holds the moderation permission; shows the moderation queue entry. */
+  canModerate?: boolean;
 }
 
 function MenuLink({
@@ -31,7 +33,7 @@ function MenuLink({
   );
 }
 
-export function UserNav({ user, settings, isAdmin = false }: UserNavProps) {
+export function UserNav({ user, settings, isAdmin = false, canModerate = false }: UserNavProps) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
@@ -114,6 +116,11 @@ export function UserNav({ user, settings, isAdmin = false }: UserNavProps) {
             <MenuLink to="/subscriptions" onClick={() => setOpen(false)}>
               {t("common.subscriptions")}
             </MenuLink>
+            {canModerate && (
+              <MenuLink to="/moderation" onClick={() => setOpen(false)}>
+                {t("admin.nav.moderation")}
+              </MenuLink>
+            )}
             {isAdmin && (
               <MenuLink to="/admin" onClick={() => setOpen(false)}>
                 {t("common.dashboard")}

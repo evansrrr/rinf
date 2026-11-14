@@ -57,6 +57,7 @@ import {
   getModerationSettings as readModerationSettings,
   getRole,
   getUserPermissions as readUserPermissions,
+  getViewerFlags as readViewerFlags,
   hasPermission as readHasPermission,
   isSuperAdmin as readIsSuperAdmin,
   listPendingAppeals,
@@ -73,6 +74,7 @@ import {
   resolveReport,
   setRolePermissions,
   type ModerationSettings,
+  type ViewerFlags,
   type NewAppeal,
   type NewReport,
 } from "@rinf/plugin-admin";
@@ -239,6 +241,15 @@ export async function userHasPermission(
 ): Promise<boolean> {
   await boot(db);
   return readHasPermission(db, userId, permission);
+}
+
+/**
+ * Whether the signed-in user may enter /admin and /moderation. One query for both
+ * flags, because the shell renders its navigation on every page.
+ */
+export async function viewerFlags(db: D1Database, userId: string): Promise<ViewerFlags> {
+  await boot(db);
+  return readViewerFlags(db, userId);
 }
 
 export async function userPermissions(db: D1Database, userId: string): Promise<string[]> {

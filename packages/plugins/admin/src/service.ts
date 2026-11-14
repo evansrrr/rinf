@@ -11,8 +11,44 @@ export async function isSuperAdmin(db: D1DatabaseLike, userId: string): Promise<
   return Boolean(row?.is_super_admin);
 }
 
-/** All effective permissions for a user: defaults + role-granted (+ all if super admin). */
-export async function getUserPermissions(
+export interface ViewerFlags {
+  /** Deployer-configured super admin — the only identity with `/admin` access. */
+  isAdmin: boolean;
+  /** Holds `post:moderate` directly or through a role (super admin included). */
+  canModerate: boolean;
+}
+
+/**
+ * The two privileged flags the shell needs on every page, in a single query.
+ *
+ * Asking `isSuperAdmin` and `hasPermission("post:moderate")` separately costs
+ * three round trips per rendered page; this folds them into one, because the
+ * navigation needs both to decide whether to show Moderation and Dashboard. Super
+ * admin implies every permission, so `can_moderate` accounts for it.
+ */
+export async function getViewerFlags(
+  db: D1DatabaseLike,
+  userId: string
+): Promise<ViewerFlags> {
+  const row = await db
+    .prepare(
+      `SELECT u.is_super_admin AS is_admin,
+              EXISTS (
+                SELECT 1 FROM user_roles ur
+                JOIN role_permissions rp ON rp.role_id = ur.role_id
+                WHERE ur.user_id = u.id AND rp.permission = 'post:moderate'
+              ) AS can_moderate
+       FROM users u
+       WHERE u.id = ?`
+    )
+    .bind(userId)
+    .first<{ is_admin: number; can_moderate: number }>();
+
+  const isAdmin = Boolean(row?.is_admin);
+  return { isAdmin, canModerate: isAdmin || Boolean(row?.can_moderate) };
+}
+
+/** All effective permissions for a user: defaults + role-granted (+ all if super admin). */export async function getUserPermissions(
   db: D1DatabaseLike,
   userId: string
 ): Promise<string[]> {

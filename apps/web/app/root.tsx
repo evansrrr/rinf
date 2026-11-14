@@ -6,9 +6,9 @@ import { RouteError } from "./components/RouteError";
 import {
   authSettings,
   currentUser,
-  superAdmin,
   themeMode,
   unreadNotificationCount,
+  viewerFlags,
 } from "./plugins.server";
 import { csrfCookie, generateCsrfToken, readCsrfToken } from "./lib/csrf";
 import { requestLocale } from "./lib/i18n.server";
@@ -26,7 +26,11 @@ export async function loader({ request, context }: LoaderFunctionArgs) {
     authSettings(db),
     themeMode(db),
   ]);
-  const isAdmin = user ? await superAdmin(db, user.id) : false;
+  // One query for both privileged flags (see viewerFlags); the navbar needs them
+  // to decide whether to show Moderation and Dashboard.
+  const flags = user
+    ? await viewerFlags(db, user.id)
+    : { isAdmin: false, canModerate: false };
   const unreadCount = user ? await unreadNotificationCount(db, user.id) : 0;
 
   // CSRF: issue a token on first visit and mirror it into the loader payload.
@@ -45,7 +49,8 @@ export async function loader({ request, context }: LoaderFunctionArgs) {
     JSON.stringify({
       user,
       settings,
-      isAdmin,
+      isAdmin: flags.isAdmin,
+      canModerate: flags.canModerate,
       theme,
       unreadCount,
       csrf,
@@ -73,7 +78,7 @@ const themeInitScript = `(function () {
 })();`;
 
 export default function App() {
-  const { user, settings, isAdmin, theme, unreadCount, nonce, locale } =
+  const { user, settings, isAdmin, canModerate, theme, unreadCount, nonce, locale } =
     useLoaderData<typeof loader>();
 
   return (
@@ -89,7 +94,13 @@ export default function App() {
           <script nonce={nonce} dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         </head>
         <body className="min-h-screen bg-canvas text-ink antialiased">
-          <Navbar user={user} settings={settings} isAdmin={isAdmin} unreadCount={unreadCount} />
+          <Navbar
+            user={user}
+            settings={settings}
+            isAdmin={isAdmin}
+            canModerate={canModerate}
+            unreadCount={unreadCount}
+          />
           <Outlet />
           {/* Every script React Router emits (the inline context payload and the
               module entry) must carry the nonce or the policy blocks hydration. */}

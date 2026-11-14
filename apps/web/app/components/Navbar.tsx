@@ -8,10 +8,17 @@ export interface NavbarProps {
   user: PublicUser | null;
   settings: AuthSettings;
   isAdmin?: boolean;
+  canModerate?: boolean;
   unreadCount?: number;
 }
 
-export function Navbar({ user, settings, isAdmin = false, unreadCount = 0 }: NavbarProps) {
+export function Navbar({
+  user,
+  settings,
+  isAdmin = false,
+  canModerate = false,
+  unreadCount = 0,
+}: NavbarProps) {
   const t = useT();
 
   return (
@@ -21,6 +28,7 @@ export function Navbar({ user, settings, isAdmin = false, unreadCount = 0 }: Nav
           user={user}
           settings={settings}
           isAdmin={isAdmin}
+          canModerate={canModerate}
           unreadCount={unreadCount}
         />
 
@@ -101,7 +109,12 @@ export function Navbar({ user, settings, isAdmin = false, unreadCount = 0 }: Nav
             {t("common.createPost")}
           </Link>
 
-          <UserNav user={user} settings={settings} isAdmin={isAdmin} />
+          <UserNav
+            user={user}
+            settings={settings}
+            isAdmin={isAdmin}
+            canModerate={canModerate}
+          />
         </div>
       </div>
     </header>
