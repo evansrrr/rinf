@@ -58,6 +58,23 @@ export class UserRepository {
     return this.db.prepare("SELECT * FROM users WHERE id = ?").bind(id).first<UserRow>();
   }
 
+  /**
+   * Resolves many users in one query. Used wherever a page needs to decorate a
+   * list of posts/comments with authors — one `IN (...)` beats N `findById`
+   * round trips, which on D1 is the difference between one subrequest and N.
+   */
+  async findByIds(ids: string[]): Promise<UserRow[]> {
+    const unique = [...new Set(ids)].filter(Boolean);
+    if (unique.length === 0) return [];
+
+    const placeholders = unique.map(() => "?").join(", ");
+    const result = await this.db
+      .prepare(`SELECT * FROM users WHERE id IN (${placeholders})`)
+      .bind(...unique)
+      .all<UserRow>();
+    return result.results;
+  }
+
   /** Lists users, most recent first, with an optional username prefix filter. */
   async list(limit = 100, offset = 0, usernamePrefix?: string): Promise<UserRow[]> {
     if (usernamePrefix) {
@@ -186,6 +203,22 @@ export class SessionRepository {
 
   async deleteByUserId(userId: string): Promise<void> {
     await this.db.prepare("DELETE FROM sessions WHERE user_id = ?").bind(userId).run();
+  }
+
+  /**
+   * Revokes every session of a user, optionally keeping one (identified by its
+   * token hash) alive — used after a password change so the device that made the
+   * change stays signed in while every other device is kicked out.
+   */
+  async deleteByUserIdExcept(userId: string, keepTokenHash: string | null): Promise<void> {
+    if (!keepTokenHash) {
+      await this.deleteByUserId(userId);
+      return;
+    }
+    await this.db
+      .prepare("DELETE FROM sessions WHERE user_id = ? AND token_hash != ?")
+      .bind(userId, keepTokenHash)
+      .run();
   }
 
   /** Lists a user's active (non-expired) sessions, most recent first. */

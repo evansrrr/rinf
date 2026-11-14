@@ -26,3 +26,53 @@ export async function ensureSuperAdmin(
 
   return users.create({ username, passwordHash, isSuperAdmin: true });
 }
+
+/**
+ * Keeps the super admin in line with the deployer's environment.
+ *
+ * The account is bootstrapped from `RINF_ADMIN_USERNAME`/`RINF_ADMIN_PASSWORD`,
+ * but the DB row keeps `is_super_admin = 1` forever — so deleting the Worker
+ * secret (rotating the credential away, or retiring the account) would otherwise
+ * leave an unrevocable admin behind. Called on every sign-in attempt:
+ *
+ * - env credentials absent → demote every super admin;
+ * - env credentials present → demote any super admin whose username differs.
+ *
+ * Demoted accounts also lose their sessions, so an already-issued cookie cannot
+ * keep admin access after the deployer has revoked the secret.
+ *
+ * Returns the number of accounts demoted (0 on the common path, which costs one
+ * indexed lookup over the handful of super-admin rows).
+ */
+export async function reconcileSuperAdmin(
+  db: D1DatabaseLike,
+  configuredUsername: string | null
+): Promise<number> {
+  const keep = configuredUsername?.trim();
+
+  const stale = keep
+    ? await db
+        .prepare("SELECT id FROM users WHERE is_super_admin = 1 AND lower(username) <> lower(?)")
+        .bind(keep)
+        .all<{ id: string }>()
+    : await db.prepare("SELECT id FROM users WHERE is_super_admin = 1").all<{ id: string }>();
+
+  const ids = stale.results.map((row) => row.id);
+  if (ids.length === 0) return 0;
+
+  const placeholders = ids.map(() => "?").join(", ");
+  const statements = [
+    db
+      .prepare(`UPDATE users SET is_super_admin = 0, updated_at = ? WHERE id IN (${placeholders})`)
+      .bind(Date.now(), ...ids),
+    db.prepare(`DELETE FROM sessions WHERE user_id IN (${placeholders})`).bind(...ids),
+  ];
+
+  if (db.batch) {
+    await db.batch(statements);
+  } else {
+    for (const statement of statements) await statement.run();
+  }
+
+  return ids.length;
+}

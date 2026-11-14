@@ -1,9 +1,17 @@
 import type { D1DatabaseLike } from "@rinf/core";
-import { sha256 } from "./crypto";
+import { equalDigest, sha256 } from "./crypto";
 import { UserRepository, type UserRow } from "./repository";
 
 const CODE_TTL_MS = 10 * 60 * 1000; // 10 minutes
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/**
+ * Wrong guesses allowed per issued code before it is burned. A 6-digit code has
+ * a small space, so without a cap the full TTL could be spent guessing; the cap
+ * bounds one code to 5 tries, and requesting a new code is itself rate limited
+ * per email and per IP.
+ */
+export const MAX_CODE_ATTEMPTS = 5;
 
 export type VerificationPurpose = "login" | "bind_email" | "reset_password";
 
@@ -57,7 +65,13 @@ export async function createVerificationCode(
   return { code };
 }
 
-/** Validates a code and, on success, consumes it (one-time use). */
+/**
+ * Validates a code and, on success, consumes it (one-time use).
+ *
+ * The live code is looked up by email + purpose — never by the submitted value —
+ * so a wrong guess can be counted and the code burned after
+ * `MAX_CODE_ATTEMPTS`. The digest comparison is constant time.
+ */
 export async function consumeVerificationCode(
   db: D1DatabaseLike,
   email: string,
@@ -65,16 +79,28 @@ export async function consumeVerificationCode(
   purpose: VerificationPurpose = "login"
 ): Promise<boolean> {
   const normalized = email.trim().toLowerCase();
-  const codeHash = await sha256(code.trim());
 
   const row = await db
     .prepare(
-      "SELECT id FROM verification_codes WHERE email = ? AND code_hash = ? AND purpose = ? AND expires_at > ? ORDER BY created_at DESC LIMIT 1"
+      "SELECT id, code_hash, attempts FROM verification_codes WHERE email = ? AND purpose = ? AND expires_at > ? ORDER BY created_at DESC LIMIT 1"
     )
-    .bind(normalized, codeHash, purpose, Date.now())
-    .first<{ id: string }>();
+    .bind(normalized, purpose, Date.now())
+    .first<{ id: string; code_hash: string; attempts: number }>();
 
   if (!row) return false;
+
+  if (row.attempts >= MAX_CODE_ATTEMPTS) {
+    await db.prepare("DELETE FROM verification_codes WHERE id = ?").bind(row.id).run();
+    return false;
+  }
+
+  if (!equalDigest(await sha256(code.trim()), row.code_hash)) {
+    await db
+      .prepare("UPDATE verification_codes SET attempts = attempts + 1 WHERE id = ?")
+      .bind(row.id)
+      .run();
+    return false;
+  }
 
   await db.prepare("DELETE FROM verification_codes WHERE id = ?").bind(row.id).run();
   return true;

@@ -4,9 +4,11 @@ import { Button, Field, Input } from "@rinf/ui";
 import {
   checkLoginRateLimit,
   clientIp,
+  constantTimeEqual,
   createSession,
   ensureSuperAdmin,
   loginUser,
+  reconcileSuperAdmin,
   recordLoginAttempt,
   sessionCookie,
 } from "@rinf/plugin-auth";
@@ -14,6 +16,9 @@ import { listProviderStatuses } from "@rinf/plugin-oauth";
 import { authSettings, boot, oauthSettings } from "../plugins.server";
 import { CsrfField } from "../components/CsrfField";
 import { requireCsrf } from "../lib/csrf";
+import { pageMeta } from "../lib/meta";
+
+export const meta = pageMeta("Sign in");
 
 const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 30;
 
@@ -56,6 +61,12 @@ export async function action({ request, context }: ActionFunctionArgs) {
   const ip = clientIp(request);
   const secure = new URL(request.url).protocol === "https:";
 
+  // Keep the super admin in sync with the deployer's environment before
+  // authenticating: if the secrets were removed, an existing super admin is
+  // demoted (and its sessions revoked) rather than staying a permanent
+  // backdoor that no longer has a credential anyone can rotate.
+  await reconcileSuperAdmin(db, env.RINF_ADMIN_USERNAME ?? null);
+
   if (settings.login.rateLimit) {
     const limit = await checkLoginRateLimit(db, username, ip, {
       maxAttempts: settings.login.maxAttempts,
@@ -67,17 +78,21 @@ export async function action({ request, context }: ActionFunctionArgs) {
   }
 
   // Deployer-configured super admin: recognized by environment credentials.
-  if (
-    env.RINF_ADMIN_USERNAME &&
-    env.RINF_ADMIN_PASSWORD &&
-    username === env.RINF_ADMIN_USERNAME &&
-    password === env.RINF_ADMIN_PASSWORD
-  ) {
-    const admin = await ensureSuperAdmin(db, username, password);
-    const token = await createSession(db, admin.id);
-    return redirect("/admin", {
-      headers: { "Set-Cookie": sessionCookie(token, secure, SESSION_MAX_AGE_SECONDS) },
-    });
+  // Compared in constant time — `===` would leak how much of the secret
+  // matched, one byte at a time, across repeated attempts.
+  if (env.RINF_ADMIN_USERNAME && env.RINF_ADMIN_PASSWORD) {
+    const [usernameMatches, passwordMatches] = await Promise.all([
+      constantTimeEqual(username, env.RINF_ADMIN_USERNAME),
+      constantTimeEqual(password, env.RINF_ADMIN_PASSWORD),
+    ]);
+
+    if (usernameMatches && passwordMatches) {
+      const admin = await ensureSuperAdmin(db, username, password);
+      const token = await createSession(db, admin.id);
+      return redirect("/admin", {
+        headers: { "Set-Cookie": sessionCookie(token, secure, SESSION_MAX_AGE_SECONDS) },
+      });
+    }
   }
 
   const user = await loginUser(db, username, password);

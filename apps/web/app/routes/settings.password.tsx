@@ -3,7 +3,7 @@ import { requireCsrf } from "../lib/csrf";
 import { redirect, useActionData, useLoaderData } from "react-router";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { Button, Field, Input } from "@rinf/ui";
-import { changePassword } from "@rinf/plugin-auth";
+import { changePassword, readCookie, SESSION_COOKIE } from "@rinf/plugin-auth";
 import { accountHasPassword, currentUser } from "../plugins.server";
 
 export async function loader({ request, context }: LoaderFunctionArgs) {
@@ -23,7 +23,11 @@ export async function action({ request, context }: ActionFunctionArgs) {
   const currentPassword = String(formData.get("current_password") ?? "");
   const newPassword = String(formData.get("new_password") ?? "");
 
-  const result = await changePassword(db, user.id, currentPassword, newPassword);
+  const result = await changePassword(db, user.id, currentPassword, newPassword, {
+    // Keep this device signed in; every other session is revoked so a stolen
+    // cookie cannot outlive the password it was issued under.
+    keepSessionToken: readCookie(request, SESSION_COOKIE),
+  });
   if (!result.ok) return { error: result.error };
   return { success: true };
 }
@@ -68,7 +72,9 @@ export default function SettingsPassword() {
           <p className="text-sm text-danger">{actionData.error}</p>
         )}
         {actionData && "success" in actionData && (
-          <p className="text-sm text-success">Password updated.</p>
+          <p className="text-sm text-success">
+            Password updated. Other devices have been signed out.
+          </p>
         )}
 
         <Button type="submit">{hasPassword ? "Change password" : "Set password"}</Button>

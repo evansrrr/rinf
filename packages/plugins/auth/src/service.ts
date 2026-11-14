@@ -186,12 +186,9 @@ export async function getUsersByIds(
   db: D1DatabaseLike,
   ids: string[]
 ): Promise<Map<string, PublicUser>> {
-  const users = new UserRepository(db);
+  const rows = await new UserRepository(db).findByIds(ids);
   const map = new Map<string, PublicUser>();
-  for (const id of new Set(ids)) {
-    const row = await users.findById(id);
-    if (row) map.set(id, toPublicUser(row));
-  }
+  for (const row of rows) map.set(row.id, toPublicUser(row));
   return map;
 }
 
@@ -220,11 +217,22 @@ export async function setUserEmail(
 
 export type ChangePasswordResult = { ok: true } | { ok: false; error: string };
 
+export interface ChangePasswordOptions {
+  /**
+   * Session token of the request performing the change. When provided, that
+   * session survives and every other session of the account is revoked — a
+   * password change is also "sign out everywhere else", otherwise a stolen
+   * session would outlive the credential it was obtained with.
+   */
+  keepSessionToken?: string | null;
+}
+
 export async function changePassword(
   db: D1DatabaseLike,
   userId: string,
   currentPassword: string,
-  newPassword: string
+  newPassword: string,
+  options: ChangePasswordOptions = {}
 ): Promise<ChangePasswordResult> {
   const users = new UserRepository(db);
   const row = await users.findById(userId);
@@ -240,9 +248,19 @@ export async function changePassword(
   }
 
   await users.setPassword(userId, await hashPassword(newPassword));
+
+  const keepHash = options.keepSessionToken ? await sha256(options.keepSessionToken) : null;
+  await new SessionRepository(db).deleteByUserIdExcept(userId, keepHash);
+
   return { ok: true };
 }
 
+/**
+ * Sets a new password for the account owning `email`, and revokes every one of
+ * its sessions. Called from the reset-code flow, where there is no "current"
+ * session to preserve: if the account was compromised, the attacker's session
+ * must die with the old password.
+ */
 export async function resetPassword(
   db: D1DatabaseLike,
   email: string,
@@ -255,6 +273,7 @@ export async function resetPassword(
   if (!row) return false;
 
   await users.setPassword(row.id, await hashPassword(newPassword));
+  await new SessionRepository(db).deleteByUserId(row.id);
   return true;
 }
 
@@ -351,9 +370,5 @@ export async function revokeOtherSessions(
   const token = readCookie(request, SESSION_COOKIE);
   if (!token) return;
 
-  const currentHash = await sha256(token);
-  await db
-    .prepare("DELETE FROM sessions WHERE user_id = ? AND token_hash != ?")
-    .bind(userId, currentHash)
-    .run();
+  await new SessionRepository(db).deleteByUserIdExcept(userId, await sha256(token));
 }
