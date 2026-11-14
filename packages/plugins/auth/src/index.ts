@@ -1,5 +1,6 @@
 export * from "./connectors";
 export * from "./crypto";
+export * from "./errors";
 export * from "./login-rate-limit";
 export * from "./password";
 export * from "./permissions";

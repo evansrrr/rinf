@@ -1,10 +1,12 @@
 import { Form, Link, redirect, useLoaderData } from "react-router";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
+import { useT } from "@rinf/i18n";
 import { Button, Field, Input } from "@rinf/ui";
 import { consumeVerificationCode, setUserEmail } from "@rinf/plugin-auth";
 import { accountEmail, currentUser } from "../plugins.server";
 import { CsrfField } from "../components/CsrfField";
 import { requireCsrf } from "../lib/csrf";
+import { authErrorMessage } from "../lib/auth-errors";
 
 export async function loader({ request, context }: LoaderFunctionArgs) {
   const db = context.cloudflare.env.DB;
@@ -38,52 +40,37 @@ export async function action({ request, context }: ActionFunctionArgs) {
 
   const result = await setUserEmail(db, user.id, email);
   if (!result.ok) {
-    return redirect(`/settings/email?error=email_taken&email=${encodeURIComponent(email)}`);
+    // result.error is an AuthErrorCode (email_invalid / email_taken).
+    return redirect(`/settings/email?error=${result.error}&email=${encodeURIComponent(email)}`);
   }
 
   return redirect("/settings/email?success=1");
 }
 
-const ERROR_MESSAGES: Record<string, string> = {
-  invalid_email: "That email address is not valid.",
-  email_failed: "We could not send the email. Please try again.",
-  invalid_code: "That code is invalid or expired.",
-  email_taken: "That email is already in use by another account.",
-  rate_limited: "Too many requests. Please wait a moment and try again.",
-};
-
 export default function SettingsEmail() {
   const { email, sent, formEmail, error, success } = useLoaderData<typeof loader>();
+  const t = useT();
+  const errorMessage = authErrorMessage(t, error);
 
   return (
     <section>
-      <h2 className="text-lg font-semibold text-ink">Email</h2>
+      <h2 className="text-lg font-semibold text-ink">{t("auth.email.title")}</h2>
 
       {email ? (
-        <p className="mt-2 text-sm text-ink-soft">
-          Your email is <span className="font-medium text-ink">{email}</span>. You can
-          use it to log in without a password or to reset your password.
-        </p>
+        <p className="mt-2 text-sm text-ink-soft">{t("auth.email.bound", { email })}</p>
       ) : (
-        <p className="mt-2 text-sm text-ink-soft">
-          No email bound yet. Bind one to enable passwordless login and password reset.
-        </p>
+        <p className="mt-2 text-sm text-ink-soft">{t("auth.email.unbound")}</p>
       )}
 
-      {success && <p className="mt-3 text-sm text-success">Email updated.</p>}
-      {error && (
-        <p className="mt-3 text-sm text-danger">{ERROR_MESSAGES[error] ?? "Something went wrong."}</p>
-      )}
+      {success && <p className="mt-3 text-sm text-success">{t("auth.email.updated")}</p>}
+      {errorMessage && <p className="mt-3 text-sm text-danger">{errorMessage}</p>}
 
       {sent ? (
         <Form method="post" className="mt-4 space-y-4">
           <CsrfField />
-          <p className="text-sm text-ink-soft">
-            We sent a 6-digit code to{" "}
-            <span className="font-medium text-ink">{formEmail}</span>.
-          </p>
+          <p className="text-sm text-ink-soft">{t("auth.code.sentTo", { email: formEmail })}</p>
           <input type="hidden" name="email" value={formEmail} />
-          <Field label="Verification code" htmlFor="code">
+          <Field label={t("auth.field.code")} htmlFor="code">
             <Input
               id="code"
               name="code"
@@ -94,10 +81,10 @@ export default function SettingsEmail() {
               className="text-center text-lg tracking-widest"
             />
           </Field>
-          <Button type="submit">Verify and bind</Button>
+          <Button type="submit">{t("auth.email.verifyBind")}</Button>
           <p className="text-sm text-ink-muted">
             <Link to="/settings/email" className="hover:text-primary">
-              Use a different email
+              {t("auth.code.useDifferentEmail")}
             </Link>
           </p>
         </Form>
@@ -105,7 +92,7 @@ export default function SettingsEmail() {
         <Form method="post" action="/auth/request-code" className="mt-4 space-y-4">
           <CsrfField />
           <input type="hidden" name="purpose" value="bind_email" />
-          <Field label="New email" htmlFor="email">
+          <Field label={t("auth.field.newEmail")} htmlFor="email">
             <Input
               id="email"
               name="email"
@@ -116,7 +103,7 @@ export default function SettingsEmail() {
             />
           </Field>
           <Button type="submit" variant="secondary">
-            Send code
+            {t("auth.code.send")}
           </Button>
         </Form>
       )}

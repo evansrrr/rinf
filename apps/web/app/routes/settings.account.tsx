@@ -1,7 +1,9 @@
 import { CsrfField } from "../components/CsrfField";
 import { requireCsrf } from "../lib/csrf";
+import { authErrorMessage } from "../lib/auth-errors";
 import { redirect, useActionData, useLoaderData } from "react-router";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
+import { useT } from "@rinf/i18n";
 import { Button, Field } from "@rinf/ui";
 import { deleteAccount, sessionCookie } from "@rinf/plugin-auth";
 import { authSettings, currentUser } from "../plugins.server";
@@ -23,7 +25,7 @@ export async function action({ request, context }: ActionFunctionArgs) {
   const confirmation = String(formData.get("confirm") ?? "").trim();
 
   if (confirmation !== user.username) {
-    return { error: `Type "${user.username}" to confirm.` };
+    return { error: "confirm_mismatch" };
   }
 
   const settings = await authSettings(db);
@@ -36,28 +38,19 @@ export async function action({ request, context }: ActionFunctionArgs) {
 export default function SettingsAccount() {
   const { user, purgeContent } = useLoaderData<typeof loader>();
   const actionData = useActionData<typeof action>();
+  const t = useT();
+  const error = authErrorMessage(t, actionData?.error);
 
   return (
     <section>
-      <h2 className="text-lg font-semibold text-ink">Account</h2>
+      <h2 className="text-lg font-semibold text-ink">{t("auth.account.title")}</h2>
       <p className="mt-2 text-sm text-ink-soft">
-        Deleting your account removes your identity, sessions, and bound email.
-        {purgeContent
-          ? " Your posts and comments will also be deleted."
-          : " Your posts and comments are kept but anonymized."}{" "}
-        This cannot be undone.
+        {purgeContent ? t("auth.account.introPurge") : t("auth.account.introKeep")}
       </p>
 
       <form method="post" className="mt-4 space-y-4 rounded-lg border border-danger-border bg-danger-surface p-4">
         <CsrfField />
-        <Field
-          label={
-            <>
-              Type <span className="font-semibold">{user.username}</span> to confirm deletion
-            </>
-          }
-          htmlFor="confirm"
-        >
+        <Field label={t("auth.account.confirm", { username: user.username })} htmlFor="confirm">
           <input
             id="confirm"
             name="confirm"
@@ -66,12 +59,10 @@ export default function SettingsAccount() {
           />
         </Field>
 
-        {actionData && "error" in actionData && (
-          <p className="text-sm text-danger">{actionData.error}</p>
-        )}
+        {error && <p className="text-sm text-danger" role="alert">{error}</p>}
 
         <Button type="submit" className="bg-danger hover:bg-danger-strong">
-          Delete my account
+          {t("auth.account.delete")}
         </Button>
       </form>
     </section>

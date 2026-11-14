@@ -1,5 +1,6 @@
 import type { D1DatabaseLike } from "@rinf/core";
 import { sha256 } from "./crypto";
+import type { AuthErrorCode } from "./errors";
 import { hashPassword, verifyPassword } from "./password";
 import { SessionRepository, UserRepository, type UserRow } from "./repository";
 import type { PublicUser } from "./types";
@@ -18,14 +19,10 @@ function toPublicUser(row: UserRow): PublicUser {
   };
 }
 
-export function validateUsername(username: string): string | null {
-  if (!username) return "Username is required.";
-  if (username.length < 2 || username.length > 32) {
-    return "Username must be between 2 and 32 characters.";
-  }
-  if (!USERNAME_PATTERN.test(username)) {
-    return "Username may only contain letters, numbers, underscores, and hyphens.";
-  }
+export function validateUsername(username: string): AuthErrorCode | null {
+  if (!username) return "username_required";
+  if (username.length < 2 || username.length > 32) return "username_length";
+  if (!USERNAME_PATTERN.test(username)) return "username_characters";
   return null;
 }
 
@@ -37,18 +34,18 @@ export interface RegisterInput {
   avatarUrl?: string;
 }
 
-export type RegisterResult = { user: PublicUser } | { error: string };
+export type RegisterResult = { user: PublicUser } | { error: AuthErrorCode };
 
 export async function registerUser(db: D1DatabaseLike, input: RegisterInput): Promise<RegisterResult> {
   const usernameError = validateUsername(input.username);
   if (usernameError) return { error: usernameError };
   if (!input.password || input.password.length < 8) {
-    return { error: "Password must be at least 8 characters." };
+    return { error: "password_too_short" };
   }
 
   const users = new UserRepository(db);
   if (await users.findByUsername(input.username)) {
-    return { error: "That username is already taken." };
+    return { error: "username_taken" };
   }
 
   const passwordHash = await hashPassword(input.password);
@@ -201,7 +198,7 @@ export async function getPostAuthors(
   return getUsersByIds(db, ids);
 }
 
-export type BindEmailResult = { ok: true } | { ok: false; error: string };
+export type BindEmailResult = { ok: true } | { ok: false; error: AuthErrorCode };
 
 export async function setUserEmail(
   db: D1DatabaseLike,
@@ -209,13 +206,13 @@ export async function setUserEmail(
   email: string
 ): Promise<BindEmailResult> {
   const normalized = email.trim().toLowerCase();
-  if (!isValidEmail(normalized)) return { ok: false, error: "That email address is not valid." };
+  if (!isValidEmail(normalized)) return { ok: false, error: "email_invalid" };
   const bound = await new UserRepository(db).setEmail(userId, normalized);
-  if (!bound) return { ok: false, error: "That email is already in use." };
+  if (!bound) return { ok: false, error: "email_taken" };
   return { ok: true };
 }
 
-export type ChangePasswordResult = { ok: true } | { ok: false; error: string };
+export type ChangePasswordResult = { ok: true } | { ok: false; error: AuthErrorCode };
 
 export interface ChangePasswordOptions {
   /**
@@ -236,15 +233,15 @@ export async function changePassword(
 ): Promise<ChangePasswordResult> {
   const users = new UserRepository(db);
   const row = await users.findById(userId);
-  if (!row) return { ok: false, error: "User not found." };
+  if (!row) return { ok: false, error: "user_not_found" };
 
   // A password-less account (email-only) may set a password without a current one.
   if (row.password_hash && !(await verifyPassword(currentPassword, row.password_hash))) {
-    return { ok: false, error: "Current password is incorrect." };
+    return { ok: false, error: "password_incorrect" };
   }
 
   if (!newPassword || newPassword.length < 8) {
-    return { ok: false, error: "New password must be at least 8 characters." };
+    return { ok: false, error: "password_too_short" };
   }
 
   await users.setPassword(userId, await hashPassword(newPassword));

@@ -1,10 +1,15 @@
 import { CsrfField } from "../components/CsrfField";
 import { requireCsrf } from "../lib/csrf";
+import { authErrorMessage } from "../lib/auth-errors";
 import { Form, Link, redirect, useLoaderData } from "react-router";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
+import { useT } from "@rinf/i18n";
 import { Button, Field, Input } from "@rinf/ui";
 import { consumeVerificationCode, resetPassword } from "@rinf/plugin-auth";
 import { boot } from "../plugins.server";
+import { pageMeta } from "../lib/meta";
+
+export const meta = pageMeta("auth.reset.title");
 
 export async function loader({ request, context }: LoaderFunctionArgs) {
   await boot(context.cloudflare.env.DB);
@@ -30,7 +35,9 @@ export async function action({ request, context }: ActionFunctionArgs) {
   }
 
   if (!password || password.length < 8) {
-    return redirect(`/auth/reset-password?error=weak_password&sent=1&email=${encodeURIComponent(email)}`);
+    return redirect(
+      `/auth/reset-password?error=weak_password&sent=1&email=${encodeURIComponent(email)}`
+    );
   }
 
   const ok = await resetPassword(db, email, password);
@@ -41,33 +48,23 @@ export async function action({ request, context }: ActionFunctionArgs) {
   return redirect("/login?reset=1");
 }
 
-const ERROR_MESSAGES: Record<string, string> = {
-  invalid_email: "That email address is not valid.",
-  email_failed: "We could not send the email. Please try again.",
-  invalid_code: "That code is invalid or expired.",
-  weak_password: "Password must be at least 8 characters.",
-  no_account: "No account is associated with that email.",
-};
-
 export default function ResetPassword() {
   const { sent, email, error } = useLoaderData<typeof loader>();
+  const t = useT();
+  const errorMessage = authErrorMessage(t, error);
 
   return (
-    <main className="mx-auto max-w-md px-4 py-12">
-      <h1 className="text-2xl font-bold text-ink">Reset password</h1>
+    <main id="main" className="mx-auto max-w-md px-4 py-12">
+      <h1 className="text-2xl font-bold text-ink">{t("auth.reset.title")}</h1>
 
-      {error && (
-        <p className="mt-3 text-sm text-danger">{ERROR_MESSAGES[error] ?? "Something went wrong."}</p>
-      )}
+      {errorMessage && <p className="mt-3 text-sm text-danger">{errorMessage}</p>}
 
       {sent ? (
         <Form method="post" className="mt-6 space-y-4">
           <CsrfField />
-          <p className="text-sm text-ink-soft">
-            We sent a 6-digit code to <span className="font-medium text-ink">{email}</span>.
-          </p>
+          <p className="text-sm text-ink-soft">{t("auth.code.sentTo", { email })}</p>
           <input type="hidden" name="email" value={email} />
-          <Field label="Verification code" htmlFor="code">
+          <Field label={t("auth.field.code")} htmlFor="code">
             <Input
               id="code"
               name="code"
@@ -78,7 +75,7 @@ export default function ResetPassword() {
               className="text-center text-lg tracking-widest"
             />
           </Field>
-          <Field label="New password" htmlFor="password">
+          <Field label={t("auth.field.newPassword")} htmlFor="password">
             <Input
               id="password"
               name="password"
@@ -89,11 +86,11 @@ export default function ResetPassword() {
             />
           </Field>
           <Button type="submit" className="w-full">
-            Reset password
+            {t("auth.reset.submit")}
           </Button>
           <p className="text-center text-sm text-ink-muted">
             <Link to="/auth/reset-password" className="hover:text-primary">
-              Use a different email
+              {t("auth.code.useDifferentEmail")}
             </Link>
           </p>
         </Form>
@@ -101,7 +98,7 @@ export default function ResetPassword() {
         <Form method="post" action="/auth/request-code" className="mt-6 space-y-4">
           <CsrfField />
           <input type="hidden" name="purpose" value="reset_password" />
-          <Field label="Email" htmlFor="email">
+          <Field label={t("auth.field.email")} htmlFor="email">
             <Input
               id="email"
               name="email"
@@ -112,14 +109,14 @@ export default function ResetPassword() {
             />
           </Field>
           <Button type="submit" className="w-full">
-            Send reset code
+            {t("auth.reset.sendCode")}
           </Button>
         </Form>
       )}
 
       <p className="mt-4 text-sm text-ink-soft">
         <Link to="/login" className="font-medium text-primary hover:underline">
-          Back to login
+          {t("auth.reset.backToLogin")}
         </Link>
       </p>
     </main>

@@ -2,6 +2,7 @@ import { CsrfField } from "../components/CsrfField";
 import { requireCsrf } from "../lib/csrf";
 import { redirect, useLoaderData } from "react-router";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
+import { useI18n } from "@rinf/i18n";
 import { Button } from "@rinf/ui";
 import { listUserSessions, revokeOtherSessions, revokeSession } from "@rinf/plugin-auth";
 import { currentUser } from "../plugins.server";
@@ -35,14 +36,12 @@ export async function action({ request, context }: ActionFunctionArgs) {
 
 export default function SettingsSessions() {
   const { sessions } = useLoaderData<typeof loader>();
+  const { locale, t } = useI18n();
 
   return (
     <section>
-      <h2 className="text-lg font-semibold text-ink">Sessions</h2>
-      <p className="mt-2 text-sm text-ink-soft">
-        These are the devices currently signed in to your account. Revoking a session signs that
-        device out.
-      </p>
+      <h2 className="text-lg font-semibold text-ink">{t("auth.sessions.title")}</h2>
+      <p className="mt-2 text-sm text-ink-soft">{t("auth.sessions.intro")}</p>
 
       <ul className="mt-4 space-y-2">
         {sessions.map((session) => (
@@ -52,10 +51,12 @@ export default function SettingsSessions() {
           >
             <div>
               <p className="text-sm font-medium text-ink">
-                {session.current ? "This device" : "Other device"}
+                {session.current ? t("auth.sessions.current") : t("auth.sessions.other")}
               </p>
               <p className="text-xs text-ink-muted">
-                Signed in {new Date(session.createdAt).toLocaleString("en-US")}
+                {t("auth.sessions.signedInAt", {
+                  when: new Date(session.createdAt).toLocaleString(locale),
+                })}
               </p>
             </div>
             {!session.current && (
@@ -63,7 +64,7 @@ export default function SettingsSessions() {
                 <CsrfField />
                 <input type="hidden" name="session_id" value={session.id} />
                 <Button type="submit" variant="ghost" size="sm">
-                  Revoke
+                  {t("auth.sessions.revoke")}
                 </Button>
               </form>
             )}
@@ -76,7 +77,7 @@ export default function SettingsSessions() {
           <CsrfField />
           <input type="hidden" name="revoke_all" value="1" />
           <Button type="submit" variant="secondary">
-            Log out all other devices
+            {t("auth.sessions.revokeAll")}
           </Button>
         </form>
       )}

@@ -1,10 +1,12 @@
 import { Form, Link, redirect, useActionData, useLoaderData } from "react-router";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
+import { useT } from "@rinf/i18n";
 import { Button, Field, Input, Textarea } from "@rinf/ui";
 import { createSession, registerUser, sessionCookie } from "@rinf/plugin-auth";
 import { authSettings } from "../plugins.server";
 import { CsrfField } from "../components/CsrfField";
 import { requireCsrf } from "../lib/csrf";
+import { authErrorMessage } from "../lib/auth-errors";
 import { pageMeta } from "../lib/meta";
 
 export const meta = pageMeta("common.createAccount");
@@ -35,7 +37,7 @@ export async function action({ request, context }: ActionFunctionArgs) {
   const bio = String(formData.get("bio") ?? "").trim() || undefined;
 
   if (!username || !password) {
-    return { error: "Username and password are required." };
+    return { error: "missing_credentials" };
   }
 
   const result = await registerUser(db, {
@@ -46,6 +48,7 @@ export async function action({ request, context }: ActionFunctionArgs) {
   });
 
   if ("error" in result) {
+    // `result.error` is an AuthErrorCode; the copy lives in the dictionary.
     return { error: result.error };
   }
 
@@ -59,25 +62,27 @@ export async function action({ request, context }: ActionFunctionArgs) {
 export default function Register() {
   const { settings } = useLoaderData<typeof loader>();
   const actionData = useActionData<typeof action>();
+  const t = useT();
+  const error = authErrorMessage(t, actionData?.error);
 
   return (
-    <main className="mx-auto max-w-md px-4 py-12">
-      <h1 className="text-2xl font-bold text-ink">Create your account</h1>
-      <p className="mt-1 text-sm text-ink-soft">A username is all that is required.</p>
+    <main id="main" className="mx-auto max-w-md px-4 py-12">
+      <h1 className="text-2xl font-bold text-ink">{t("auth.register.title")}</h1>
+      <p className="mt-1 text-sm text-ink-soft">{t("auth.register.subtitle")}</p>
 
       <Form method="post" className="mt-6 space-y-4">
         <CsrfField />
-        <Field label="Username" htmlFor="username">
+        <Field label={t("auth.field.username")} htmlFor="username">
           <Input
             id="username"
             name="username"
             autoComplete="username"
             required
-            placeholder="letters, numbers, _ and -"
+            placeholder={t("auth.register.usernameHint")}
           />
         </Field>
 
-        <Field label="Password" htmlFor="password">
+        <Field label={t("auth.field.password")} htmlFor="password">
           <Input
             id="password"
             name="password"
@@ -92,7 +97,8 @@ export default function Register() {
           <Field
             label={
               <>
-                Display name <span className="text-ink-faint">(optional)</span>
+                {t("auth.register.displayName")}{" "}
+                <span className="text-ink-faint">{t("auth.register.optional")}</span>
               </>
             }
             htmlFor="display_name"
@@ -105,7 +111,8 @@ export default function Register() {
           <Field
             label={
               <>
-                Bio <span className="text-ink-faint">(optional)</span>
+                {t("auth.register.bio")}{" "}
+                <span className="text-ink-faint">{t("auth.register.optional")}</span>
               </>
             }
             htmlFor="bio"
@@ -114,17 +121,17 @@ export default function Register() {
           </Field>
         )}
 
-        {actionData?.error && <p className="text-sm text-danger">{actionData.error}</p>}
+        {error && <p className="text-sm text-danger" role="alert">{error}</p>}
 
         <Button type="submit" className="w-full">
-          Create account
+          {t("auth.register.submit")}
         </Button>
       </Form>
 
       <p className="mt-4 text-sm text-ink-soft">
-        Already have an account?{" "}
+        {t("auth.register.haveAccount")}{" "}
         <Link to="/login" className="font-medium text-primary hover:underline">
-          Log in
+          {t("auth.login.submit")}
         </Link>
       </p>
     </main>

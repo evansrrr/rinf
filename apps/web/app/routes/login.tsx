@@ -1,5 +1,6 @@
 import { Form, Link, redirect, useActionData, useLoaderData } from "react-router";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
+import { useT } from "@rinf/i18n";
 import { Button, Field, Input } from "@rinf/ui";
 import {
   checkLoginRateLimit,
@@ -16,11 +17,14 @@ import { listProviderStatuses } from "@rinf/plugin-oauth";
 import { authSettings, boot, oauthSettings } from "../plugins.server";
 import { CsrfField } from "../components/CsrfField";
 import { requireCsrf } from "../lib/csrf";
+import { authErrorMessage, type RouteAuthError } from "../lib/auth-errors";
 import { pageMeta } from "../lib/meta";
 
 export const meta = pageMeta("common.signIn");
 
 const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 30;
+
+export type LoginActionData = { error: RouteAuthError } | null;
 
 export async function loader({ request, context }: LoaderFunctionArgs) {
   const env = context.cloudflare.env;
@@ -54,7 +58,7 @@ export async function action({ request, context }: ActionFunctionArgs) {
   const password = String(formData.get("password") ?? "");
 
   if (!username || !password) {
-    return { error: "Username and password are required." };
+    return { error: "missing_credentials" } satisfies LoginActionData;
   }
 
   const settings = await authSettings(db);
@@ -73,7 +77,7 @@ export async function action({ request, context }: ActionFunctionArgs) {
       windowMinutes: settings.login.windowMinutes,
     });
     if (!limit.ok) {
-      return { error: limit.reason ?? "Too many login attempts. Please try again later." };
+      return { error: "rate_limited" } satisfies LoginActionData;
     }
   }
 
@@ -98,7 +102,7 @@ export async function action({ request, context }: ActionFunctionArgs) {
   const user = await loginUser(db, username, password);
   if (!user) {
     await recordLoginAttempt(db, username, ip, false);
-    return { error: "Invalid username or password." };
+    return { error: "invalid_credentials" } satisfies LoginActionData;
   }
 
   await recordLoginAttempt(db, username, ip, true);
@@ -108,25 +112,21 @@ export async function action({ request, context }: ActionFunctionArgs) {
   });
 }
 
-const ERROR_MESSAGES: Record<string, string> = {
-  invalid_email: "That email address is not valid.",
-  email_failed: "We could not send the email. Please try again.",
-  invalid_code: "That code is invalid or expired.",
-  rate_limited: "Too many requests. Please wait a moment and try again.",
-};
-
 export default function Login() {
   const { settings, providers, emailSent, email, error, adminConfigured } =
     useLoaderData<typeof loader>();
   const actionData = useActionData<typeof action>();
+  const t = useT();
 
   const passwordLoginEnabled = settings.credential.password || adminConfigured;
   const anyMethodEnabled = passwordLoginEnabled || settings.credential.email || providers.length > 0;
+  const actionError = authErrorMessage(t, actionData?.error);
+  const queryError = authErrorMessage(t, error);
 
   return (
-    <main className="mx-auto max-w-md px-4 py-12">
-      <h1 className="text-2xl font-bold text-ink">Welcome back</h1>
-      <p className="mt-1 text-sm text-ink-soft">Log in to post with your identity.</p>
+    <main id="main" className="mx-auto max-w-md px-4 py-12">
+      <h1 className="text-2xl font-bold text-ink">{t("auth.login.title")}</h1>
+      <p className="mt-1 text-sm text-ink-soft">{t("auth.login.subtitle")}</p>
 
       {providers.length > 0 && (
         <div className="mt-6 space-y-2">
@@ -136,12 +136,12 @@ export default function Login() {
               href={`/auth/oauth/${provider.id}`}
               className="flex w-full items-center justify-center rounded-md border border-border-strong px-4 py-2.5 text-sm font-medium text-ink-soft transition-colors hover:border-border-strong hover:text-ink"
             >
-              Continue with {provider.displayName}
+              {t("auth.login.continueWith", { provider: provider.displayName })}
             </a>
           ))}
           <div className="flex items-center gap-3 py-1">
             <div className="h-px flex-1 bg-border" />
-            <span className="text-xs text-ink-muted">or</span>
+            <span className="text-xs text-ink-muted">{t("auth.login.or")}</span>
             <div className="h-px flex-1 bg-border" />
           </div>
         </div>
@@ -149,18 +149,18 @@ export default function Login() {
 
       {!anyMethodEnabled && (
         <p className="mt-6 rounded-md border border-border bg-muted px-4 py-3 text-sm text-ink-soft">
-          No sign-in methods are enabled right now.
+          {t("auth.login.noMethods")}
         </p>
       )}
 
       {passwordLoginEnabled && (
         <Form method="post" className="mt-6 space-y-4">
           <CsrfField />
-          <Field label="Username" htmlFor="username">
+          <Field label={t("auth.field.username")} htmlFor="username">
             <Input id="username" name="username" autoComplete="username" required />
           </Field>
 
-          <Field label="Password" htmlFor="password">
+          <Field label={t("auth.field.password")} htmlFor="password">
             <Input
               id="password"
               name="password"
@@ -170,15 +170,15 @@ export default function Login() {
             />
           </Field>
 
-          {actionData?.error && <p className="text-sm text-danger">{actionData.error}</p>}
+          {actionError && <p className="text-sm text-danger" role="alert">{actionError}</p>}
 
           <Button type="submit" className="w-full">
-            Log in
+            {t("auth.login.submit")}
           </Button>
 
           <p className="text-right">
             <Link to="/auth/reset-password" className="text-sm text-primary hover:underline">
-              Forgot password?
+              {t("auth.login.forgot")}
             </Link>
           </p>
         </Form>
@@ -186,18 +186,16 @@ export default function Login() {
 
       {settings.credential.email && (
         <div className="mt-8 border-t border-border pt-6">
-          <h2 className="text-sm font-semibold text-ink-soft">Or continue with email</h2>
+          <h2 className="text-sm font-semibold text-ink-soft">{t("auth.login.emailHeading")}</h2>
 
-          {error && <p className="mt-3 text-sm text-danger">{ERROR_MESSAGES[error] ?? "Something went wrong."}</p>}
+          {queryError && <p className="mt-3 text-sm text-danger">{queryError}</p>}
 
           {emailSent ? (
             <Form method="post" action="/auth/verify-code" className="mt-4 space-y-4">
               <CsrfField />
-              <p className="text-sm text-ink-soft">
-                We sent a 6-digit code to <span className="font-medium text-ink">{email}</span>.
-              </p>
+              <p className="text-sm text-ink-soft">{t("auth.code.sentTo", { email })}</p>
               <input type="hidden" name="email" value={email} />
-              <Field label="Verification code" htmlFor="code">
+              <Field label={t("auth.field.code")} htmlFor="code">
                 <Input
                   id="code"
                   name="code"
@@ -209,18 +207,18 @@ export default function Login() {
                 />
               </Field>
               <Button type="submit" variant="secondary" className="w-full">
-                Verify and log in
+                {t("auth.login.verify")}
               </Button>
               <p className="text-center text-sm text-ink-muted">
                 <Link to="/login" className="hover:text-primary">
-                  Use a different email
+                  {t("auth.code.useDifferentEmail")}
                 </Link>
               </p>
             </Form>
           ) : (
             <Form method="post" action="/auth/request-code" className="mt-4 space-y-4">
               <CsrfField />
-              <Field label="Email" htmlFor="email">
+              <Field label={t("auth.field.email")} htmlFor="email">
                 <Input
                   id="email"
                   name="email"
@@ -231,7 +229,7 @@ export default function Login() {
                 />
               </Field>
               <Button type="submit" variant="secondary" className="w-full">
-                Send code
+                {t("auth.code.send")}
               </Button>
             </Form>
           )}
@@ -240,9 +238,9 @@ export default function Login() {
 
       {settings.credential.password && (
         <p className="mt-6 text-sm text-ink-soft">
-          No account yet?{" "}
+          {t("auth.login.noAccount")}{" "}
           <Link to="/register" className="font-medium text-primary hover:underline">
-            Create one
+            {t("auth.login.createOne")}
           </Link>
         </p>
       )}

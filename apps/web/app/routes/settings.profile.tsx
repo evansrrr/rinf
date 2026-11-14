@@ -2,6 +2,7 @@ import { redirect, useActionData, useLoaderData, useSubmit } from "react-router"
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
+import { useT } from "@rinf/i18n";
 import { Avatar, Button, Field, Input, Textarea } from "@rinf/ui";
 import { updateProfile } from "@rinf/plugin-auth";
 import { authSettings, currentUser } from "../plugins.server";
@@ -9,6 +10,7 @@ import { compressImage } from "../lib/image";
 import { avatarKeyFromUrl, isOwnAvatarUrl, validateAvatar } from "../lib/image.server";
 import { CsrfField } from "../components/CsrfField";
 import { requireCsrf } from "../lib/csrf";
+import { authErrorMessage } from "../lib/auth-errors";
 
 export async function loader({ request, context }: LoaderFunctionArgs) {
   const db = context.cloudflare.env.DB;
@@ -39,7 +41,7 @@ export async function action({ request, context }: ActionFunctionArgs) {
   if (avatar instanceof File && avatar.size > 0) {
     const bucket = env.AVATARS as R2Bucket | undefined;
     if (!bucket) {
-      return { error: "Avatar uploads are not enabled on this deployment." };
+      return { error: "avatar_disabled" };
     }
 
     // The browser compresses the image, but that is a client-side convenience —
@@ -78,6 +80,8 @@ export async function action({ request, context }: ActionFunctionArgs) {
 export default function ProfileSettings() {
   const { user, settings, avatarAvailable } = useLoaderData<typeof loader>();
   const actionData = useActionData<typeof action>();
+  const t = useT();
+  const error = authErrorMessage(t, actionData?.error);
   const submit = useSubmit();
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
@@ -104,14 +108,16 @@ export default function ProfileSettings() {
 
   return (
     <section>
-      <h2 className="text-lg font-semibold text-ink">Edit profile</h2>
+      <h2 className="text-lg font-semibold text-ink">{t("auth.profile.title")}</h2>
       <p className="mt-1 text-sm text-ink-soft">@{user.username}</p>
 
       <form onSubmit={handleSubmit} className="mt-6 space-y-6">
         <CsrfField />
         {avatarAvailable && (
           <div>
-            <label className="mb-2 block text-sm font-medium text-ink-soft">Avatar</label>
+            <label className="mb-2 block text-sm font-medium text-ink-soft">
+              {t("auth.profile.avatar")}
+            </label>
             <div className="flex items-center gap-4">
               <Avatar
                 name={user.displayName}
@@ -126,16 +132,14 @@ export default function ProfileSettings() {
                   onChange={handleFileChange}
                   className="block w-full text-sm text-ink-soft file:mr-3 file:rounded-md file:border-0 file:bg-primary-soft file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-primary-ink file:transition-colors hover:file:bg-primary hover:file:text-white"
                 />
-                <p className="mt-1 text-xs text-ink-faint">
-                  JPEG, PNG or WebP · up to 2 MB · resized in your browser.
-                </p>
+                <p className="mt-1 text-xs text-ink-faint">{t("auth.profile.avatarHint")}</p>
               </div>
             </div>
           </div>
         )}
 
         {settings.profile.nickname && (
-          <Field label="Display name" htmlFor="display_name">
+          <Field label={t("auth.profile.displayName")} htmlFor="display_name">
             <Input
               id="display_name"
               name="display_name"
@@ -145,14 +149,14 @@ export default function ProfileSettings() {
         )}
 
         {settings.profile.bio && (
-          <Field label="Bio" htmlFor="bio">
+          <Field label={t("auth.profile.bio")} htmlFor="bio">
             <Textarea id="bio" name="bio" rows={3} />
           </Field>
         )}
 
-        {actionData?.error && <p className="text-sm text-danger">{actionData.error}</p>}
+        {error && <p className="text-sm text-danger" role="alert">{error}</p>}
 
-        <Button type="submit">Save changes</Button>
+        <Button type="submit">{t("auth.profile.save")}</Button>
       </form>
     </section>
   );
