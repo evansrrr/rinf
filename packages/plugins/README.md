@@ -1,24 +1,28 @@
-# Plugins
+# Feature modules
 
-Optional feature plugins live here, one directory per plugin. The minimal
-installable system ships **no** plugins — only the core posting feature.
+One directory per feature module. The minimal installable system ships **none** of
+them — only the core posting feature in `packages/core` and `apps/web`.
 
-Planned plugins (each is a workspace package under `packages/plugins/`):
+These are **modules, not plugins**. The directory and package names are historical:
+there is no runtime discovery, no hot-loading and no third-party extension
+contract. A module is a workspace package that depends on `@rinf/core` in one
+direction and owns its tables, routes and tests. Adding one means adding a package
+and a line to the registry in `apps/web/app/plugins.server.ts`.
 
-| Plugin | Purpose | Depends on | Status |
+Modules (each is a workspace package under `packages/plugins/`):
+
+| Module | Purpose | Depends on | Status |
 |--------|---------|------------|--------|
 | `auth` | users, sessions, password + email-code login, tunable rate limiting, avatar upload, edit profile, super admin, anonymous-posting toggle | — | done |
 | `comments` | threaded comments on posts | `auth` | done |
-| `admin` | RBAC: identity groups (roles), fixed permission catalog, user assignment, super-admin dashboard, pre-publication review | `auth` | done |
+| `admin` | RBAC: identity groups (roles), fixed permission catalog, user assignment, super-admin dashboard, pre-publication review, reports and appeals | `auth` | done |
 | `markdown` | Markdown editor (with preview) and rendering for posts and comments | — | done |
 | `oauth` | OAuth / SSO login (GitHub, Google, OpenID Connect), deployer-configured | `auth` | done |
-| `moderation` | reports, appeal flow, review notifications | `admin` | planned |
+| `engagement` | likes, bookmarks, subscriptions | `auth` | done |
+| `notifications` | in-app notifications | `auth` | done |
 | `qq` | official QQ open-platform bot | — | planned |
 | `analytics` | visit and engagement statistics | — | planned |
 | `levels` | gamification / levels | `auth` | planned |
-
-Each plugin implements the `Plugin` interface exported by `@rinf/core` and is
-wired into the app's plugin registry at build time.
 
 ## auth
 

@@ -1,4 +1,4 @@
-export * from "./plugin";
+export * from "./module";
 export * from "./repository";
 export * from "./schema";
 export * from "./types";

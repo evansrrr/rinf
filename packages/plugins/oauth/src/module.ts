@@ -1,4 +1,4 @@
-import type { Plugin } from "@rinf/core";
+import type { RinfModule } from "@rinf/core";
 import { OAUTH_SCHEMA } from "./schema";
 
 /**
@@ -7,7 +7,7 @@ import { OAUTH_SCHEMA } from "./schema";
  * deployer via Worker environment variables and enabled per-provider through
  * `oauth.*.enabled` settings (all off by default).
  */
-export const oauthPlugin: Plugin = {
+export const oauthModule: RinfModule = {
   id: "oauth",
   name: "OAuth / SSO",
   version: "0.1.0",

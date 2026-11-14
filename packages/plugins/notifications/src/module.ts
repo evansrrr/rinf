@@ -1,4 +1,4 @@
-import type { Plugin } from "@rinf/core";
+import type { RinfModule } from "@rinf/core";
 import { NOTIFICATIONS_SCHEMA } from "./schema";
 
 /**
@@ -6,7 +6,7 @@ import { NOTIFICATIONS_SCHEMA } from "./schema";
  * plugins.server.ts) rather than through an event bus, keeping this plugin a
  * thin data layer: schema + repository only.
  */
-export const notificationsPlugin: Plugin = {
+export const notificationsModule: RinfModule = {
   id: "notifications",
   name: "Notifications",
   version: "0.1.0",

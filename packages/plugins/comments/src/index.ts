@@ -1,5 +1,4 @@
-export * from "./permissions";
-export * from "./plugin";
+export * from "./module";
 export * from "./repository";
 export * from "./schema";
 export * from "./settings";

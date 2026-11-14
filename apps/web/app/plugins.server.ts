@@ -2,11 +2,10 @@ import {
   applySchema,
   CORE_SCHEMA,
   D1SettingsStore,
-  EventBus,
-  PluginRegistry,
+  ModuleRegistry,
 } from "@rinf/core";
 import {
-  authPlugin,
+  authModule,
   getAuthSettings as readAuthSettings,
   getCurrentUser as readCurrentUser,
   getPostAuthors as readPostAuthors,
@@ -22,18 +21,18 @@ import {
 } from "@rinf/plugin-auth";
 import {
   CommentRepository,
-  commentsPlugin,
+  commentsModule,
   getCommentSettings as readCommentSettings,
   type CommentSettings,
 } from "@rinf/plugin-comments";
 import {
-  engagementPlugin,
+  engagementModule,
   EngagementRepository,
   type PostEngagement,
 } from "@rinf/plugin-engagement";
 import {
   NotificationRepository,
-  notificationsPlugin,
+  notificationsModule,
   type NewNotification,
 } from "@rinf/plugin-notifications";
 import {
@@ -42,11 +41,11 @@ import {
 } from "@rinf/plugin-markdown";
 import {
   getOAuthSettings as readOAuthSettings,
-  oauthPlugin,
+  oauthModule,
   type OAuthSettings,
 } from "@rinf/plugin-oauth";
 import {
-  adminPlugin,
+  adminModule,
   approvePost,
   assignRoleToUser,
   createAppeal,
@@ -80,14 +79,18 @@ import {
 } from "@rinf/plugin-admin";
 
 /**
- * Boots the plugin runtime: registers bundled plugins and applies their
- * schemas idempotently. Guarded by a module-level promise so concurrent
- * loaders/actions on a cold start only apply the schema once.
+ * Module assembly: applies the core schema, then the schema of every module that
+ * is enabled for this deployment, in registration order. Guarded by a module-level
+ * promise so concurrent loaders/actions on a cold start only apply it once.
  *
- * `auth.enabled` is a deployment-level flag: when disabled, the auth plugin is
- * not registered (so no user/session tables are created) and the account
- * system degrades to a pure-anonymous community. The admin plugin depends on
- * auth's `users` table, so it is only registered alongside auth.
+ * The file keeps its historical name (`plugins.server`) because every route
+ * imports from it; the directory names (`packages/plugins/*`) are kept for the
+ * same reason. These are modules in a modular monolith — see docs/PLAN.md §4.
+ *
+ * `auth.enabled` is a deployment-level flag: when disabled, the auth module is
+ * not registered (so no user/session tables are created) and the account system
+ * degrades to a pure-anonymous community. The admin module depends on auth's
+ * `users` table, so it is only registered alongside auth.
  */
 let bootPromise: Promise<void> | null = null;
 
@@ -100,22 +103,22 @@ export function boot(db: D1Database): Promise<void> {
       const settings = new D1SettingsStore(db);
       const authEnabled = (await readAuthSettings(settings)).enabled;
 
-      const registry = new PluginRegistry({ db, hooks: new EventBus(), settings });
+      const registry = new ModuleRegistry(db);
       if (authEnabled) {
-        registry.register(authPlugin);
-        registry.register(adminPlugin);
+        registry.register(authModule);
+        registry.register(adminModule);
         // OAuth owns oauth_accounts (references users), so it is registered only
         // alongside auth.
-        registry.register(oauthPlugin);
+        registry.register(oauthModule);
         // Engagement (likes/bookmarks/subscriptions) needs a signed-in user for
         // every relation, so it is registered only alongside auth.
-        registry.register(engagementPlugin);
+        registry.register(engagementModule);
         // Notifications reference a recipient user, so likewise auth-only.
-        registry.register(notificationsPlugin);
+        registry.register(notificationsModule);
       }
       // Comments owns its own schema and falls back to anonymous authorship, so
       // it stays registered even when the account system is disabled.
-      registry.register(commentsPlugin);
+      registry.register(commentsModule);
       await registry.init();
       await applySchema(db, registry.getSchema());
     })();

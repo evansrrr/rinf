@@ -1,5 +1,5 @@
 export * from "./accounts";
-export * from "./plugin";
+export * from "./module";
 export * from "./providers";
 export * from "./schema";
 export * from "./service";
