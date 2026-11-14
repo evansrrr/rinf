@@ -1,6 +1,7 @@
 import { Links, Meta, Outlet, Scripts, ScrollRestoration, useLoaderData } from "react-router";
 import type { LinksFunction, LoaderFunctionArgs } from "react-router";
 import { Navbar } from "./components/Navbar";
+import { RouteError } from "./components/RouteError";
 import {
   authSettings,
   currentUser,
@@ -9,9 +10,12 @@ import {
   unreadNotificationCount,
 } from "./plugins.server";
 import { csrfCookie, generateCsrfToken, readCsrfToken } from "./lib/csrf";
+import { rootMeta } from "./lib/meta";
 import appStylesHref from "./app.css?url";
 
 export const links: LinksFunction = () => [{ rel: "stylesheet", href: appStylesHref }];
+
+export const meta = rootMeta;
 
 export async function loader({ request, context }: LoaderFunctionArgs) {
   const db = context.cloudflare.env.DB;
@@ -32,9 +36,10 @@ export async function loader({ request, context }: LoaderFunctionArgs) {
     headers.set("Set-Cookie", csrfCookie(csrf, secure));
   }
 
-  return new Response(JSON.stringify({ user, settings, isAdmin, theme, unreadCount, csrf }), {
-    headers,
-  });
+  return new Response(
+    JSON.stringify({ user, settings, isAdmin, theme, unreadCount, csrf, nonce: context.nonce }),
+    { headers }
+  );
 }
 
 // Runs before first paint to avoid a flash of the wrong theme. Reads the
@@ -54,7 +59,7 @@ const themeInitScript = `(function () {
 })();`;
 
 export default function App() {
-  const { user, settings, isAdmin, theme, unreadCount } = useLoaderData<typeof loader>();
+  const { user, settings, isAdmin, theme, unreadCount, nonce } = useLoaderData<typeof loader>();
 
   return (
     <html lang="en" data-theme={theme} suppressHydrationWarning>
@@ -63,12 +68,38 @@ export default function App() {
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <Meta />
         <Links />
-        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        {/* Inline by necessity (it must run before first paint); the CSP nonce
+            is what allows it under `script-src 'nonce-…'`. */}
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
       <body className="min-h-screen bg-canvas text-ink antialiased">
         <Navbar user={user} settings={settings} isAdmin={isAdmin} unreadCount={unreadCount} />
         <Outlet />
         <ScrollRestoration />
+        <Scripts />
+      </body>
+    </html>
+  );
+}
+
+/**
+ * Last-resort boundary. Route-level boundaries (in the layout routes) handle
+ * child loader/action errors inside the shell; this one catches failures of the
+ * root loader itself and therefore has to render the whole document.
+ */
+export function ErrorBoundary() {
+  return (
+    <html lang="en">
+      <head>
+        <meta charSet="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Error · rinf</title>
+        <Links />
+      </head>
+      <body className="min-h-screen bg-canvas text-ink antialiased">
+        <div className="px-4 py-16">
+          <RouteError />
+        </div>
         <Scripts />
       </body>
     </html>

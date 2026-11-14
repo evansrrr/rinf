@@ -6,6 +6,13 @@ declare module "react-router" {
       env: Env;
       ctx: ExecutionContext;
     };
+    /**
+     * Per-request CSP nonce. Generated here, mirrored into the
+     * `Content-Security-Policy` header and into every inline script the document
+     * renders (React Router's `<Scripts />` / `<ScrollRestoration />` and our own
+     * theme bootstrap script).
+     */
+    nonce: string;
   }
 }
 
@@ -27,7 +34,10 @@ export default {
       }
       return new Response(object.body, {
         headers: {
+          // The content type is forced, so `nosniff` stops a browser from
+          // second-guessing it and treating an upload as anything but an image.
           "Content-Type": object.httpMetadata?.contentType ?? "image/jpeg",
+          "X-Content-Type-Options": "nosniff",
           "Cache-Control": "public, max-age=31536000, immutable",
         },
       });
@@ -35,6 +45,7 @@ export default {
 
     return requestHandler(request, {
       cloudflare: { env, ctx },
+      nonce: crypto.randomUUID().replace(/-/g, ""),
     });
   },
 } satisfies ExportedHandler<Env>;
