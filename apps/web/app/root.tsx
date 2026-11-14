@@ -67,7 +67,7 @@ export default function App() {
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <Meta />
-        <Links />
+        <Links nonce={nonce} />
         {/* Inline by necessity (it must run before first paint); the CSP nonce
             is what allows it under `script-src 'nonce-…'`. */}
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: themeInitScript }} />
@@ -75,8 +75,10 @@ export default function App() {
       <body className="min-h-screen bg-canvas text-ink antialiased">
         <Navbar user={user} settings={settings} isAdmin={isAdmin} unreadCount={unreadCount} />
         <Outlet />
-        <ScrollRestoration />
-        <Scripts />
+        {/* Every script React Router emits (the inline context payload and the
+            module entry) must carry the nonce or the policy blocks hydration. */}
+        <ScrollRestoration nonce={nonce} />
+        <Scripts nonce={nonce} />
       </body>
     </html>
   );
@@ -86,6 +88,11 @@ export default function App() {
  * Last-resort boundary. Route-level boundaries (in the layout routes) handle
  * child loader/action errors inside the shell; this one catches failures of the
  * root loader itself and therefore has to render the whole document.
+ *
+ * It renders no `<Scripts />` on purpose: the nonce reaches the layout through
+ * loader data, which is unavailable when the root loader is what failed, so the
+ * script bundle would be blocked by the CSP anyway. Everything here works
+ * without JavaScript — the links below are plain navigations.
  */
 export function ErrorBoundary() {
   return (
@@ -100,7 +107,6 @@ export function ErrorBoundary() {
         <div className="px-4 py-16">
           <RouteError />
         </div>
-        <Scripts />
       </body>
     </html>
   );

@@ -77,13 +77,12 @@ export function RouteError() {
         >
           Back to home
         </Link>
-        <button
-          type="button"
-          onClick={() => window.location.reload()}
-          className="text-sm text-ink-soft transition-colors hover:text-primary"
-        >
+        {/* An empty href resolves to the current URL, so this works as a plain
+            full-page reload even when the document never hydrated — which is the
+            case for the root boundary, whose scripts the CSP blocks. */}
+        <a href="" className="text-sm text-ink-soft transition-colors hover:text-primary">
           Reload page
-        </button>
+        </a>
       </div>
     </div>
   );
