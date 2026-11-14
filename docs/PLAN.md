@@ -228,15 +228,26 @@ Plugin dependency order: `auth` → `comments`, `moderation`, `admin`, `levels`;
 
 ### Dependencies
 
-- Automated dependency updates via Renovate/Dependabot with grouped PRs.
+- Automated dependency updates via Dependabot with grouped PRs
+  (`.github/dependabot.yml`): minor and patch bumps land as one weekly PR, majors
+  arrive individually.
 - Monthly review of outdated packages; pin critical deps.
 
 ### Security
 
 - Dependency scanning (Dependabot alerts, `npm audit` / `pnpm audit`).
-- CodeQL static analysis in CI.
+- CodeQL static analysis in CI (`.github/workflows/codeql.yml`).
 - Secrets live only in Cloudflare environment variables; `.env` is git-ignored.
 - Security disclosures via private report and a coordinated disclosure note.
+
+### Deployment
+
+- `main` is deployed by CI after lint, typecheck, tests and build pass
+  (`.github/workflows/ci.yml`). Deploys are serialised and never cancelled
+  mid-flight.
+- Requires `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repository secrets.
+  Absent token → the job logs a notice and skips, so forks stay green.
+- Schema is applied idempotently at startup, so a deploy needs no migration step.
 
 ### Community
 

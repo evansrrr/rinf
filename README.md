@@ -52,7 +52,9 @@ rinf/
 
 ## Getting started
 
-Prerequisites: Node.js 20+, [pnpm](https://pnpm.io) 9+.
+Prerequisites: Node.js 20+, [pnpm](https://pnpm.io) 12+. The exact pnpm version is
+pinned in `package.json` under `packageManager`; enable Corepack (`corepack enable`)
+and the right version is used automatically, locally and in CI.
 
 ```bash
 pnpm install    # install dependencies
@@ -74,6 +76,30 @@ All tables (posts, users, sessions, comments, roles, reports, …) are created
 idempotently at startup by each plugin's schema, so no manual migration step is
 required. The `apps/web/migrations/` directory is retained only for
 pre-existing deployments and is kept idempotent.
+
+### Continuous deployment
+
+`.github/workflows/ci.yml` verifies every push and pull request (lint, typecheck,
+tests, production build). On `main`, a second job deploys with
+[`cloudflare/wrangler-action`](https://github.com/cloudflare/wrangler-action)
+once the verification job passes.
+
+Configure two repository secrets to enable it:
+
+| Secret | Value |
+| --- | --- |
+| `CLOUDFLARE_API_TOKEN` | Token with the *Edit Cloudflare Workers* template |
+| `CLOUDFLARE_ACCOUNT_ID` | Account ID from the Cloudflare dashboard |
+
+Without `CLOUDFLARE_API_TOKEN` the deploy job logs a notice and exits successfully,
+so forks and fresh clones stay green. The storage binding is optional: a
+deployment with no `r2_buckets` entry simply has no avatar uploads, and the field
+is hidden.
+
+Dependency updates arrive through Dependabot (`.github/dependabot.yml`): minor and
+patch bumps are grouped into a single weekly PR, majors come one at a time.
+`codeql.yml` runs the standard JavaScript/TypeScript analysis on pushes, PRs and a
+weekly schedule.
 
 ### Super admin
 
