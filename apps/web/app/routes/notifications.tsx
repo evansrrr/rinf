@@ -153,7 +153,7 @@ export default function Notifications() {
   const { locale } = useI18n();
 
   return (
-    <main className="mx-auto max-w-2xl px-4 py-8">
+    <main id="main" className="mx-auto max-w-2xl px-4 py-8">
       <div className="mb-5 flex items-center justify-between">
         <h1 className="text-2xl font-bold text-ink">Notifications</h1>
         {unreadCount > 0 && (

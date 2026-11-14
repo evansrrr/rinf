@@ -93,7 +93,7 @@ export default function NewPost() {
           )}
         </Field>
 
-        {actionData?.error && <p className="text-sm text-danger">{actionData.error}</p>}
+        {actionData?.error && <p className="text-sm text-danger" role="alert">{actionData.error}</p>}
 
         <div className="flex items-center gap-3">
           <Button type="submit">Publish</Button>

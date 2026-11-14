@@ -60,7 +60,7 @@ export default function Moderation() {
   const { posts, authors } = useLoaderData<typeof loader>();
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-8">
+    <main id="main" className="mx-auto max-w-3xl px-4 py-8">
       <h1 className="text-2xl font-bold text-ink">Moderation</h1>
       <p className="mt-1 text-sm text-ink-soft">
         Review posts before they go live. Approved posts are published; rejected posts are hidden.

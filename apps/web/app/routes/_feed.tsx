@@ -9,7 +9,7 @@ export default function FeedLayout() {
       <aside className="hidden w-[220px] shrink-0 xl:block">
         <LeftSidebar />
       </aside>
-      <main className="min-w-0 flex-1">
+      <main id="main" className="min-w-0 flex-1">
         <Outlet />
       </main>
       <aside className="hidden w-[300px] shrink-0 lg:block">
@@ -23,7 +23,7 @@ export default function FeedLayout() {
 export function ErrorBoundary() {
   return (
     <div className="mx-auto flex max-w-[1280px] gap-6 px-4 py-6">
-      <main className="min-w-0 flex-1">
+      <main id="main" className="min-w-0 flex-1">
         <RouteError />
       </main>
     </div>

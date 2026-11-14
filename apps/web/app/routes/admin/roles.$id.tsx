@@ -87,7 +87,7 @@ export default function EditRole() {
       </div>
 
       {actionData && "error" in actionData && (
-        <p className="text-sm text-danger">{actionData.error}</p>
+        <p className="text-sm text-danger" role="alert">{actionData.error}</p>
       )}
 
       <form method="post" className="flex max-w-md items-end gap-3">

@@ -76,7 +76,7 @@ export default function ModerationAppeals() {
   const { appeals, users, posts } = useLoaderData<typeof loader>();
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-8">
+    <main id="main" className="mx-auto max-w-3xl px-4 py-8">
       <h1 className="text-2xl font-bold text-ink">Appeals</h1>
       <p className="mt-1 text-sm text-ink-soft">
         Authors can appeal a post removal. Approving restores the post; rejecting keeps it removed.

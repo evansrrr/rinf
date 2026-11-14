@@ -3,6 +3,7 @@ import type { LinksFunction, LoaderFunctionArgs } from "react-router";
 import { I18nProvider } from "@rinf/i18n";
 import { Navbar } from "./components/Navbar";
 import { RouteError } from "./components/RouteError";
+import { SkipLink } from "./components/SkipLink";
 import {
   authSettings,
   currentUser,
@@ -94,6 +95,7 @@ export default function App() {
           <script nonce={nonce} dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         </head>
         <body className="min-h-screen bg-canvas text-ink antialiased">
+          <SkipLink />
           <Navbar
             user={user}
             settings={settings}

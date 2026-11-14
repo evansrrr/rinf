@@ -58,7 +58,7 @@ export default function Appeal() {
   const actionData = useActionData<typeof action>();
 
   return (
-    <main className="mx-auto max-w-md px-4 py-12">
+    <main id="main" className="mx-auto max-w-md px-4 py-12">
       <h1 className="text-2xl font-bold text-ink">Appeal removal</h1>
       <p className="mt-2 truncate text-sm text-ink-soft">“{title}”</p>
       <p className="mt-3 text-sm text-ink-muted">
@@ -82,7 +82,7 @@ export default function Appeal() {
         </Field>
 
         {actionData && "error" in actionData && (
-          <p className="text-sm text-danger">{actionData.error}</p>
+          <p className="text-sm text-danger" role="alert">{actionData.error}</p>
         )}
 
         <Button type="submit">Submit appeal</Button>

@@ -32,7 +32,7 @@ export default function NewRole() {
           <Input id="name" name="name" required placeholder="e.g. Moderator" />
         </Field>
 
-        {actionData?.error && <p className="text-sm text-danger">{actionData.error}</p>}
+        {actionData?.error && <p className="text-sm text-danger" role="alert">{actionData.error}</p>}
 
         <Button type="submit">Create</Button>
       </form>

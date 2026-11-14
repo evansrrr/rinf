@@ -85,7 +85,7 @@ export default function ModerationReports() {
   const { reports, reporters, targets } = useLoaderData<typeof loader>();
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-8">
+    <main id="main" className="mx-auto max-w-3xl px-4 py-8">
       <h1 className="text-2xl font-bold text-ink">Reports</h1>
       <p className="mt-1 text-sm text-ink-soft">
         Review user reports. Reported content stays visible until you act — removing it is your

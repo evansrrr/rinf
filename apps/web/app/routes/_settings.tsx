@@ -18,7 +18,7 @@ export default function SettingsLayout() {
   const t = useT();
 
   return (
-    <main className="mx-auto max-w-2xl px-4 py-8">
+    <main id="main" className="mx-auto max-w-2xl px-4 py-8">
       <h1 className="text-2xl font-bold text-ink">{t("settings.title")}</h1>
 
       <nav className="mt-4 flex flex-wrap gap-1 border-b border-border">
@@ -49,7 +49,7 @@ export default function SettingsLayout() {
 /** Settings pages redirect to /login when signed out; anything else renders here. */
 export function ErrorBoundary() {
   return (
-    <main className="mx-auto max-w-2xl px-4 py-16">
+    <main id="main" className="mx-auto max-w-2xl px-4 py-16">
       <RouteError />
     </main>
   );

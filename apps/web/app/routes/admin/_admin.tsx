@@ -33,7 +33,7 @@ export default function AdminLayout() {
   const t = useT();
 
   return (
-    <main className="mx-auto max-w-5xl px-4 py-8">
+    <main id="main" className="mx-auto max-w-5xl px-4 py-8">
       <h1 className="text-2xl font-bold text-ink">{t("admin.title")}</h1>
       <p className="mt-1 text-sm text-ink-soft">{t("admin.signedInAs", { username: user.username })}</p>
 
@@ -66,7 +66,7 @@ export default function AdminLayout() {
 /** A non-admin hitting /admin gets a 403 here rather than a bare error page. */
 export function ErrorBoundary() {
   return (
-    <main className="mx-auto max-w-5xl px-4 py-16">
+    <main id="main" className="mx-auto max-w-5xl px-4 py-16">
       <RouteError />
     </main>
   );

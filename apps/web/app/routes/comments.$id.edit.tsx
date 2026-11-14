@@ -60,7 +60,7 @@ export default function EditComment() {
   const actionData = useActionData<typeof action>();
 
   return (
-    <main className="mx-auto max-w-2xl px-4 py-8">
+    <main id="main" className="mx-auto max-w-2xl px-4 py-8">
       <h1 className="mb-6 text-2xl font-bold text-ink">Edit comment</h1>
 
       <Form method="post" className="space-y-4">
@@ -87,7 +87,7 @@ export default function EditComment() {
         </Field>
 
         {actionData && "error" in actionData && (
-          <p className="text-sm text-danger">{actionData.error}</p>
+          <p className="text-sm text-danger" role="alert">{actionData.error}</p>
         )}
 
         <div className="flex items-center gap-3">
