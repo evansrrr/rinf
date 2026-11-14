@@ -1,6 +1,10 @@
 import { NavLink, Outlet, redirect, useLoaderData } from "react-router";
 import type { LoaderFunctionArgs } from "react-router";
+import { RouteError } from "../../components/RouteError";
+import { pageMeta } from "../../lib/meta";
 import { currentUser, superAdmin } from "../../plugins.server";
+
+export const meta = pageMeta("Admin", "Site administration and moderation.");
 
 export async function loader({ request, context }: LoaderFunctionArgs) {
   const db = context.cloudflare.env.DB;
@@ -52,6 +56,15 @@ export default function AdminLayout() {
       <div className="mt-6">
         <Outlet />
       </div>
+    </main>
+  );
+}
+
+/** A non-admin hitting /admin gets a 403 here rather than a bare error page. */
+export function ErrorBoundary() {
+  return (
+    <main className="mx-auto max-w-5xl px-4 py-16">
+      <RouteError />
     </main>
   );
 }

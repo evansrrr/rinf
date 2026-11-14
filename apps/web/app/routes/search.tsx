@@ -4,6 +4,9 @@ import { PostRepository } from "@rinf/core";
 import { PostCard } from "@rinf/ui";
 import { markdownToPlainText } from "@rinf/plugin-markdown";
 import { markdownSettings, postAuthors, postStats } from "../plugins.server";
+import { pageMeta } from "../lib/meta";
+
+export const meta = pageMeta("Search");
 
 export async function loader({ request, context }: LoaderFunctionArgs) {
   const db = context.cloudflare.env.DB;

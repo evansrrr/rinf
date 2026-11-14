@@ -10,6 +10,9 @@ import {
   postAuthors,
 } from "../plugins.server";
 import { requireModerator } from "./admin/guards.server";
+import { pageMeta } from "../lib/meta";
+
+export const meta = pageMeta("Moderation queue");
 import { CsrfField } from "../components/CsrfField";
 import { requireCsrf } from "../lib/csrf";
 

@@ -1,5 +1,5 @@
 import { Link, useLoaderData } from "react-router";
-import type { LoaderFunctionArgs } from "react-router";
+import type { LoaderFunctionArgs, MetaFunction } from "react-router";
 import { PostRepository } from "@rinf/core";
 import { Avatar, PostCard } from "@rinf/ui";
 import { markdownToPlainText } from "@rinf/plugin-markdown";
@@ -10,6 +10,11 @@ import {
   postStats,
   userProfile,
 } from "../plugins.server";
+import { SITE_NAME } from "../lib/meta";
+
+export const meta: MetaFunction<typeof loader> = ({ data }) => [
+  { title: data ? `${data.user.displayName} (@${data.user.username}) · ${SITE_NAME}` : SITE_NAME },
+];
 
 export async function loader({ params, request, context }: LoaderFunctionArgs) {
   const db = context.cloudflare.env.DB;

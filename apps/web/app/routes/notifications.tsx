@@ -10,6 +10,9 @@ import {
   usersById,
 } from "../plugins.server";
 import { CsrfField } from "../components/CsrfField";
+import { pageMeta } from "../lib/meta";
+
+export const meta = pageMeta("Notifications");
 import { requireCsrf } from "../lib/csrf";
 
 interface NotificationItem {

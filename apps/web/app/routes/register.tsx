@@ -5,6 +5,9 @@ import { createSession, registerUser, sessionCookie } from "@rinf/plugin-auth";
 import { authSettings } from "../plugins.server";
 import { CsrfField } from "../components/CsrfField";
 import { requireCsrf } from "../lib/csrf";
+import { pageMeta } from "../lib/meta";
+
+export const meta = pageMeta("Create account");
 
 const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 30;
 

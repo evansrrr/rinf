@@ -1,4 +1,8 @@
 import { NavLink, Outlet } from "react-router";
+import { RouteError } from "../components/RouteError";
+import { pageMeta } from "../lib/meta";
+
+export const meta = pageMeta("Settings");
 
 const links = [
   { to: "/settings/profile", label: "Profile" },
@@ -34,6 +38,15 @@ export default function SettingsLayout() {
       <div className="mt-6">
         <Outlet />
       </div>
+    </main>
+  );
+}
+
+/** Settings pages redirect to /login when signed out; anything else renders here. */
+export function ErrorBoundary() {
+  return (
+    <main className="mx-auto max-w-2xl px-4 py-16">
+      <RouteError />
     </main>
   );
 }

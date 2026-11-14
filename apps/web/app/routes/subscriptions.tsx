@@ -5,6 +5,9 @@ import { PostCard } from "@rinf/ui";
 import { markdownToPlainText } from "@rinf/plugin-markdown";
 import { EngagementRepository } from "@rinf/plugin-engagement";
 import { currentUser, markdownSettings, postAuthors, postStats } from "../plugins.server";
+import { pageMeta } from "../lib/meta";
+
+export const meta = pageMeta("Subscriptions");
 
 export async function loader({ request, context }: LoaderFunctionArgs) {
   const db = context.cloudflare.env.DB;

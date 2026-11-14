@@ -4,6 +4,9 @@ import { PostRepository } from "@rinf/core";
 import { Avatar, PostCard } from "@rinf/ui";
 import { markdownToPlainText } from "@rinf/plugin-markdown";
 import { markdownSettings, postAuthors, postStats } from "../plugins.server";
+import { pageMeta } from "../lib/meta";
+
+export const meta = pageMeta("Home", "The latest posts from the community.");
 
 export async function loader({ context }: LoaderFunctionArgs) {
   const db = context.cloudflare.env.DB;
