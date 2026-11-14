@@ -1,15 +1,15 @@
 # rinf — Project Plan
 
-> Status: **Phase 5 (moderation) — complete; basic forum capabilities (post/comment edit + report review), Markdown editor, and OAuth/SSO plugins done** · Last updated: 2026-11-12
+> Status: **Phase 5 (moderation) — complete; basic forum capabilities (post/comment edit + report review), Markdown editor, and OAuth/SSO modules done** · Last updated: 2026-11-15
 
 ## 1. Overview
 
 rinf is an open-source, self-hostable community platform for schools — forum,
 bulletin board, and confession wall — designed to run entirely on the
-Cloudflare free tier. Its defining property is a **plugin-first** architecture:
-the minimal installable system supports only *posting*, while authentication,
-comments, moderation, admin identity, GitHub integration, QQ bot, analytics,
-and levels are all optional plugins.
+Cloudflare free tier. Its defining property is a **small core with feature
+modules**: the minimal installable system supports only *posting*, while
+authentication, comments, moderation, admin identity, GitHub integration, QQ bot,
+analytics, and levels are separate packages wired in at build time.
 
 ### Goals
 
@@ -17,24 +17,24 @@ and levels are all optional plugins.
   for school students.
 - Run at zero hosting cost on Cloudflare's free tier (Workers, Pages, D1, R2,
   Cron Triggers, Workers AI).
-- Keep a tiny, stable core with a clean plugin contract so features are added
-  independently and non-disruptively.
+- Keep a tiny, stable core with a one-way dependency into it, so features are
+  added as separate packages.
 
 ### Non-goals
 
 - Not a Rails/Docker monolith like [forem](https://github.com/forem/forem); we
   do not reuse forem code (it is AGPL and coupled to PostgreSQL/Redis/
   Elasticsearch). We only take inspiration from the DEV aesthetic.
-- Not a runtime (hot-swappable) plugin loader; plugins are wired at build time
+- Not a runtime (hot-swappable) extension loader; modules are wired at build time
   for simplicity and reliability.
 
 ## 2. Principles
 
 1. **Lightweight & fast** — serverless-only, minimal dependencies.
 2. **Simple & beautiful** — a clean UI inspired by DEV / forem.
-3. **Plugin-first** — the core is intentionally small; features are plugins.
+3. **Modular** — the core is intentionally small; features are separate packages.
 4. **Free to run** — zero hosting cost within Cloudflare's free tier.
-5. **Reliable** — compile-time modularity, strong typing, no runtime plugin
+5. **Reliable** — compile-time modularity, strong typing, no runtime module
    isolation complexity.
 
 ## 3. Framework decision
@@ -46,9 +46,9 @@ Rationale:
 - A forum is an *application* (forms, comments, moderation, admin, gamification)
   rather than a content site. React Router 7 provides SSR plus full client
   interactivity with a mature data-loading and form-action model.
-- Plugin **UI slots** (injecting a comment section, admin panels, level badges)
-  map naturally onto React's component model and React Router's nested routes.
-  Astro's island model would require a separate island mount per slot.
+- The forum is one composition of shared components — a post card that also shows
+  a comment count, a post page with a comment section below it. React Router's
+  nested routes express that directly, with no slot registry in between.
 - A single Workers application serves both SSR and API, the simplest Cloudflare
   deployment.
 - dev.to is itself migrating to Preact (React family), so its aesthetic maps
@@ -58,80 +58,79 @@ Rationale:
 pages and accept an island per interactive feature. Better for read-heavy,
 content-first sites; a full forum leans app-like, favoring React Router 7.
 Switching would only affect `apps/web` and the client-side slot mechanism; the
-core and plugin contract are unaffected.
+core and module boundaries are unaffected.
 
 ## 4. Architecture
 
-### 4.1 Core vs. plugins
+### 4.1 Core vs. modules
 
-The **core** owns only:
+This is a **modular monolith**. There is no runtime plugin loading, no discovery,
+and no public extension contract — the earlier design notes described one, but it
+was never built, and that gap is now closed in the honest direction instead of the
+aspirational one.
 
-- The `posts` data model (create / list / read).
-- The **plugin registry**, **event bus**, **permission** skeleton, and
-  **settings** store.
+The **core** (`packages/core`) owns:
 
-Everything else is a plugin. Because the core knows nothing about users,
-posts are anonymous by default; the `auth` plugin later introduces users,
-sessions, and authorship via its own migration and by subscribing to the
-`post.created` event.
+- The `posts` data model (create / list / read / search).
+- The post schema and the indexes that back it.
+- Settings storage, D1 typing, permission types, and the small module registry.
 
-### 4.2 Plugin contract
+Everything else lives in `packages/plugins/<name>`. The directory and package
+names are historical and kept to avoid a rename that would touch every import
+without changing behaviour; they are **modules**, not plugins.
 
-A plugin lives in `packages/plugins/<name>` and implements:
+A module is a workspace package that may depend on `@rinf/core` (never the other
+way round) and owns its own tables, routes, and tests. Modules are not isolated
+from each other: `comments` reads `posts.author_id`, `notifications` is called
+from the comment action, `admin` owns the permission catalog the whole app checks
+against. That coupling is deliberate and visible in the imports, which is the
+point of a modular monolith over a plugin system.
+
+### 4.2 Module shape
+
+A module lives in `packages/plugins/<name>` and implements:
 
 ```ts
-interface Plugin {
+interface RinfModule {
   id: string
   name: string
   version: string
-  init(ctx: PluginContext): void | Promise<void>
+  init(ctx: ModuleContext): void | Promise<void>
 }
 
-interface PluginContext {
+interface ModuleContext {
   db: D1Database
-  hooks: Hooks                        // subscribe / emit events
-  registerRoute(r: Route): void       // server API routes
-  registerPermission(p: Permission): void
-  registerSchema(sql: string): void   // D1 migration SQL
-  registerSlot(s: Slot): void         // client UI slot
-  settings: SettingsStore
+  registerSchema(sql: string): void   // DDL applied in registration order
 }
 ```
 
-### 4.3 Event bus / hooks
+That is the whole contract. The registry does exactly two things: it collects DDL
+in registration order (order matters — `user_roles` references `users`) and it
+rejects a duplicate `id` loudly. Routes are files under `apps/web/app/routes`,
+permissions come from the admin catalog, and UI is ordinary React composition.
 
-The core emits domain events; plugins subscribe without touching core code:
+### 4.3 Cross-module work
 
-| Event | Emitted when |
-|-------|--------------|
-| `post.created` | a post is created |
-| `post.updated` | a post is edited |
-| `post.deleted` | a post is removed |
-| `post.published` | a post passes moderation |
+There is no event bus. Earlier plans described one (`post.created` and friends,
+with `auth` subscribing to attach authorship), but nothing ever emitted or
+subscribed, and the coupling it was meant to hide is a foreign key.
+
+Cross-module work is a direct call: the comment action calls
+`notifyCommentCreated`, the post page calls `userPermissions`. This keeps the
+call graph in the editor and in `grep`. Introduce events only when a second
+consumer appears for the same signal — until then a bus is an indirection with no
+reader.
 
 ### 4.4 Permissions
 
-The core defines permission points; plugins register and enforce them:
+One source of truth: `PERMISSION_CATALOG` in `packages/plugins/admin`, plus
+`DEFAULT_PERMISSIONS` for what every signed-in member holds. Roles grant
+additional entries from that fixed catalog; the super admin implicitly holds all
+of them. Enforcement happens in the route or action that owns the object, via
+`requireSuperAdmin` / `requireModerator` / `userHasPermission`.
 
-| Permission | Owner |
-|------------|-------|
-| `post:create` | core |
-| `post:read` | core |
-| `post:delete` | core |
-| `post:moderate` | moderation plugin |
-| `user:manage` | admin plugin |
-| `comment:create` | comments plugin |
-
-### 4.5 UI slots
-
-The core layout exposes named slots; plugins register components into them:
-
-- `post.card.footer` — e.g. comment count, reactions
-- `post.page.bottom` — comment section
-- `navigation` — nav entries
-- `user.menu` — profile menu items
-- `settings.panel` — settings sections
-- `admin.dashboard` — admin widgets
+The catalog is deliberately not extensible at runtime: a permission that no route
+checks is a lie in an admin UI.
 
 ### 4.6 Data model (core)
 
@@ -146,7 +145,7 @@ CREATE TABLE posts (
 );
 ```
 
-The `auth` plugin later adds `users`, `sessions`, and an `author_id` column on
+The `auth` module later adds `users`, `sessions`, and an `author_id` column on
 `posts` (nullable, backfilled for anonymous posts).
 
 ## 5. Repository structure
@@ -156,7 +155,7 @@ rinf/
 ├── apps/
 │   └── web/                  # React Router 7 app (deployable Workers app)
 ├── packages/
-│   ├── core/                 # posts model, plugin registry, event bus, permissions, settings
+│   ├── core/                 # posts model, module registry, permissions, settings
 │   ├── ui/                   # shared forem-style design system (Tailwind)
 │   └── plugins/
 │       ├── auth/             # later
@@ -195,7 +194,7 @@ monorepo grows.)
 | **6. admin** | RBAC: identity groups, fixed permission catalog, super-admin dashboard | Governance |
 | **7. integrations** | github, qq bot, analytics, levels | Ecosystem & gamification |
 
-Plugin dependency order: `auth` → `comments`, `moderation`, `admin`, `levels`;
+Module dependency order: `auth` → `comments`, `moderation`, `admin`, `levels`;
 `github`, `qq`, `analytics` are largely independent.
 
 ## 7. Development workflow
@@ -217,13 +216,13 @@ Plugin dependency order: `auth` → `comments`, `moderation`, `admin`, `levels`;
 ### Versioning & releases
 
 - [SemVer](https://semver.org/): `vMAJOR.MINOR.PATCH` (e.g. `v0.1.0`).
-- The project is pre-1.0, so `0.x` carries no stability guarantees; the plugin
-  contract may still change between minors.
+- The project is pre-1.0, so `0.x` carries no stability guarantees; the module
+  interface may still change between minors.
 - **Slow release cadence**: releases are cut when a milestone is stable, not on
   a fixed schedule. Pre-releases (`v0.1.0-rc.0`) may be tagged for testing.
 - Releases are tagged on GitHub with an auto-generated changelog from
   Conventional Commits.
-- Breaking changes to the plugin contract bump `MINOR` while in `0.x`, and
+- Breaking changes to the module interface bump `MINOR` while in `0.x`, and
   `MAJOR` after `1.0.0`.
 
 ### Dependencies
@@ -253,7 +252,7 @@ Plugin dependency order: `auth` → `comments`, `moderation`, `admin`, `levels`;
 
 - Issue templates (bug / feature) and a PR template.
 - `CONTRIBUTING.md` and `CODE_OF_CONDUCT.md` are enforced.
-- A documentation site (optional, later) for install and plugin-authoring guides.
+- A documentation site (optional, later) for install and module-authoring guides.
 
 ### Health metrics
 
@@ -268,7 +267,7 @@ Plugin dependency order: `auth` → `comments`, `moderation`, `admin`, `levels`;
 | Free-tier limits (100k req/day, D1 5GB) | Fine for school scale; document upgrade path |
 | Custom domain cost (~$1-2/yr) | Use free `*.pages.dev` subdomain, or a cheap domain |
 | Official QQ bot requires entity verification & limited to group/channel | Acceptable; cannot post to personal QZone (a NapCat/OneBot plugin could be added later if ever needed) |
-| Framework swap (React Router 7 ↔ Astro) | Isolated to `apps/web`; core/plugin contract unaffected |
+| Framework swap (React Router 7 ↔ Astro) | Isolated to `apps/web`; core and modules unaffected |
 
 ## 10. Definition of done (MVP)
 

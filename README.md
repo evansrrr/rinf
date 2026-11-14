@@ -2,7 +2,7 @@
 
 A lightweight, fast, and modular community platform for schools — forum, bulletin board, and confession wall — built to run entirely on the Cloudflare free tier.
 
-> **Status:** pre-alpha — the posting core, account system (auth), comments, moderation, admin/RBAC, Markdown editor, and OAuth/SSO login are implemented. QQ bot, analytics, and levels are upcoming plugins.
+> **Status:** pre-alpha — the posting core, account system (auth), comments, moderation, admin/RBAC, Markdown editor, and OAuth/SSO login are implemented. QQ bot, analytics, and levels are upcoming modules.
 
 ## What is rinf?
 
@@ -11,15 +11,15 @@ rinf is an open-source, self-hostable community system designed for school stude
 - **Forum / bulletin board** — public boards, posts, and tags
 - **Confession wall (表白墙)** — anonymous posting with pre-publication review
 
-The platform is **plugin-first**: the minimal installable system supports only *posting*. Authentication, comments, moderation, admin identity, GitHub integration, QQ bot, analytics, and levels are all optional plugins developed on top of the core.
+The platform is a **modular monolith**: a small core that owns posting, plus separate packages for everything else. Authentication, comments, moderation, admin identity, GitHub integration, QQ bot, analytics, and levels each live in their own package and are wired in at build time. There is no runtime plugin loading and no third-party extension contract — see [Architecture](docs/PLAN.md#4-architecture).
 
 ## Principles
 
 - **Lightweight & fast** — runs entirely on serverless (Cloudflare Workers, D1, R2)
 - **Simple & beautiful** — a clean UI inspired by the DEV / forem aesthetic
-- **Plugin-first** — a tiny core; every feature beyond posting is a plugin
+- **Modular** — a tiny core; every feature beyond posting is its own package
 - **Free to run** — zero hosting cost on Cloudflare's free tier
-- **Reliable** — compile-time modular architecture, no runtime plugin loading
+- **Reliable** — compile-time composition, strong typing, no runtime loading
 
 ## Stack
 
@@ -39,9 +39,9 @@ rinf/
 ├── apps/
 │   └── web/                 # React Router 7 application (deployable Workers app)
 ├── packages/
-│   ├── core/                # data model, plugin registry, event bus, permissions
+│   ├── core/                # data model, module registry, permissions, settings
 │   ├── ui/                  # shared UI components (forem-style design system)
-│   └── plugins/             # optional feature plugins (auth, comments, ...)
+│   └── plugins/             # feature modules (auth, comments, admin, ...)
 ├── docs/
 ├── .github/
 ├── README.md
@@ -73,7 +73,7 @@ The web app stores data in a Cloudflare D1 database bound as `DB`:
 4. `pnpm deploy` to ship to Cloudflare Workers.
 
 All tables (posts, users, sessions, comments, roles, reports, …) are created
-idempotently at startup by each plugin's schema, so no manual migration step is
+idempotently at startup by each module's schema, so no manual migration step is
 required. The `apps/web/migrations/` directory is retained only for
 pre-existing deployments and is kept idempotent.
 
@@ -126,7 +126,7 @@ Wrangler creates the DNS record and the TLS certificate automatically on the
 next `pnpm deploy`. Enabling a custom domain disables the `*.workers.dev` URL
 unless `workers_dev` is explicitly set to `true`.
 
-Optional capabilities (feature-flagged in the `auth` plugin):
+Optional capabilities (feature-flagged in the `auth` module):
 
 - **Avatars** — create an R2 bucket (`wrangler r2 bucket create rinf-avatars`); it is
   bound as `AVATARS` in `wrangler.jsonc`. Avatars are compressed client-side with a
