@@ -1,5 +1,8 @@
 import { Link } from "react-router";
+import { useT } from "@rinf/i18n";
 import { UserNav, type AuthSettings, type PublicUser } from "@rinf/plugin-auth";
+import { LocaleSwitcher } from "./LocaleSwitcher";
+import { MobileMenu } from "./MobileMenu";
 
 export interface NavbarProps {
   user: PublicUser | null;
@@ -9,9 +12,18 @@ export interface NavbarProps {
 }
 
 export function Navbar({ user, settings, isAdmin = false, unreadCount = 0 }: NavbarProps) {
+  const t = useT();
+
   return (
     <header className="sticky top-0 z-10 border-b border-border bg-surface">
-      <div className="mx-auto flex h-14 max-w-[1280px] items-center gap-4 px-4">
+      <div className="mx-auto flex h-14 max-w-[1280px] items-center gap-3 px-4 sm:gap-4">
+        <MobileMenu
+          user={user}
+          settings={settings}
+          isAdmin={isAdmin}
+          unreadCount={unreadCount}
+        />
+
         <Link to="/" className="flex shrink-0 items-center gap-2">
           <span className="flex h-7 w-7 items-center justify-center rounded-md bg-primary text-sm font-bold text-white">
             r
@@ -42,8 +54,8 @@ export function Navbar({ user, settings, isAdmin = false, unreadCount = 0 }: Nav
             <input
               type="search"
               name="q"
-              placeholder="Search..."
-              aria-label="Search"
+              placeholder={t("common.searchPlaceholder")}
+              aria-label={t("common.search")}
               className="h-9 w-full rounded-md border border-border-strong pl-9 pr-3 text-sm placeholder:text-ink-faint focus:border-primary focus:outline-none"
             />
           </div>
@@ -54,9 +66,11 @@ export function Navbar({ user, settings, isAdmin = false, unreadCount = 0 }: Nav
             <Link
               to="/notifications"
               aria-label={
-                unreadCount > 0 ? `Notifications, ${unreadCount} unread` : "Notifications"
+                unreadCount > 0
+                  ? t("common.notificationsUnread", { count: unreadCount })
+                  : t("common.notifications")
               }
-              title="Notifications"
+              title={t("common.notifications")}
               className="relative flex h-9 w-9 items-center justify-center rounded-md text-ink-soft transition-colors hover:bg-muted hover:text-ink"
             >
               <svg
@@ -78,11 +92,13 @@ export function Navbar({ user, settings, isAdmin = false, unreadCount = 0 }: Nav
             </Link>
           )}
 
+          <LocaleSwitcher className="hidden sm:flex" />
+
           <Link
             to="/posts/new"
-            className="rounded-md border border-primary px-4 py-2 text-sm font-medium text-primary transition-colors hover:bg-primary hover:text-white"
+            className="hidden whitespace-nowrap rounded-md border border-primary px-4 py-2 text-sm font-medium text-primary transition-colors hover:bg-primary hover:text-white sm:block"
           >
-            Create Post
+            {t("common.createPost")}
           </Link>
 
           <UserNav user={user} settings={settings} isAdmin={isAdmin} />
