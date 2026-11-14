@@ -18,4 +18,10 @@ export interface D1PreparedStatementLike {
 
 export interface D1DatabaseLike {
   prepare(query: string): D1PreparedStatementLike;
+  /**
+   * Runs several statements in a single round trip (D1's `batch`). Optional so
+   * that the lightweight fakes used in unit tests can omit it; callers must
+   * fall back to sequential execution when it is absent.
+   */
+  batch?<T = unknown>(statements: D1PreparedStatementLike[]): Promise<D1Result<T>[]>;
 }

@@ -12,6 +12,10 @@ describe("CORE_SCHEMA", () => {
   it("creates the settings table", () => {
     expect(CORE_SCHEMA).toMatch(/CREATE TABLE IF NOT EXISTS settings\s*\(/);
   });
+
+  it("indexes the feed query (status + created_at) so listing is not a full scan", () => {
+    expect(CORE_SCHEMA).toMatch(/CREATE INDEX IF NOT EXISTS idx_posts_status_created/);
+  });
 });
 
 describe("applySchema", () => {
@@ -54,6 +58,91 @@ describe("applySchema", () => {
     const { db, executed } = makeDb([]);
 
     await applySchema(db as never, "ALTER TABLE posts ADD COLUMN author_id TEXT;");
+
+    expect(executed).toEqual(["ALTER TABLE posts ADD COLUMN author_id TEXT"]);
+  });
+});
+
+describe("applySchema batching", () => {
+  function makeBatchDb(options: { batchThrows?: boolean } = {}) {
+    const batched: string[][] = [];
+    const executed: string[] = [];
+    const db = {
+      prepare(query: string) {
+        return {
+          query,
+          async all() {
+            return { results: [] };
+          },
+          async first() {
+            return null;
+          },
+          async run() {
+            executed.push(query);
+            return {};
+          },
+          bind() {
+            return this;
+          },
+        };
+      },
+      async batch(statements: Array<{ query: string }>) {
+        if (options.batchThrows) throw new Error("batch does not accept DDL");
+        batched.push(statements.map((statement) => statement.query));
+        return [];
+      },
+    };
+    return { db, batched, executed };
+  }
+
+  it("sends consecutive statements as one batch instead of N queries", async () => {
+    const { db, batched, executed } = makeBatchDb();
+
+    await applySchema(
+      db as never,
+      "CREATE TABLE a (id TEXT); CREATE TABLE b (id TEXT); CREATE INDEX i ON a (id);"
+    );
+
+    expect(batched).toEqual([
+      ["CREATE TABLE a (id TEXT)", "CREATE TABLE b (id TEXT)", "CREATE INDEX i ON a (id)"],
+    ]);
+    expect(executed).toEqual([]);
+  });
+
+  it("keeps the ALTER before a following index on the new column", async () => {
+    const { db, executed } = makeBatchDb();
+
+    await applySchema(
+      db as never,
+      [
+        "CREATE TABLE posts (id TEXT)",
+        "ALTER TABLE posts ADD COLUMN author_id TEXT",
+        "CREATE INDEX i ON posts (author_id)",
+      ].join(";")
+    );
+
+    expect(executed).toEqual([
+      "CREATE TABLE posts (id TEXT)",
+      "ALTER TABLE posts ADD COLUMN author_id TEXT",
+      "CREATE INDEX i ON posts (author_id)",
+    ]);
+  });
+
+  it("falls back to sequential runs when batch rejects the statements", async () => {
+    const { db, executed } = makeBatchDb({ batchThrows: true });
+
+    await applySchema(db as never, "CREATE TABLE a (id TEXT); CREATE TABLE b (id TEXT);");
+
+    expect(executed).toEqual(["CREATE TABLE a (id TEXT)", "CREATE TABLE b (id TEXT)"]);
+  });
+
+  it("strips -- comments so a commented ALTER is still detected", async () => {
+    const { db, executed } = makeBatchDb();
+
+    await applySchema(
+      db as never,
+      "-- adds the column\nALTER TABLE posts ADD COLUMN author_id TEXT;"
+    );
 
     expect(executed).toEqual(["ALTER TABLE posts ADD COLUMN author_id TEXT"]);
   });
