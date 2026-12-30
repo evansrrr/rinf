@@ -1,22 +1,21 @@
 # Feature modules
 
-One directory per feature module. The minimal installable system ships **none** of
-them — only the core posting feature in `packages/core` and `apps/web`.
+One directory per feature module. Modules are workspace packages compiled into
+the API Worker at build time. There is no runtime discovery, hot-loading, or
+third-party extension contract; rinf is a modular monolith.
 
-These are **modules, not plugins**. The directory and package names are historical:
-there is no runtime discovery, no hot-loading and no third-party extension
-contract. A module is a workspace package that depends on `@rinf/core` in one
-direction and owns its tables, routes and tests. Adding one means adding a package
-and a line to the registry in `apps/web/app/plugins.server.ts`.
+A module depends on `@rinf/core` in one direction and owns its tables, data
+layer, and tests. The HTTP/OpenAPI routes that compose modules live in
+`apps/api/src/routes`, and shared DTOs live in `packages/contracts`.
 
-Modules (each is a workspace package under `packages/plugins/`):
+Modules (workspace packages under `packages/plugins/`):
 
 | Module | Purpose | Depends on | Status |
-|--------|---------|------------|--------|
-| `auth` | users, sessions, password + email-code login, tunable rate limiting, avatar upload, edit profile, super admin, anonymous-posting toggle | — | done |
-| `comments` | threaded comments on posts | `auth` | done |
-| `admin` | RBAC: identity groups (roles), fixed permission catalog, user assignment, super-admin dashboard, pre-publication review, reports and appeals | `auth` | done |
-| `markdown` | Markdown editor (with preview) and rendering for posts and comments | — | done |
+| --- | --- | --- | --- |
+| `auth` | users, sessions, password + email-code login, tunable rate limiting, avatar upload, profile, sessions, account deletion, super admin, anonymous-posting toggle | — | done |
+| `comments` | one-level reply comments on posts | `auth` | done |
+| `admin` | RBAC roles, fixed permission catalog, user assignment, pre-publication review, reports and appeals | `auth` | done |
+| `markdown` | safe server-side Markdown rendering and plain-text excerpts | — | done |
 | `oauth` | OAuth / SSO login (GitHub, Google, OpenID Connect), deployer-configured | `auth` | done |
 | `engagement` | likes, bookmarks, subscriptions | `auth` | done |
 | `notifications` | in-app notifications | `auth` | done |
@@ -26,7 +25,7 @@ Modules (each is a workspace package under `packages/plugins/`):
 
 ## auth
 
-The account system is a feature-flag-driven plugin: `username` is the only
+The account system is a feature-flag-driven module: `username` is the only
 mandatory field, and every other capability (nickname, bio, avatar, user page,
 credential method, OAuth connector, anonymous posting) is toggled by a
 `SettingsStore` key under the `auth.*` namespace. Credentials are modelled as a
@@ -40,17 +39,18 @@ Implemented capabilities:
 - **Email verification codes** (`auth.credential.email`) — passwordless login via
   a one-time code sent through Resend (`RESEND_API_KEY`). Requests are rate
   limited per email and per IP (`auth.verification.rate_limit`).
-- **Profile fields** (`auth.profile.nickname` / `.bio` / `.avatar`) — edit on the
-  `/settings/profile` page.
-- **Avatar upload** — stored in R2 (`AVATARS` binding), compressed client-side
-  with a selectable tier (`auth.profile.avatar_compression`).
-- **User page** (`auth.profile.user_page`) — public `/users/:username`.
+- **Profile fields** (`auth.profile.nickname` / `.bio` / `.avatar`) — updated
+  through the account API.
+- **Avatar upload** — stored in R2 (`AVATARS` binding); validated server-side
+  by size and file signature (JPEG, PNG, WebP, max 2 MB). Client-side
+  compression is a frontend concern.
+- **User page** (`auth.profile.user_page`) — public profile and user-posts API.
 - **Anonymous posting** (`auth.anonymous_posting`) — allow or require sign-in to
   post.
 - **Master switch** (`auth.enabled`) — when disabled the account system is not
   registered and the site degrades to a pure-anonymous community.
 - **Session management** — list active sessions and revoke individual sessions
-  or all other devices from `/settings/sessions`.
+  or all other devices through the account API.
 - **Account deletion** (`auth.deletion.purge_content`) — delete an account while
   either anonymizing (default) or purging its posts and comments.
 - **Super admin** — a deployer-configured account (`RINF_ADMIN_USERNAME` /
@@ -73,43 +73,43 @@ ordinary privileges are granted by assigning users to **identity groups**
 - **Default permissions** — every signed-in user holds the `:own` permissions
   (create/edit/delete their own posts and comments) without any role.
 - **Identity groups** — create, rename, delete roles; assign permissions and
-  members; manage users from `/admin`.
+  members; manage users via `/api/v1/admin/*`.
 - **Pre-publication review** (`moderation.pre_publish_review`, default off) —
   when enabled, new posts are held as `pending` until a `post:moderate` holder
-  approves them in the `/moderation` queue.
+  approves them in the moderation queue.
 - **Reports** — users report posts/comments; moderators resolve (remove the
-  content) or dismiss reports from `/moderation/reports`.
+  content) or dismiss reports via `/api/v1/moderation/reports/*`.
 - **Post/comment deletion** — soft-delete posts (`post:delete:own` / `:any`) and
   hard-delete comments (`comment:delete:own` / `:own_post` / `:any`), enforced
   through the RBAC permission check.
 
 ## comments
 
-Threaded comments on posts, rendered as top-level comments plus one level of
-replies. Authorship is resolved through the `auth` plugin's user resolver.
-Comments require sign-in by default, toggleable via `comments.allow_anonymous`.
-Comments can be deleted by their author, the post author (own post), or a
-`comment:delete:any` / `comment:delete:own` holder.
+Comments on posts, modelled as top-level comments plus one level of replies.
+Authorship is resolved through the `auth` module's user resolver. Comments
+require sign-in by default, toggleable via `comments.allow_anonymous`. Comments
+can be deleted by their author, the post author (own post), or a
+`comment:delete:any` holder.
 
 ## markdown
 
-A capability plugin: it registers no schema, permissions, or routes. It
-provides a Markdown renderer (`renderMarkdown` / `markdownToPlainText`), a
-`MarkdownEditor` component with Write/Preview tabs, and the `markdown.enabled`
-setting (default off). When disabled, the site keeps the plain-text editor and
-verbatim rendering.
+A capability module: it registers no schema, permissions, or routes. It
+provides a server-side Markdown renderer (`renderMarkdown` /
+`markdownToPlainText`) used by the API to produce `contentHtml` and excerpts,
+and the `markdown.enabled` setting (default off). When disabled, the API
+escapes plain text instead of rendering Markdown.
 
 - **Safe by default** — the renderer uses `html: false` (raw HTML is escaped)
   and a link-protocol allowlist that blocks `javascript:`, `data:`, and other
-  dangerous schemes, so rendered output is safe for `dangerouslySetInnerHTML`.
+  dangerous schemes, so rendered output is safe to insert as HTML.
 - **Server-side rendering** — post bodies and comment text are rendered on the
   server; card excerpts are reduced to plain text via `markdownToPlainText`.
-- **Decoupled from comments** — the `comments` plugin accepts an optional
-  `renderContent` / `EditorComponent` prop, so it never depends on `markdown`.
+- **Decoupled from comments** — rendering is applied by the API route layer, so
+  the `comments` module never depends on `markdown`.
 
 ## oauth
 
-OAuth / SSO login as an optional plugin. It implements the authorization-code
+OAuth / SSO login as an optional module. It implements the authorization-code
 flow for three providers — GitHub, Google, and a generic OpenID Connect SSO —
 all sharing one code path. Every provider is **disabled by default** and must be
 turned on in two steps:
@@ -119,7 +119,8 @@ turned on in two steps:
    - Google: `OAUTH_GOOGLE_CLIENT_ID` / `OAUTH_GOOGLE_CLIENT_SECRET`
    - OIDC SSO: `OAUTH_OIDC_ISSUER` / `OAUTH_OIDC_CLIENT_ID` / `OAUTH_OIDC_CLIENT_SECRET`
 2. **Enable it** via `oauth.github.enabled` / `oauth.google.enabled` /
-   `oauth.oidc.enabled` (the super admin can toggle these under `/admin/settings`).
+   `oauth.oidc.enabled` (the super admin can toggle these through
+   `PATCH /api/v1/admin/settings`).
 
 - **CSRF-safe** — each login emits a random `state`, stored hashed in D1, and
   validated on the callback before the code is exchanged.
@@ -131,5 +132,6 @@ turned on in two steps:
 - **OIDC discovery** — the SSO provider discovers its endpoints from the
   issuer's `.well-known/openid-configuration`.
 
-Routes: `GET /auth/oauth/:provider` starts the flow; `GET /auth/oauth/:provider/callback`
-completes it.
+API routes: `GET /api/v1/auth/oauth/{provider}/start` returns the authorization
+URL; `GET /api/v1/auth/oauth/{provider}/callback` completes the flow and
+redirects back to the validated `returnTo`.

@@ -50,8 +50,10 @@ docs(plan): update roadmap milestones
 
 1. Keep PRs focused on a single change.
 2. Reference a related issue when one exists.
-3. Ensure `pnpm lint`, `pnpm typecheck`, and `pnpm test` pass.
-4. Update documentation when you change the plugin contract or public API.
+3. Ensure `pnpm lint`, `pnpm typecheck`, `pnpm test`, and `pnpm build` pass.
+4. Update documentation when you change the module contract or public API, and
+   run `pnpm openapi` to regenerate `docs/api/openapi.json` when routes or
+   contracts change.
 5. Request a review and respond to feedback.
 
 ## Issues
