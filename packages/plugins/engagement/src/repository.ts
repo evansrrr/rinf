@@ -105,7 +105,13 @@ export class EngagementRepository {
     offset: number
   ): Promise<T[]> {
     const result = await this.db
-      .prepare(`SELECT * FROM ${table} WHERE user_id = ? ORDER BY created_at DESC LIMIT ? OFFSET ?`)
+      .prepare(
+        `SELECT * FROM ${table}
+         WHERE user_id = ?
+           AND post_id IN (SELECT id FROM posts WHERE status = 'published')
+         ORDER BY created_at DESC, post_id DESC
+         LIMIT ? OFFSET ?`
+      )
       .bind(userId, limit, offset)
       .all<T>();
     return result.results;

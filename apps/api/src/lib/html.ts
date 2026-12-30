@@ -26,5 +26,5 @@ export function contentToHtml(content: string, markdownEnabled: boolean): string
 export function toExcerpt(content: string): string {
   const plain = markdownToPlainText(content);
   if (plain.length <= EXCERPT_MAX_CHARS) return plain;
-  return `${plain.slice(0, EXCERPT_MAX_CHARS).trimEnd()}…`;
+  return `${plain.slice(0, EXCERPT_MAX_CHARS - 1).trimEnd()}…`;
 }

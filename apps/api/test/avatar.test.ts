@@ -67,10 +67,10 @@ describe("avatar uploads", () => {
     expect(uploaded.status).toBe(200);
     const account = await jsonOf(uploaded);
     expect(account.user.avatarUrl).toMatch(
-      new RegExp(`^${API_ORIGIN}/avatars/${alice.id}/\\d+\\.png$`)
+      new RegExp(`^${API_ORIGIN}/avatars/${alice.id}/\\d+-[0-9a-f-]+\\.png$`)
     );
     const firstKey = [...bucket.objects.keys()][0];
-    expect(firstKey).toMatch(new RegExp(`^${alice.id}/\\d+\\.png$`));
+    expect(firstKey).toMatch(new RegExp(`^${alice.id}/\\d+-[0-9a-f-]+\\.png$`));
 
     const served = await worker.fetch(
       new Request(`${API_ORIGIN}/avatars/${firstKey}`),
@@ -94,6 +94,15 @@ describe("avatar uploads", () => {
     expect(bucket.objects.has(firstKey)).toBe(false);
     expect(bucket.objects.size).toBe(1);
 
+    // Replacing with the same format must produce a fresh immutable URL.
+    const secondKey = [...bucket.objects.keys()][0];
+    const third = await jsonOf(await upload(client, JPEG_BYTES, "b.jpg", "image/jpeg"));
+    const thirdKey = [...bucket.objects.keys()][0];
+    expect(third.user.avatarUrl).not.toBe(second.user.avatarUrl);
+    expect(thirdKey).not.toBe(secondKey);
+    expect(bucket.objects.has(secondKey)).toBe(false);
+    expect(bucket.objects.size).toBe(1);
+
     const missing = await worker.fetch(
       new Request(`${API_ORIGIN}/avatars/${alice.id}/missing.png`),
       env,
@@ -101,7 +110,20 @@ describe("avatar uploads", () => {
     );
     expect(missing.status).toBe(404);
 
+    const malformed = await worker.fetch(
+      new Request(`${API_ORIGIN}/avatars/%E0%A4%A`),
+      env,
+      {} as ExecutionContext
+    );
+    expect(malformed.status).toBe(404);
+
     const profile = await jsonOf(await client.request("GET", "/api/v1/users/alice"));
-    expect(profile.user.avatarUrl).toBe(second.user.avatarUrl);
+    expect(profile.user.avatarUrl).toBe(third.user.avatarUrl);
+
+    const deleted = await client.request("DELETE", "/api/v1/me", {
+      json: { confirm: "alice" },
+    });
+    expect(deleted.status).toBe(200);
+    expect(bucket.objects.size).toBe(0);
   });
 });

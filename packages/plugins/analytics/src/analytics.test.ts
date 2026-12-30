@@ -96,8 +96,10 @@ describe("AnalyticsRepository", () => {
 
   it("builds a zero-filled summary from aggregated totals", async () => {
     const now = Date.UTC(2026, 0, 10, 12);
-    const db = new FakeDb((query) => {
-      if (query.includes("WHERE day >= ? GROUP BY metric")) {
+    const calls: Array<{ query: string; values: unknown[] }> = [];
+    const db = new FakeDb((query, values) => {
+      calls.push({ query, values });
+      if (query.includes("WHERE day >= ? AND day <= ?") && query.includes("GROUP BY metric")) {
         return {
           results: [
             { metric: "page_view", total: 5 },
@@ -123,6 +125,11 @@ describe("AnalyticsRepository", () => {
     const summary = await repo.summary(3, now);
 
     expect(summary.range).toEqual({ from: "2026-01-08", to: "2026-01-10", days: 3 });
+    expect(calls.filter((call) => call.query.includes("day <= ?")).map((call) => call.values)).toEqual([
+      ["2026-01-08", "2026-01-10"],
+      ["2026-01-08", "2026-01-10"],
+      ["2026-01-08", "2026-01-10", 10],
+    ]);
     expect(summary.totals).toEqual({ pageViews: 5, postViews: 3 });
     expect(summary.daily).toEqual([
       { day: "2026-01-08", pageViews: 0, postViews: 0 },

@@ -119,9 +119,13 @@ DDL in registration order (`user_roles` references `users`) and rejects a
 duplicate `id` loudly. HTTP/OpenAPI routes are files under
 `apps/api/src/routes/<domain>.ts`, and shared DTOs are in `packages/contracts`.
 
-Modules can be conditional on deployment settings: when `auth.enabled` is
-false, the boot sequence registers only `comments` (plus core), so the
-deployment degrades to a pure-anonymous community.
+All module schemas are installed at boot regardless of the current feature
+flags, so a deployment can switch modes (for example, enabling `auth.enabled`
+or `analytics.enabled` later) against the same database. Runtime behaviour
+stays gated by the settings: when `auth.enabled` is false, account-dependent
+endpoints and capabilities are disabled even though their tables exist, and
+the deployment behaves as a pure-anonymous community with comments and
+settings-gated analytics.
 
 ### 4.3 Cross-module work
 
@@ -181,8 +185,9 @@ CREATE TABLE posts (
 
 The `auth` module adds `users`, `sessions`, `author_id` (nullable, backfilled
 for anonymous posts), verification/OAuth tables; `comments`, `admin`,
-`engagement`, and `notifications` add their own tables. All schema is applied
-idempotently at boot (or from `apps/api/migrations` for pre-existing
+`engagement`, `notifications`, and `analytics` (`analytics_daily` rollups keyed
+by `(day, metric, post_id)` with a `count`) add their own tables. All schema is
+applied idempotently at boot (or from `apps/api/migrations` for pre-existing
 deployments).
 
 ## 5. Repository structure
@@ -198,7 +203,7 @@ rinf/
 ├── packages/
 │   ├── contracts/            # Zod DTOs, error codes, OpenAPI schemas
 │   ├── core/                 # posts model, settings, rate limits, module registry
-│   └── plugins/              # auth, comments, admin, markdown, oauth, engagement, notifications
+│   └── plugins/              # auth, comments, admin, markdown, oauth, engagement, notifications, analytics
 ├── docs/
 │   ├── ai/FRONTEND_GUIDE.md  # frontend integration guide for AI assistants
 │   ├── api/openapi.json      # generated OpenAPI 3.1 document
@@ -229,10 +234,10 @@ Tooling: **pnpm workspaces**, **TypeScript** (strict), **ESLint** + **Prettier**
 | **5. moderation** | pre-publication review queue, reports, appeals, post/comment deletion | Confession-wall flow |
 | **6. admin** | RBAC: identity groups, fixed permission catalog, super-admin API | Governance |
 | **7. API extraction** | Hono + OpenAPI Worker, `packages/contracts`, CSRF/CORS hardening, frontend removal, AI frontend guide | Backend-only v1 API |
-| **8. integrations** | qq bot, analytics, levels | Ecosystem & gamification |
+| **8. integrations** | qq bot, analytics (shipped as `@rinf/plugin-analytics`), levels | Ecosystem & gamification |
 
 Module dependency order: `auth` → `comments`, `moderation`, `admin`, `levels`;
-`github`, `qq`, `analytics` are largely independent.
+`github`, `qq`, and `analytics` are largely independent.
 
 ## 7. Development workflow
 

@@ -12,9 +12,15 @@ export interface OAuthStateInfo {
  * reads the database cannot replay it. Returns the raw state to embed in the
  * authorization URL.
  */
-export async function createOAuthState(db: D1DatabaseLike, redirectTo: string): Promise<string> {
+export async function createOAuthState(
+  db: D1DatabaseLike,
+  redirectTo: string,
+  browserBinding: string
+): Promise<string> {
   const state = crypto.randomUUID().replace(/-/g, "") + crypto.randomUUID().replace(/-/g, "");
-  const stateHash = await sha256(state);
+  // Bind the state to the browser that initiated the flow: a callback without
+  // the matching cookie secret cannot consume it (prevents login CSRF).
+  const stateHash = await sha256(`${state}\n${browserBinding}`);
   await db
     .prepare(
       "INSERT INTO oauth_states (id, state_hash, redirect_to, expires_at, created_at) VALUES (?, ?, ?, ?, ?)"
@@ -27,10 +33,11 @@ export async function createOAuthState(db: D1DatabaseLike, redirectTo: string): 
 /** Consumes (validates and deletes) a state, returning the stored redirect target. */
 export async function consumeOAuthState(
   db: D1DatabaseLike,
-  state: string
+  state: string,
+  browserBinding: string
 ): Promise<OAuthStateInfo | null> {
-  if (!state) return null;
-  const stateHash = await sha256(state);
+  if (!state || !browserBinding) return null;
+  const stateHash = await sha256(`${state}\n${browserBinding}`);
   const row = await db
     .prepare("SELECT * FROM oauth_states WHERE state_hash = ? AND expires_at > ?")
     .bind(stateHash, Date.now())

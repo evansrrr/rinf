@@ -21,6 +21,22 @@ export const recordAnalyticsViewRequestSchema = z
         example: "00000000-0000-0000-0000-000000000000",
       }),
   })
+  .superRefine((value, ctx) => {
+    if (value.metric === "page_view" && value.postId !== undefined) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["postId"],
+        message: "postId must be omitted for page_view.",
+      });
+    }
+    if (value.metric === "post_view" && !value.postId) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["postId"],
+        message: "postId is required for post_view.",
+      });
+    }
+  })
   .openapi("RecordAnalyticsViewRequest");
 
 export const adminAnalyticsQuerySchema = z.object({

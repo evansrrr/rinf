@@ -57,25 +57,6 @@ export const apiErrorCodeSchema = z
     description: "Stable machine-readable error code. Branch on this, not on the message.",
   });
 
-export const apiErrorSchema = z
-  .object({
-    error: z.object({
-      code: apiErrorCodeSchema,
-      message: z.string().openapi({
-        description: "Human-readable English message for developers and fallback display.",
-      }),
-      details: z
-        .unknown()
-        .optional()
-        .openapi({ description: "Optional structured context (e.g. validation issues)." }),
-    }),
-  })
-  .openapi("ApiError", {
-    description: "Every non-2xx JSON response uses this envelope.",
-  });
-
-export type ApiErrorBody = z.infer<typeof apiErrorSchema>;
-
 /** Shape of one field-level validation issue in `error.details`. */
 export const validationIssueSchema = z
   .object({
@@ -84,3 +65,32 @@ export const validationIssueSchema = z
     code: z.string().optional(),
   })
   .openapi("ValidationIssue");
+
+/** Shape of `error.details` on rate-limited responses. */
+export const retryMetadataSchema = z
+  .object({
+    retryAfterSeconds: z.number().int().min(0),
+  })
+  .openapi("RetryMetadata");
+
+export const apiErrorSchema = z
+  .object({
+    error: z.object({
+      code: apiErrorCodeSchema,
+      message: z.string().openapi({
+        description: "Human-readable English message for developers and fallback display.",
+      }),
+      details: z
+        .union([z.array(validationIssueSchema), retryMetadataSchema])
+        .optional()
+        .openapi({
+          description:
+            "Optional structured context: validation issues on 400 validation_failed, or retry metadata on 429 rate_limited.",
+        }),
+    }),
+  })
+  .openapi("ApiError", {
+    description: "Every non-2xx JSON response uses this envelope.",
+  });
+
+export type ApiErrorBody = z.infer<typeof apiErrorSchema>;

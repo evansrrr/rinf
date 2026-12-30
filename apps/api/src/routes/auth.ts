@@ -32,6 +32,7 @@ import {
   recordVerificationRequest,
   registerUser,
   resetPassword,
+  syncSuperAdminCredential,
   type AuthErrorCode,
   type PublicUser,
 } from "@rinf/plugin-auth";
@@ -44,7 +45,16 @@ import {
 } from "@rinf/plugin-oauth";
 import { sendVerificationCode } from "../email";
 import { ApiError, featureDisabled, notFound } from "../errors";
-import { clearSessionCookie, csrfCookie, generateCsrfToken, sessionCookieValue } from "../lib/cookies";
+import {
+  clearOauthStateCookie,
+  clearSessionCookie,
+  csrfCookie,
+  generateCsrfToken,
+  OAUTH_STATE_COOKIE,
+  oauthStateCookie,
+  readCookie,
+  sessionCookieValue,
+} from "../lib/cookies";
 import { allowedOrigins, validateReturnTo } from "../lib/origins";
 import type { ApiApp } from "../openapi";
 import { apiPath, jsonResponse, standardErrors } from "../openapi";
@@ -313,9 +323,8 @@ export function registerAuthRoutes(api: ApiApp): void {
     }
 
     const settings = await authSettings(db);
+    if (!settings.credential.password) throw featureDisabled("Password login is disabled.");
     const ip = clientIp(raw);
-    // Keep the deployer-managed super admin in sync before authenticating.
-    await reconcileSuperAdmin(db, env.RINF_ADMIN_USERNAME ?? null);
 
     if (settings.login.rateLimit) {
       const limit = await checkLoginRateLimit(db, username, ip, {
@@ -334,13 +343,28 @@ export function registerAuthRoutes(api: ApiApp): void {
       }
     }
 
-    if (env.RINF_ADMIN_USERNAME && env.RINF_ADMIN_PASSWORD) {
-      const [usernameMatches, passwordMatches] = await Promise.all([
-        constantTimeEqual(username, env.RINF_ADMIN_USERNAME),
-        constantTimeEqual(password, env.RINF_ADMIN_PASSWORD),
-      ]);
-      if (usernameMatches && passwordMatches) {
-        const admin = await ensureSuperAdmin(db, username, password);
+    const adminUsername = env.RINF_ADMIN_USERNAME?.trim() || null;
+    const adminPassword = env.RINF_ADMIN_PASSWORD || null;
+    const hasAdminCredentials = Boolean(adminUsername && adminPassword);
+    // Keep the deployer-managed super admin in sync before authenticating. Only
+    // treat the admin as configured when both halves of the credential exist.
+    await reconcileSuperAdmin(db, hasAdminCredentials ? adminUsername : null);
+
+    if (adminUsername && adminPassword) {
+      const submittedAdmin =
+        username.toLowerCase() === adminUsername.toLowerCase();
+      if (submittedAdmin) {
+        // Reserve the configured username from normal password login. A failed
+        // comparison never falls through to the stored database hash, and
+        // rotating the env secret only takes effect on a successful sign-in.
+        if (!(await constantTimeEqual(password, adminPassword))) {
+          await recordLoginAttempt(db, username, ip, false);
+          throw new ApiError(401, "invalid_credentials", "Incorrect username or password.");
+        }
+        // Synchronize the stored hash and revoke old sessions when the
+        // deployer rotated the password secret.
+        await syncSuperAdminCredential(db, adminUsername, adminPassword);
+        const admin = await ensureSuperAdmin(db, adminUsername, adminPassword);
         const token = await createSession(db, admin.id);
         c.header("Set-Cookie", sessionCookieValue(token, raw, env));
         const viewer = await buildViewer(db, publicUserFromRow(admin), c.get("publicOrigin"));
@@ -475,7 +499,16 @@ export function registerAuthRoutes(api: ApiApp): void {
 
     const redirectUri = `${c.get("publicOrigin")}/api/v1/auth/oauth/${provider.id}/callback`;
     const returnTo = validateReturnTo(c.req.valid("query").returnTo, env);
-    const authorizeUrl = await startOAuth(db, provider, config, redirectUri, returnTo);
+    const browserBinding = generateCsrfToken();
+    const authorizeUrl = await startOAuth(
+      db,
+      provider,
+      config,
+      redirectUri,
+      returnTo,
+      browserBinding
+    );
+    c.header("Set-Cookie", oauthStateCookie(browserBinding, c.req.raw, env));
     return c.json({ authorizeUrl }, 200);
   });
 
@@ -492,19 +525,26 @@ export function registerAuthRoutes(api: ApiApp): void {
     if (!config) throw notFound("OAuth provider is not configured.");
 
     const redirectUri = `${c.get("publicOrigin")}/api/v1/auth/oauth/${provider.id}/callback`;
-    const result = await completeOAuth(db, provider, config, new URL(c.req.url), redirectUri);
+    const browserBinding = readCookie(c.req.raw, OAUTH_STATE_COOKIE) ?? "";
+    const result = await completeOAuth(
+      db,
+      provider,
+      config,
+      new URL(c.req.url),
+      redirectUri,
+      browserBinding
+    );
     if (!result.ok) {
       const frontendOrigin = allowedOrigins(env)[0] ?? c.get("publicOrigin");
       const location = `${frontendOrigin}/login?error=${encodeURIComponent(result.error)}`;
-      return c.redirect(location, 302);
+      const headers = new Headers({ Location: location });
+      headers.append("Set-Cookie", clearOauthStateCookie(c.req.raw, env));
+      return new Response(null, { status: 302, headers });
     }
 
-    return new Response(null, {
-      status: 302,
-      headers: {
-        Location: result.redirectTo,
-        "Set-Cookie": sessionCookieValue(result.token, c.req.raw, env),
-      },
-    });
+    const headers = new Headers({ Location: result.redirectTo });
+    headers.append("Set-Cookie", sessionCookieValue(result.token, c.req.raw, env));
+    headers.append("Set-Cookie", clearOauthStateCookie(c.req.raw, env));
+    return new Response(null, { status: 302, headers });
   });
 }

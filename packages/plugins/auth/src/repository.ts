@@ -78,11 +78,14 @@ export class UserRepository {
   /** Lists users, most recent first, with an optional username prefix filter. */
   async list(limit = 100, offset = 0, usernamePrefix?: string): Promise<UserRow[]> {
     if (usernamePrefix) {
+      // Treat `_` and `%` as literal username characters so the prefix filter
+      // cannot turn into a wildcard scan.
+      const escaped = usernamePrefix.replace(/[\\%_]/g, "\\$&");
       const result = await this.db
         .prepare(
-          "SELECT * FROM users WHERE username LIKE ? ORDER BY created_at DESC LIMIT ? OFFSET ?"
+          "SELECT * FROM users WHERE username LIKE ? ESCAPE '\\' ORDER BY created_at DESC, id ASC LIMIT ? OFFSET ?"
         )
-        .bind(`${usernamePrefix}%`, limit, offset)
+        .bind(`${escaped}%`, limit, offset)
         .all<UserRow>();
       return result.results;
     }

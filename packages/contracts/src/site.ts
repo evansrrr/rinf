@@ -66,7 +66,7 @@ export const siteCapabilitiesSchema = z
       }),
     }),
     uploads: z.object({
-      avatarMaxBytes: z.number().int().positive().openapi({ example: 2097152 }),
+      avatarMaxBytes: z.number().int().min(1).openapi({ example: 2097152 }),
     }),
   })
   .openapi("SiteCapabilities");

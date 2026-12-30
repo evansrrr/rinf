@@ -30,7 +30,7 @@ import {
   type Report,
 } from "@rinf/plugin-admin";
 import { CommentRepository } from "@rinf/plugin-comments";
-import { forbidden, invalidField, notFound } from "../errors";
+import { conflict, forbidden, invalidField, notFound } from "../errors";
 import { requireModerator, requireUser, type ApiContext } from "../guards";
 import { apiPath, jsonResponse, standardErrors, type ApiApp } from "../openapi";
 import { serializeModerationPost, serializeUserSummary, toIso } from "../serializers";
@@ -302,8 +302,8 @@ export function registerModerationRoutes(api: ApiApp): void {
     const id = c.req.valid("param").id;
     const before = await new PostRepository(db).get(id);
     if (!before) throw notFound("Post not found.");
-
-    await approvePost(db, id);
+    if (before.status !== "pending") throw conflict("Post is no longer pending review.");
+    if (!(await approvePost(db, id))) throw conflict("Post is no longer pending review.");
     await notifyModerationDecision(db, {
       postId: id,
       postAuthorId: before.author_id ?? null,
@@ -320,8 +320,8 @@ export function registerModerationRoutes(api: ApiApp): void {
     const id = c.req.valid("param").id;
     const before = await new PostRepository(db).get(id);
     if (!before) throw notFound("Post not found.");
-
-    await rejectPost(db, id);
+    if (before.status !== "pending") throw conflict("Post is no longer pending review.");
+    if (!(await rejectPost(db, id))) throw conflict("Post is no longer pending review.");
     await notifyModerationDecision(db, {
       postId: id,
       postAuthorId: before.author_id ?? null,
@@ -391,7 +391,10 @@ export function registerModerationRoutes(api: ApiApp): void {
     const db = c.get("db");
     const report = await getReport(db, c.req.valid("param").id);
     if (!report) throw notFound("Report not found.");
-
+    if (report.status !== "pending") throw conflict("Report has already been handled.");
+    if (!(await resolveReport(db, report.id))) {
+      throw conflict("Report has already been handled.");
+    }
     if (report.target_type === "post") {
       const post = await new PostRepository(db).get(report.target_id);
       await new PostRepository(db).softDelete(report.target_id);
@@ -402,7 +405,6 @@ export function registerModerationRoutes(api: ApiApp): void {
     } else {
       await new CommentRepository(db).delete(report.target_id);
     }
-    await resolveReport(db, report.id);
     return c.json({ ok: true as const }, 200);
   });
 
@@ -411,7 +413,10 @@ export function registerModerationRoutes(api: ApiApp): void {
     const db = c.get("db");
     const report = await getReport(db, c.req.valid("param").id);
     if (!report) throw notFound("Report not found.");
-    await dismissReport(db, report.id);
+    if (report.status !== "pending") throw conflict("Report has already been handled.");
+    if (!(await dismissReport(db, report.id))) {
+      throw conflict("Report has already been handled.");
+    }
     return c.json({ ok: true as const }, 200);
   });
 
@@ -446,12 +451,14 @@ export function registerModerationRoutes(api: ApiApp): void {
     const db = c.get("db");
     const appeal = await getAppeal(db, c.req.valid("param").id);
     if (!appeal) throw notFound("Appeal not found.");
-
+    if (appeal.status !== "pending") throw conflict("Appeal has already been decided.");
+    if (!(await resolveAppeal(db, appeal.id))) {
+      throw conflict("Appeal has already been decided.");
+    }
     const post = await new PostRepository(db).get(appeal.target_id);
     if (appeal.target_type === "post") {
       await new PostRepository(db).setStatus(appeal.target_id, "published");
     }
-    await resolveAppeal(db, appeal.id);
     await notifyAppealDecision(db, {
       postId: appeal.target_id,
       postAuthorId: post?.author_id ?? null,
@@ -465,9 +472,11 @@ export function registerModerationRoutes(api: ApiApp): void {
     const db = c.get("db");
     const appeal = await getAppeal(db, c.req.valid("param").id);
     if (!appeal) throw notFound("Appeal not found.");
-
+    if (appeal.status !== "pending") throw conflict("Appeal has already been decided.");
+    if (!(await rejectAppeal(db, appeal.id))) {
+      throw conflict("Appeal has already been decided.");
+    }
     const post = await new PostRepository(db).get(appeal.target_id);
-    await rejectAppeal(db, appeal.id);
     await notifyAppealDecision(db, {
       postId: appeal.target_id,
       postAuthorId: post?.author_id ?? null,

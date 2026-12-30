@@ -184,15 +184,13 @@ export function registerCommentRoutes(api: ApiApp): void {
       content,
     });
 
-    if (user) {
-      await notifyCommentCreated(db, {
-        postId: post.id,
-        postAuthorId: post.author_id ?? null,
-        commentId: comment.id,
-        parentId,
-        actorId: user.id,
-      });
-    }
+    await notifyCommentCreated(db, {
+      postId: post.id,
+      postAuthorId: post.author_id ?? null,
+      commentId: comment.id,
+      parentId,
+      actorId: user?.id ?? null,
+    });
 
     const markdown = await markdownSettings(db);
     return c.json(

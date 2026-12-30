@@ -55,6 +55,10 @@ export function notFound(message = "Not found."): ApiError {
   return new ApiError(404, "not_found", message);
 }
 
+export function conflict(message = "The resource is no longer in a state that allows that action."): ApiError {
+  return new ApiError(409, "conflict", message);
+}
+
 /** 400 with `validation_failed` and one field-level issue in `details`. */
 export function invalidField(path: string, message: string): ApiError {
   return new ApiError(400, "validation_failed", "Request validation failed.", [

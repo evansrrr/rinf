@@ -1,22 +1,17 @@
+import { readCookie } from "@rinf/plugin-auth";
 import type { Env } from "../env";
+
+export { readCookie };
 
 export const CSRF_COOKIE = "rinf_csrf";
 export const CSRF_COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 365;
 export const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 30;
+export const OAUTH_STATE_COOKIE = "rinf_oauth_state";
+export const OAUTH_STATE_COOKIE_MAX_AGE_SECONDS = 10 * 60;
 
 /** A 256-bit random token (hex only), stored in the `rinf_csrf` cookie. */
 export function generateCsrfToken(): string {
   return crypto.randomUUID().replace(/-/g, "") + crypto.randomUUID().replace(/-/g, "");
-}
-
-export function readCookie(request: Request, name: string): string | null {
-  const header = request.headers.get("Cookie");
-  if (!header) return null;
-  for (const part of header.split(";")) {
-    const [key, ...rest] = part.trim().split("=");
-    if (key === name) return rest.join("=") || null;
-  }
-  return null;
 }
 
 /** Constant-time string comparison for secret-ish tokens (CSRF). */
@@ -84,4 +79,19 @@ export function sessionCookieValue(
 /** Clears the session cookie (empty value, Max-Age=0). */
 export function clearSessionCookie(request: Request, env: Env): string {
   return sessionCookieValue("", request, env, 0);
+}
+
+/** Browser-binding secret for an in-flight OAuth authorization request. */
+export function oauthStateCookie(value: string, request: Request, env: Env): string {
+  return serializeCookie(
+    OAUTH_STATE_COOKIE,
+    value,
+    request,
+    env,
+    OAUTH_STATE_COOKIE_MAX_AGE_SECONDS
+  );
+}
+
+export function clearOauthStateCookie(request: Request, env: Env): string {
+  return serializeCookie(OAUTH_STATE_COOKIE, "", request, env, 0);
 }

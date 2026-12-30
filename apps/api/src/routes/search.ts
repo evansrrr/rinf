@@ -1,6 +1,8 @@
 import { createRoute } from "@hono/zod-openapi";
-import { PostRepository } from "@rinf/core";
+import { consumeWriteBudget, PostRepository, writeLimitSubject } from "@rinf/core";
 import { postListResponseSchema, searchQuerySchema } from "@rinf/contracts";
+import { clientIp } from "@rinf/plugin-auth";
+import { rateLimited } from "../errors";
 import { apiPath, jsonResponse, standardErrors, type ApiApp } from "../openapi";
 import { serializePostSummary } from "../serializers";
 import { commentCounts, engagementForPosts, postAuthors } from "../services";
@@ -11,7 +13,7 @@ const searchRoute = createRoute({
   tags: ["Posts"],
   summary: "Search published posts",
   description:
-    "Case-insensitive substring search over published post titles and bodies (title matches rank first, then newest). By default only the last 365 days are scanned; pass `all=true` to search all history. An empty `q` returns an empty page.",
+    "ASCII case-insensitive substring search over published post titles and bodies (title matches rank first, then newest); non-ASCII characters match case-sensitively. By default only the last 365 days are scanned; pass `all=true` to search all history (subject to a per-account/IP read budget). An empty `q` returns an empty page.",
   request: { query: searchQuerySchema },
   responses: {
     200: jsonResponse("Matching posts.", postListResponseSchema),
@@ -32,6 +34,17 @@ export function registerSearchRoutes(api: ApiApp): void {
         { items: [], pagination: { page, pageSize, hasMore: false } },
         200
       );
+    }
+
+    if (allTime) {
+      const limit = await consumeWriteBudget(
+        db,
+        "search.all",
+        writeLimitSubject(c.get("user")?.id ?? null, clientIp(c.req.raw))
+      );
+      if (!limit.allowed) {
+        throw rateLimited(limit.retryAfterSeconds, "Too many full-history searches. Please slow down.");
+      }
     }
 
     const rows = await new PostRepository(db).search(q, {

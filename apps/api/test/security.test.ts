@@ -77,9 +77,10 @@ describe("request security", () => {
 
   it("accepts an allowlisted cross-origin frontend", async () => {
     db = createSqliteD1();
-    const client = new TestClient(createTestEnv(db), FRONTEND_ORIGIN);
+    const client = new TestClient(createTestEnv(db));
     const response = await client.request("POST", "/api/v1/auth/register", {
       json: { username: "crosssite", password: "password123" },
+      origin: FRONTEND_ORIGIN,
     });
     expect(response.status).toBe(201);
     expect(response.headers.get("Access-Control-Allow-Origin")).toBe(FRONTEND_ORIGIN);
@@ -132,5 +133,33 @@ describe("request security", () => {
     expect(response.status).toBe(404);
     const body = await jsonOf(response);
     expect(body.error.code).toBe("not_found");
+  });
+
+  it("returns 405 with an Allow header for a known path with an unsupported method", async () => {
+    db = createSqliteD1();
+    const client = new TestClient(createTestEnv(db));
+    const response = await client.request("DELETE", "/api/v1/site");
+    expect(response.status).toBe(405);
+    expect(response.headers.get("Allow")).toBe("GET");
+    expect((await jsonOf(response)).error.code).toBe("method_not_allowed");
+  });
+
+  it("documents per-operation security requirements in OpenAPI", async () => {
+    db = createSqliteD1();
+    const client = new TestClient(createTestEnv(db));
+    const document = await jsonOf(
+      await client.request("GET", "/api/v1/openapi.json")
+    );
+    expect(document.security).toBeUndefined();
+    expect(document.paths["/api/v1/posts"].get.security).toEqual([]);
+    expect(document.paths["/api/v1/auth/login"].post.security).toEqual([
+      { csrfToken: [] },
+    ]);
+    expect(document.paths["/api/v1/me"].get.security).toEqual([
+      { sessionCookie: [] },
+    ]);
+    expect(document.paths["/api/v1/me/profile"].patch.security).toEqual([
+      { sessionCookie: [], csrfToken: [] },
+    ]);
   });
 });

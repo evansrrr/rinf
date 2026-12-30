@@ -22,7 +22,7 @@ import {
   updateProfile,
   UserRepository,
 } from "@rinf/plugin-auth";
-import { ApiError, invalidField, unauthorized } from "../errors";
+import { ApiError, featureDisabled, invalidField, unauthorized } from "../errors";
 import { requireUser } from "../guards";
 import { isOwnAvatarUrl, avatarKeyFromUrl, MAX_AVATAR_BYTES, storeAvatar, validateAvatar } from "../lib/avatar";
 import { clearSessionCookie, readCookie } from "../lib/cookies";
@@ -267,6 +267,8 @@ export function registerAccountRoutes(api: ApiApp): void {
   api.openapi(changePasswordRoute, async (c) => {
     const user = requireUser(c);
     const db = c.get("db");
+    const settings = await authSettings(db);
+    if (!settings.credential.password) throw featureDisabled("Password login is disabled.");
     const body = c.req.valid("json");
     const keepSessionToken = readCookie(c.req.raw, "rinf_session");
     const result = await changePassword(db, user.id, body.currentPassword, body.newPassword, {
@@ -288,11 +290,16 @@ export function registerAccountRoutes(api: ApiApp): void {
     const user = requireUser(c);
     const db = c.get("db");
     const body = c.req.valid("json");
-    if (body.confirm.trim() !== user.username) {
+    if (body.confirm !== user.username) {
       throw new ApiError(400, "confirm_mismatch", "Type your username exactly to confirm account deletion.");
     }
     const settings = await authSettings(db);
+    const previous = await new UserRepository(db).findById(user.id);
     await deleteAccount(db, user.id, { purgeContent: settings.deletion.purgeContent });
+    if (previous?.avatar_url && isOwnAvatarUrl(previous.avatar_url, user.id)) {
+      const bucket = c.env.AVATARS;
+      if (bucket) await bucket.delete(avatarKeyFromUrl(previous.avatar_url));
+    }
     c.header("Set-Cookie", clearSessionCookie(c.req.raw, c.env));
     return c.json({ ok: true as const }, 200);
   });

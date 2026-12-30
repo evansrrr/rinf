@@ -42,7 +42,7 @@ export class NotificationRepository {
   async listByUser(userId: string, limit = 30, offset = 0): Promise<Notification[]> {
     const result = await this.db
       .prepare(
-        "SELECT * FROM notifications WHERE user_id = ? ORDER BY created_at DESC LIMIT ? OFFSET ?"
+        "SELECT * FROM notifications WHERE user_id = ? ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?"
       )
       .bind(userId, limit, offset)
       .all<Notification>();

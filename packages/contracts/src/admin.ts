@@ -40,7 +40,7 @@ export const roleListResponseSchema = z
 
 export const roleNameRequestSchema = z
   .object({
-    name: z.string().max(40).openapi({ description: "Role name (trimmed, 2-40 chars, unique case-insensitively)." }),
+    name: z.string().trim().min(2).max(40).openapi({ description: "Role name (trimmed, 2-40 chars, unique case-insensitively)." }),
   })
   .openapi("RoleNameRequest");
 

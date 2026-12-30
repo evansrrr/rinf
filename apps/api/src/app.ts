@@ -53,6 +53,34 @@ function validationDetails(error: z.ZodError, target: string) {
   }));
 }
 
+/** Compiles a Hono route pattern (`/posts/:id`) into a whole-path matcher. */
+function pathMatcher(pattern: string): RegExp {
+  const source = pattern
+    .split("/")
+    .map((segment) => {
+      if (segment.startsWith(":") && segment.length > 1) return "[^/]+";
+      if (segment === "*") return ".*";
+      return segment.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    })
+    .join("/");
+  return new RegExp(`^${source}$`);
+}
+
+/** Maps registered path patterns to the methods that serve them (for 405s). */
+function buildMethodTable(routes: ReadonlyArray<{ method: string; path: string }>) {
+  const byPattern = new Map<string, { matcher: RegExp; methods: Set<string> }>();
+  for (const route of routes) {
+    if (route.method === "ALL") continue;
+    let entry = byPattern.get(route.path);
+    if (!entry) {
+      entry = { matcher: pathMatcher(route.path), methods: new Set() };
+      byPattern.set(route.path, entry);
+    }
+    entry.methods.add(route.method.toUpperCase());
+  }
+  return [...byPattern.values()];
+}
+
 export function createApp(): ApiApp {
   const api: ApiApp = new OpenAPIHono<AppEnv>({
     defaultHook: (result, c) => {
@@ -93,12 +121,28 @@ export function createApp(): ApiApp {
     return c.json(buildOpenApiDocument(api));
   });
 
-  api.notFound((c) =>
-    withCors(
+  const methodTable = buildMethodTable(api.routes);
+
+  api.notFound((c) => {
+    for (const entry of methodTable) {
+      if (!entry.matcher.test(c.req.path)) continue;
+      const allow = [...entry.methods].sort().join(", ");
+      return withCors(
+        c,
+        errorResponse(
+          405,
+          "method_not_allowed",
+          `${c.req.method} is not supported for ${c.req.path}.`,
+          undefined,
+          { Allow: allow }
+        )
+      );
+    }
+    return withCors(
       c,
       errorResponse(404, "not_found", `No API route matches ${c.req.method} ${c.req.path}.`)
-    )
-  );
+    );
+  });
 
   api.onError((err, c) => {
     if (err instanceof ApiError) {

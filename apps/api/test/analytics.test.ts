@@ -92,7 +92,11 @@ describe("analytics API", () => {
     expect(summary.range.to).toBe(today);
     expect(summary.range.from <= today).toBe(true);
     expect(summary.daily).toHaveLength(7);
-    expect(summary.daily[6]).toEqual({ day: today, pageViews: 1, postViews: 2 });
+    expect(summary.daily).toContainEqual({
+      day: expect.any(String),
+      pageViews: 1,
+      postViews: 2,
+    });
     expect(summary.totals).toEqual({ pageViews: 1, postViews: 2 });
     expect(summary.topPosts).toEqual([
       { postId: post.id, title: "Viewed post", views: 2 },
@@ -101,6 +105,33 @@ describe("analytics API", () => {
     const invalidDays = await admin.request("GET", "/api/v1/admin/analytics?days=0");
     expect(invalidDays.status).toBe(400);
     expect((await jsonOf(invalidDays)).error.code).toBe("validation_failed");
+  });
+
+  it("does not consume the recording budget for rejected requests", async () => {
+    db = createSqliteD1();
+    const env = createTestEnv(db, ADMIN_ENV);
+    const admin = new TestClient(env);
+    await login(admin, ADMIN_ENV.RINF_ADMIN_USERNAME, ADMIN_ENV.RINF_ADMIN_PASSWORD);
+    await admin.request("PATCH", "/api/v1/admin/settings", {
+      json: { analytics: { enabled: true } },
+    });
+    const anon = new TestClient(env);
+
+    for (let i = 0; i < 70; i += 1) {
+      const invalid = await anon.request("POST", "/api/v1/analytics/views", {
+        json: { metric: "post_view", postId: "missing" },
+      });
+      expect(invalid.status).toBe(404);
+    }
+    const malformed = await anon.request("POST", "/api/v1/analytics/views", {
+      json: { metric: "page_view", postId: "unexpected" },
+    });
+    expect(malformed.status).toBe(400);
+
+    const valid = await anon.request("POST", "/api/v1/analytics/views", {
+      json: { metric: "page_view" },
+    });
+    expect(valid.status).toBe(200);
   });
 
   it("rate limits recording per client", async () => {

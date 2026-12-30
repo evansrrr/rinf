@@ -134,9 +134,10 @@ export async function startOAuth(
   provider: OAuthProvider,
   config: OAuthClientConfig,
   redirectUri: string,
-  redirectTo: string
+  redirectTo: string,
+  browserBinding: string
 ): Promise<string> {
-  const state = await createOAuthState(db, redirectTo);
+  const state = await createOAuthState(db, redirectTo, browserBinding);
   return provider.authorizeUrl(config, state, redirectUri);
 }
 
@@ -150,13 +151,14 @@ export async function completeOAuth(
   provider: OAuthProvider,
   config: OAuthClientConfig,
   callbackUrl: URL,
-  redirectUri: string
+  redirectUri: string,
+  browserBinding: string
 ): Promise<CompleteOAuthResult> {
   const code = callbackUrl.searchParams.get("code");
   const state = callbackUrl.searchParams.get("state");
   if (!code) return { ok: false, error: "missing_code" };
 
-  const stateInfo = await consumeOAuthState(db, state ?? "");
+  const stateInfo = await consumeOAuthState(db, state ?? "", browserBinding);
   if (!stateInfo) return { ok: false, error: "invalid_state" };
 
   let identity: OAuthIdentity;

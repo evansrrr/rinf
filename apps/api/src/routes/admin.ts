@@ -20,10 +20,10 @@ import {
 } from "@rinf/contracts";
 import {
   assignRoleToUser,
+  countPendingPosts,
   createRole,
   deleteRole,
   getRole,
-  listPendingPosts,
   listRoleMemberIds,
   listRoles,
   listUserRoleIdsForUsers,
@@ -384,15 +384,15 @@ export function registerAdminRoutes(api: ApiApp): void {
   api.openapi(summaryRoute, async (c) => {
     requireSuperAdmin(c);
     const db = c.get("db");
-    const [roles, pending, moderation] = await Promise.all([
+    const [roles, pendingPostCount, moderation] = await Promise.all([
       listRoles(db),
-      listPendingPosts(db),
+      countPendingPosts(db),
       moderationSettings(db),
     ]);
     return c.json(
       {
         roleCount: roles.length,
-        pendingPostCount: pending.length,
+        pendingPostCount,
         moderation: { prePublishReview: moderation.prePublishReview },
       },
       200

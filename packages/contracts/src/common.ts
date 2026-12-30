@@ -5,11 +5,14 @@ export const MAX_PAGE_SIZE = 100;
 export const MAX_PAGE = 2000;
 
 /** ISO 8601 UTC timestamp, e.g. `2026-01-01T00:00:00.000Z`. */
-export const isoDateTimeSchema = z.string().openapi({
-  format: "date-time",
-  description: "ISO 8601 timestamp in UTC (`Date.prototype.toISOString()` format).",
-  example: "2026-01-01T00:00:00.000Z",
-});
+export const isoDateTimeSchema = z
+  .string()
+  .datetime({ offset: false, precision: 3 })
+  .openapi({
+    format: "date-time",
+    description: "ISO 8601 timestamp in UTC (`Date.prototype.toISOString()` format).",
+    example: "2026-01-01T00:00:00.000Z",
+  });
 
 export const paginationQuerySchema = z.object({
   page: z.coerce
@@ -118,4 +121,4 @@ export type Viewer = z.infer<typeof viewerSchema>;
 export const okResponseSchema = z.object({ ok: z.literal(true) }).openapi("OkResponse");
 
 /** Shortcut used in OpenAPI route definitions for an empty JSON object body. */
-export const emptyObjectSchema = z.object({}).passthrough();
+export const emptyObjectSchema = z.object({}).strict();

@@ -15,6 +15,9 @@ export const WRITE_LIMITS = {
   "post.create": { max: 5, windowMs: 10 * 60 * 1000 },
   "comment.create": { max: 20, windowMs: 10 * 60 * 1000 },
   "analytics.record": { max: 60, windowMs: 10 * 60 * 1000 },
+  // Full-history search reads every published row; bound how often a client
+  // can request that unindexed scan.
+  "search.all": { max: 30, windowMs: 10 * 60 * 1000 },
 } as const;
 
 export type WriteScope = keyof typeof WRITE_LIMITS;
@@ -46,11 +49,23 @@ export async function consumeWriteBudget(
 
   // Count-then-insert is intentionally not atomic: two simultaneous requests may
   // both pass at the boundary, which is fine for slowing spam down. Making it
-  // strict would need a transaction for no practical gain here.
-  await db
-    .prepare("INSERT INTO rate_limit_events (id, scope, subject, created_at) VALUES (?, ?, ?, ?)")
-    .bind(crypto.randomUUID(), scope, subject, now)
-    .run();
+  // strict would need a transaction for no practical gain here. Opportunistic
+  // cleanup keeps the event table (especially high-volume analytics) from
+  // growing without bound: rows older than this scope's window can never
+  // affect a future decision.
+  const statements = [
+    db
+      .prepare("DELETE FROM rate_limit_events WHERE scope = ? AND created_at <= ?")
+      .bind(scope, now - windowMs),
+    db
+      .prepare("INSERT INTO rate_limit_events (id, scope, subject, created_at) VALUES (?, ?, ?, ?)")
+      .bind(crypto.randomUUID(), scope, subject, now),
+  ];
+  if (db.batch) {
+    await db.batch(statements);
+  } else {
+    for (const statement of statements) await statement.run();
+  }
 
   return { allowed: true, retryAfterSeconds: 0 };
 }

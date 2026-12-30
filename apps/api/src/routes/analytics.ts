@@ -32,6 +32,20 @@ export function registerAnalyticsRoutes(api: ApiApp): void {
     const settings = await analyticsSettings(db);
     if (!settings.enabled) throw featureDisabled("Analytics is disabled for this deployment.");
 
+    const body = c.req.valid("json");
+    const repo = new AnalyticsRepository(db);
+    let targetPostId: string | undefined;
+    if (body.metric === "page_view") {
+      if (body.postId !== undefined) {
+        throw invalidField("postId", "postId must be omitted for page_view.");
+      }
+    } else {
+      if (!body.postId) throw invalidField("postId", "postId is required for post_view.");
+      const post = await new PostRepository(db).get(body.postId);
+      if (!post || post.status !== "published") throw notFound("Post not found.");
+      targetPostId = post.id;
+    }
+
     const limit = await consumeWriteBudget(
       db,
       "analytics.record",
@@ -40,19 +54,10 @@ export function registerAnalyticsRoutes(api: ApiApp): void {
     if (!limit.allowed) {
       throw rateLimited(limit.retryAfterSeconds, "Too many analytics events. Please slow down.");
     }
-
-    const body = c.req.valid("json");
-    const repo = new AnalyticsRepository(db);
-    if (body.metric === "page_view") {
-      if (body.postId !== undefined) {
-        throw invalidField("postId", "postId must be omitted for page_view.");
-      }
-      await repo.recordView("page_view");
+    if (targetPostId) {
+      await repo.recordView("post_view", targetPostId);
     } else {
-      if (!body.postId) throw invalidField("postId", "postId is required for post_view.");
-      const post = await new PostRepository(db).get(body.postId);
-      if (!post || post.status !== "published") throw notFound("Post not found.");
-      await repo.recordView("post_view", post.id);
+      await repo.recordView("page_view");
     }
     return c.json({ ok: true as const }, 200);
   });

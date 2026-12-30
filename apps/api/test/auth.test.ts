@@ -200,6 +200,22 @@ describe("auth and account API", () => {
       .get() as { redirect_to: string };
     expect(allowedRow.redirect_to).toBe(`${FRONTEND_ORIGIN}/posts/1`);
 
+    // The flow's state is bound to the initiating browser's HttpOnly cookie.
+    const boundStart = await client.request("GET", "/api/v1/auth/oauth/github/start");
+    expect(boundStart.status).toBe(200);
+    expect(client.cookies.get("rinf_oauth_state")).toBeTruthy();
+    const boundState = new URL((await jsonOf(boundStart)).authorizeUrl).searchParams.get("state");
+    expect(boundState).toBeTruthy();
+    const attacker = new TestClient(env);
+    const hijacked = await attacker.request(
+      "GET",
+      `/api/v1/auth/oauth/github/callback?code=abc&state=${boundState}`
+    );
+    expect(hijacked.status).toBe(302);
+    expect(hijacked.headers.get("Location")).toBe(
+      `${FRONTEND_ORIGIN}/login?error=invalid_state`
+    );
+
     const callback = await client.request(
       "GET",
       "/api/v1/auth/oauth/github/callback?code=abc&state=not-valid"
@@ -214,6 +230,56 @@ describe("auth and account API", () => {
     expect(missingCode.headers.get("Location")).toBe(
       `${FRONTEND_ORIGIN}/login?error=missing_code`
     );
+  });
+
+  it("rotates the deployer-managed super-admin password and revokes old sessions", async () => {
+    db = createSqliteD1();
+    const firstEnv = createTestEnv(db, {
+      RINF_ADMIN_USERNAME: "admin",
+      RINF_ADMIN_PASSWORD: "first-admin-password",
+    });
+    const oldSession = new TestClient(firstEnv);
+    const first = await login(oldSession, "admin", "first-admin-password");
+    expect(first.viewer.isSuperAdmin).toBe(true);
+    expect((await oldSession.request("GET", "/api/v1/me")).status).toBe(200);
+
+    const rotatedEnv = createTestEnv(db, {
+      RINF_ADMIN_USERNAME: "admin",
+      RINF_ADMIN_PASSWORD: "rotated-admin-password",
+    });
+    const attacker = new TestClient(rotatedEnv);
+    const stalePassword = await attacker.request("POST", "/api/v1/auth/login", {
+      json: { username: "admin", password: "first-admin-password" },
+    });
+    expect(stalePassword.status).toBe(401);
+    // The old password must not fall through to the stored database hash.
+    expect((await jsonOf(stalePassword)).error.code).toBe("invalid_credentials");
+
+    const rotated = new TestClient(rotatedEnv);
+    const fresh = await login(rotated, "admin", "rotated-admin-password");
+    expect(fresh.viewer.isSuperAdmin).toBe(true);
+    expect((await oldSession.request("GET", "/api/v1/me")).status).toBe(401);
+  });
+
+  it("demotes and revokes super admins when admin credentials are only partially configured", async () => {
+    db = createSqliteD1();
+    const fullEnv = createTestEnv(db, {
+      RINF_ADMIN_USERNAME: "admin",
+      RINF_ADMIN_PASSWORD: "admin-password-123",
+    });
+    const admin = new TestClient(fullEnv);
+    await login(admin, "admin", "admin-password-123");
+    expect((await admin.request("GET", "/api/v1/admin")).status).toBe(200);
+
+    const partialEnv = createTestEnv(db, { RINF_ADMIN_USERNAME: "admin" });
+    const probe = new TestClient(partialEnv);
+    const loginResponse = await probe.request("POST", "/api/v1/auth/login", {
+      json: { username: "admin", password: "admin-password-123" },
+    });
+    // The old password still opens the normal account, but without super-admin rights.
+    expect(loginResponse.status).toBe(200);
+    expect((await jsonOf(loginResponse)).viewer.isSuperAdmin).toBe(false);
+    expect((await admin.request("GET", "/api/v1/admin")).status).toBe(401);
   });
 
   it("rate limits repeated failed logins and blocks password login while limited", async () => {

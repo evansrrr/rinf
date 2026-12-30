@@ -35,7 +35,9 @@ export async function storeAvatar(
   file: File,
   image: DetectedImage
 ): Promise<{ key: string; storedUrl: string }> {
-  const key = `${userId}/${Date.now()}.${image.extension}`;
+  // Include a random suffix so two uploads in the same millisecond (or with the
+  // same format) never reuse an immutable-cached R2 key.
+  const key = `${userId}/${Date.now()}-${crypto.randomUUID()}.${image.extension}`;
   const bytes = await file.arrayBuffer();
   await bucket.put(key, bytes, { httpMetadata: { contentType: image.contentType } });
   return { key, storedUrl: `/avatars/${key}` };
@@ -49,7 +51,12 @@ export async function serveAvatar(request: Request, bucket: R2Bucket | undefined
   if (!bucket) return new Response("Not Found", { status: 404 });
 
   const url = new URL(request.url);
-  const key = decodeURIComponent(url.pathname.slice("/avatars/".length));
+  let key: string;
+  try {
+    key = decodeURIComponent(url.pathname.slice("/avatars/".length));
+  } catch {
+    return new Response("Not Found", { status: 404 });
+  }
   if (!key) return new Response("Not Found", { status: 404 });
 
   const object = await bucket.get(key);

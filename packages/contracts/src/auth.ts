@@ -10,10 +10,15 @@ export const verificationPurposeSchema = z
 
 export const registerRequestSchema = z
   .object({
-    username: z.string().openapi({
-      description: "2-32 Unicode letters, digits, `_` or `-`.",
-      example: "alice",
-    }),
+    username: z
+      .string()
+      .min(2)
+      .max(32)
+      .regex(/^[\p{L}\p{N}_-]+$/u)
+      .openapi({
+        description: "2-32 Unicode letters, digits, `_` or `-`.",
+        example: "alice",
+      }),
     password: z.string().min(8).max(200).openapi({
       description: "At least 8 characters.",
       example: "correct horse battery staple",
@@ -40,15 +45,18 @@ export const emailVerificationRequestSchema = z
 export const emailCodeLoginRequestSchema = z
   .object({
     email: z.string().email().max(254),
-    code: z.string().min(1).max(16).openapi({ description: "6-digit code from the email.", example: "123456" }),
+    code: z
+      .string()
+      .regex(/^\d{6}$/)
+      .openapi({ description: "6-digit code from the email.", example: "123456" }),
   })
   .openapi("EmailCodeLoginRequest");
 
 export const passwordResetRequestSchema = z
   .object({
     email: z.string().email().max(254),
-    code: z.string().min(1).max(16),
-    newPassword: z.string().min(1).max(200).openapi({ description: "At least 8 characters." }),
+    code: z.string().regex(/^\d{6}$/).openapi({ description: "6-digit code from the email.", example: "123456" }),
+    newPassword: z.string().min(8).max(200).openapi({ description: "At least 8 characters." }),
   })
   .openapi("PasswordResetRequest");
 
@@ -61,14 +69,17 @@ export const changePasswordRequestSchema = z
         description:
           "Current password. Optional (empty) for accounts that have no password yet (email/OAuth-only accounts).",
       }),
-    newPassword: z.string().min(1).max(200).openapi({ description: "At least 8 characters." }),
+    newPassword: z.string().min(8).max(200).openapi({ description: "At least 8 characters." }),
   })
   .openapi("ChangePasswordRequest");
 
 export const bindEmailRequestSchema = z
   .object({
     email: z.string().email().max(254),
-    code: z.string().min(1).max(16).openapi({ description: "Code requested with purpose=bind_email." }),
+    code: z
+      .string()
+      .regex(/^\d{6}$/)
+      .openapi({ description: "6-digit code requested with purpose=bind_email.", example: "123456" }),
   })
   .openapi("BindEmailRequest");
 

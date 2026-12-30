@@ -48,8 +48,15 @@ export function publicOrigin(env: Env, request: Request): string {
 }
 
 export function absoluteUrl(pathOrUrl: string, origin: string): string {
-  if (/^https?:\/\//i.test(pathOrUrl)) return pathOrUrl;
-  return new URL(pathOrUrl, origin).toString();
+  try {
+    const resolved = new URL(pathOrUrl, origin);
+    if (resolved.protocol === "http:" || resolved.protocol === "https:") {
+      return resolved.toString();
+    }
+  } catch {
+    // Fall through to the safe same-origin fallback.
+  }
+  return origin;
 }
 
 /**

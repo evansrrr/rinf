@@ -85,7 +85,7 @@ data layer. There is no runtime plugin loading. See
 
 ## Getting started
 
-Prerequisites: Node.js 20+, [pnpm](https://pnpm.io) 12+. The exact pnpm version
+Prerequisites: Node.js 22.5+ (`node:sqlite` in the API tests requires it), [pnpm](https://pnpm.io) 12+. The exact pnpm version
 is pinned in `package.json` under `packageManager`; enable Corepack
 (`corepack enable`) and the right version is used automatically, locally and
 in CI.
@@ -174,7 +174,7 @@ For a separate frontend origin:
 
 ### Continuous deployment
 
-`.github/workflows/ci.yml` verifies every push and pull request (lint,
+`.github/workflows/ci.yml` verifies pull requests and pushes to `main` (lint,
 typecheck, tests, Worker bundle check). On `main`, a second job deploys
 `apps/api` with
 [`cloudflare/wrangler-action`](https://github.com/cloudflare/wrangler-action)

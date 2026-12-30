@@ -50,12 +50,15 @@ export class AnalyticsRepository {
       .run();
   }
 
-  async totals(sinceDay: string): Promise<AnalyticsMetricTotals> {
+  async totals(sinceDay: string, untilDay: string): Promise<AnalyticsMetricTotals> {
     const rows = await this.db
       .prepare(
-        "SELECT metric, SUM(count) AS total FROM analytics_daily WHERE day >= ? GROUP BY metric"
+        `SELECT metric, SUM(count) AS total
+         FROM analytics_daily
+         WHERE day >= ? AND day <= ?
+         GROUP BY metric`
       )
-      .bind(sinceDay)
+      .bind(sinceDay, untilDay)
       .all<{ metric: string; total: number }>();
     const totals: AnalyticsMetricTotals = { pageViews: 0, postViews: 0 };
     for (const row of rows.results) {
@@ -65,31 +68,38 @@ export class AnalyticsRepository {
     return totals;
   }
 
-  async dailyTotals(sinceDay: string): Promise<Array<{ day: string; metric: string; total: number }>> {
+  async dailyTotals(
+    sinceDay: string,
+    untilDay: string
+  ): Promise<Array<{ day: string; metric: string; total: number }>> {
     const rows = await this.db
       .prepare(
         `SELECT day, metric, SUM(count) AS total
          FROM analytics_daily
-         WHERE day >= ?
+         WHERE day >= ? AND day <= ?
          GROUP BY day, metric
          ORDER BY day ASC`
       )
-      .bind(sinceDay)
+      .bind(sinceDay, untilDay)
       .all<{ day: string; metric: string; total: number }>();
     return rows.results;
   }
 
-  async topPosts(sinceDay: string, limit: number = TOP_POST_LIMIT): Promise<AnalyticsTopPost[]> {
+  async topPosts(
+    sinceDay: string,
+    untilDay: string,
+    limit: number = TOP_POST_LIMIT
+  ): Promise<AnalyticsTopPost[]> {
     const rows = await this.db
       .prepare(
         `SELECT post_id, SUM(count) AS views
          FROM analytics_daily
-         WHERE metric = 'post_view' AND post_id <> '' AND day >= ?
+         WHERE metric = 'post_view' AND post_id <> '' AND day >= ? AND day <= ?
          GROUP BY post_id
          ORDER BY views DESC, post_id ASC
          LIMIT ?`
       )
-      .bind(sinceDay, limit)
+      .bind(sinceDay, untilDay, limit)
       .all<{ post_id: string; views: number }>();
     return rows.results.map((row) => ({ postId: row.post_id, views: row.views }));
   }
@@ -101,9 +111,9 @@ export class AnalyticsRepository {
     const to = rangeDays[rangeDays.length - 1] ?? utcDay(now);
 
     const [totals, dailyRows, topPosts] = await Promise.all([
-      this.totals(from),
-      this.dailyTotals(from),
-      this.topPosts(from),
+      this.totals(from, to),
+      this.dailyTotals(from, to),
+      this.topPosts(from, to),
     ]);
 
     const byDay = new Map<string, AnalyticsDailyPoint>();

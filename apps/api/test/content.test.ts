@@ -166,6 +166,18 @@ describe("posts, comments, engagement and notifications", () => {
     expect((await jsonOf(approved)).status).toBe("published");
     expect((await bob.request("GET", `/api/v1/posts/${pending.id}`)).status).toBe(200);
 
+    // Stale moderation decisions on an already-published post are rejected.
+    const staleApprove = await admin.request(
+      "POST",
+      `/api/v1/moderation/posts/${pending.id}/approve`
+    );
+    expect(staleApprove.status).toBe(409);
+    const staleReject = await admin.request(
+      "POST",
+      `/api/v1/moderation/posts/${pending.id}/reject`
+    );
+    expect(staleReject.status).toBe(409);
+
     const notifications = await jsonOf(await alice.request("GET", "/api/v1/notifications"));
     expect(notifications.items[0].type).toBe("post_approved");
     expect(notifications.items[0].actor).toBeNull();
@@ -204,13 +216,33 @@ describe("posts, comments, engagement and notifications", () => {
     expect(approvedAppeal.status).toBe(200);
     expect((await bob.request("GET", `/api/v1/posts/${pending.id}`)).status).toBe(200);
 
+    const staleAppeal = await admin.request(
+      "POST",
+      `/api/v1/moderation/appeals/${appealBody.id}/reject`
+    );
+    expect(staleAppeal.status).toBe(409);
+
     const afterAppeal = await jsonOf(await alice.request("GET", "/api/v1/notifications"));
     expect(afterAppeal.items.some((item: { type: string }) => item.type === "appeal_approved")).toBe(
       true
     );
 
-    // A second removal can be appealed and rejected.
-    await admin.request("POST", `/api/v1/moderation/posts/${pending.id}/reject`);
+    // A second removal (via a resolved report) can be appealed and rejected.
+    const secondReport = await jsonOf(
+      await bob.request("POST", "/api/v1/reports", {
+        json: { targetType: "post", targetId: pending.id, reason: "Spam again" },
+      })
+    );
+    const resolvedSecond = await admin.request(
+      "POST",
+      `/api/v1/moderation/reports/${secondReport.id}/resolve`
+    );
+    expect(resolvedSecond.status).toBe(200);
+    const staleResolve = await admin.request(
+      "POST",
+      `/api/v1/moderation/reports/${secondReport.id}/resolve`
+    );
+    expect(staleResolve.status).toBe(409);
     const secondAppeal = await jsonOf(
       await alice.request("POST", "/api/v1/appeals", {
         json: { targetType: "post", targetId: pending.id, reason: "Please" },
@@ -224,6 +256,11 @@ describe("posts, comments, engagement and notifications", () => {
         )
       ).status
     ).toBe(200);
+    const staleSecondApprove = await admin.request(
+      "POST",
+      `/api/v1/moderation/appeals/${secondAppeal.id}/approve`
+    );
+    expect(staleSecondApprove.status).toBe(409);
     expect((await bob.request("GET", `/api/v1/posts/${pending.id}`)).status).toBe(404);
     const finalNotifications = await jsonOf(await alice.request("GET", "/api/v1/notifications"));
     expect(

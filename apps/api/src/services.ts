@@ -70,22 +70,17 @@ export function boot(db: D1DatabaseLike): Promise<void> {
     // The settings table is a core service and must exist before flags are read.
     await applySchema(db, CORE_SCHEMA);
 
-    const settings = new D1SettingsStore(db);
-    const authEnabled = (await readAuthSettings(settings)).enabled;
-
     const registry = new ModuleRegistry(db);
-    if (authEnabled) {
-      registry.register(authModule);
-      registry.register(adminModule);
-      registry.register(oauthModule);
-      registry.register(engagementModule);
-      registry.register(notificationsModule);
-    }
-    // Comments owns its schema and falls back to anonymous authorship, so it
-    // stays registered even when the account system is disabled.
+    // Always install every module's schema, regardless of the current feature
+    // flags: an operator can re-enable auth (or another module) later against
+    // the same database, and its tables and columns must already exist. Runtime
+    // behaviour stays gated by the settings flags.
+    registry.register(authModule);
+    registry.register(adminModule);
+    registry.register(oauthModule);
+    registry.register(engagementModule);
+    registry.register(notificationsModule);
     registry.register(commentsModule);
-    // Analytics aggregates do not reference users, so the module is always
-    // installed and gated at runtime by `analytics.enabled`.
     registry.register(analyticsModule);
     await registry.init();
     await applySchema(db, registry.getSchema());
@@ -247,7 +242,7 @@ export async function notifyCommentCreated(
     postAuthorId: string | null;
     commentId: string;
     parentId: string | null;
-    actorId: string;
+    actorId: string | null;
   }
 ): Promise<void> {
   await boot(db);
@@ -267,7 +262,11 @@ export async function notifyCommentCreated(
 
   const subscribers = await new EngagementRepository(db).listSubscriberIds(postId);
   for (const subscriberId of subscribers) {
-    if (subscriberId !== actorId && subscriberId !== postAuthorId) {
+    if (
+      subscriberId !== actorId &&
+      subscriberId !== postAuthorId &&
+      !pending.some((notification) => notification.userId === subscriberId)
+    ) {
       pending.push({
         userId: subscriberId,
         actorId,

@@ -23,8 +23,9 @@
 ## API at a glance
 
 - Base URL: `https://<api-origin>/api/v1`
-- Content type: JSON; camelCase fields; ISO 8601 UTC timestamps; opaque string
-  IDs.
+- Content type: JSON for request bodies except avatar uploads
+  (`POST /api/v1/me/avatar`, which requires `multipart/form-data` with a `file`
+  field); camelCase fields; ISO 8601 UTC timestamps; opaque string IDs.
 - Errors: `{ "error": { "code": "...", "message": "...", "details"?: ... } }`.
   Branch on `error.code`.
 - Lists: paginated `{ items, pagination: { page, pageSize, hasMore } }`

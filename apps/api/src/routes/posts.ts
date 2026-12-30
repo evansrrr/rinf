@@ -212,11 +212,14 @@ export function registerPostRoutes(api: ApiApp): void {
     }
 
     const moderation = await moderationSettings(db);
+    // Review queues are moderator-only; in an auth-disabled deployment nobody
+    // could ever approve a pending post, so always publish.
+    const needsReview = c.get("authEnabled") && moderation.prePublishReview;
     const post = await new PostRepository(db).create({
       title,
       content,
       authorId: user?.id ?? null,
-      status: moderation.prePublishReview ? "pending" : "published",
+      status: needsReview ? "pending" : "published",
     });
 
     return c.json(await detailForPost(c, post), 201);

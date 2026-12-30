@@ -54,7 +54,7 @@ describe("admin API", () => {
       json: { name: "a" },
     });
     expect(tooShort.status).toBe(400);
-    expect((await jsonOf(tooShort)).error.code).toBe("role_name_invalid");
+    expect((await jsonOf(tooShort)).error.code).toBe("validation_failed");
 
     const created = await admin.request("POST", "/api/v1/admin/roles", {
       json: { name: " Moderators " },
@@ -100,7 +100,7 @@ describe("admin API", () => {
       json: { name: "x" },
     });
     expect(invalidRename.status).toBe(400);
-    expect((await jsonOf(invalidRename)).error.code).toBe("role_name_invalid");
+    expect((await jsonOf(invalidRename)).error.code).toBe("validation_failed");
 
     const setPerms = await admin.request("PUT", `/api/v1/admin/roles/${role.id}/permissions`, {
       json: { permissions: ["post:moderate", "comment:edit:any", "not:real"] },

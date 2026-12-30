@@ -17,7 +17,7 @@ const profileRoute = createRoute({
   tags: ["Users"],
   summary: "Get a public user profile",
   description:
-    "Returns a public profile summary. 404 when accounts or public user pages are disabled, the user does not exist, or the deployment hides profile bios (bio is then null).",
+    "Returns a public profile summary. 404 when accounts or public user pages are disabled, or the user does not exist. The bio is null when the deployment hides profile bios.",
   request: { params: usernameParamSchema },
   responses: {
     200: jsonResponse("Public profile.", userProfileResponseSchema),

@@ -40,6 +40,46 @@ export function apiPath(path: string): string {
   return path === "/" ? API_PREFIX : `${API_PREFIX}${path}`;
 }
 
+const HTTP_METHODS = new Set([
+  "get",
+  "put",
+  "post",
+  "delete",
+  "options",
+  "head",
+  "patch",
+  "trace",
+]);
+const MUTATING_METHODS = new Set(["post", "put", "patch", "delete"]);
+
+/**
+ * Operations that work without a session. Everything else requires
+ * `sessionCookie`; mutating operations additionally require the double-submit
+ * CSRF header, including public ones (login, registration, analytics, etc.).
+ */
+const PUBLIC_OPERATIONS = new Set([
+  "get /api/v1/site",
+  "get /api/v1/auth/csrf",
+  "get /api/v1/auth/session",
+  "post /api/v1/auth/register",
+  "post /api/v1/auth/login",
+  "post /api/v1/auth/logout",
+  "post /api/v1/auth/verification/request",
+  "post /api/v1/auth/email/login",
+  "post /api/v1/auth/password/reset",
+  "get /api/v1/auth/oauth/{provider}/start",
+  "get /api/v1/auth/oauth/{provider}/callback",
+  "get /api/v1/users/{username}",
+  "get /api/v1/users/{username}/posts",
+  "get /api/v1/posts",
+  "post /api/v1/posts",
+  "get /api/v1/posts/{id}",
+  "get /api/v1/posts/{id}/comments",
+  "post /api/v1/posts/{id}/comments",
+  "get /api/v1/search",
+  "post /api/v1/analytics/views",
+]);
+
 /** Builds the full OpenAPI 3.1 document from the registered routes. */
 export function buildOpenApiDocument(app: ApiApp) {
   const document = app.getOpenAPIDocument({
@@ -51,6 +91,24 @@ export function buildOpenApiDocument(app: ApiApp) {
         "JSON API for a rinf community deployment. All endpoints live under /api/v1, use camelCase fields, ISO 8601 UTC timestamps, and return errors as `{ error: { code, message, details? } }`. Mutating requests require an allowed Origin and the CSRF token from `GET /api/v1/auth/csrf` in the `X-CSRF-Token` header.",
     },
   });
+
+  for (const [path, pathItem] of Object.entries(document.paths ?? {})) {
+    if (!pathItem) continue;
+    for (const [method, operation] of Object.entries(pathItem)) {
+      if (!HTTP_METHODS.has(method) || !operation || typeof operation !== "object") continue;
+      const mutating = MUTATING_METHODS.has(method);
+      const isPublic = PUBLIC_OPERATIONS.has(`${method} ${path}`);
+      let security: Array<Record<string, string[]>>;
+      if (isPublic) {
+        security = mutating ? [{ csrfToken: [] }] : [];
+      } else {
+        security = mutating
+          ? [{ sessionCookie: [], csrfToken: [] }]
+          : [{ sessionCookie: [] }];
+      }
+      (operation as { security?: unknown }).security = security;
+    }
+  }
 
   return {
     ...document,
@@ -73,6 +131,5 @@ export function buildOpenApiDocument(app: ApiApp) {
         },
       },
     },
-    security: [{ sessionCookie: [] }],
   };
 }

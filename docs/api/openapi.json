@@ -174,8 +174,7 @@
             "properties": {
               "avatarMaxBytes": {
                 "type": "integer",
-                "minimum": 0,
-                "exclusiveMinimum": true,
+                "minimum": 1,
                 "example": 2097152
               }
             },
@@ -247,8 +246,18 @@
                 "description": "Human-readable English message for developers and fallback display."
               },
               "details": {
-                "nullable": true,
-                "description": "Optional structured context (e.g. validation issues)."
+                "anyOf": [
+                  {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/ValidationIssue"
+                    }
+                  },
+                  {
+                    "$ref": "#/components/schemas/RetryMetadata"
+                  }
+                ],
+                "description": "Optional structured context: validation issues on 400 validation_failed, or retry metadata on 429 rate_limited."
               }
             },
             "required": [
@@ -303,6 +312,36 @@
           "role_not_found"
         ],
         "description": "Stable machine-readable error code. Branch on this, not on the message."
+      },
+      "ValidationIssue": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "message"
+        ]
+      },
+      "RetryMetadata": {
+        "type": "object",
+        "properties": {
+          "retryAfterSeconds": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "retryAfterSeconds"
+        ]
       },
       "CsrfResponse": {
         "type": "object",
@@ -388,6 +427,9 @@
         "properties": {
           "username": {
             "type": "string",
+            "minLength": 2,
+            "maxLength": 32,
+            "pattern": "^[\\p{L}\\p{N}_-]+$/u",
             "description": "2-32 Unicode letters, digits, `_` or `-`.",
             "example": "alice"
           },
@@ -483,8 +525,7 @@
           },
           "code": {
             "type": "string",
-            "minLength": 1,
-            "maxLength": 16,
+            "pattern": "^\\d{6}$",
             "description": "6-digit code from the email.",
             "example": "123456"
           }
@@ -504,12 +545,13 @@
           },
           "code": {
             "type": "string",
-            "minLength": 1,
-            "maxLength": 16
+            "pattern": "^\\d{6}$",
+            "description": "6-digit code from the email.",
+            "example": "123456"
           },
           "newPassword": {
             "type": "string",
-            "minLength": 1,
+            "minLength": 8,
             "maxLength": 200,
             "description": "At least 8 characters."
           }
@@ -597,7 +639,7 @@
           },
           "newPassword": {
             "type": "string",
-            "minLength": 1,
+            "minLength": 8,
             "maxLength": 200,
             "description": "At least 8 characters."
           }
@@ -630,9 +672,9 @@
           },
           "code": {
             "type": "string",
-            "minLength": 1,
-            "maxLength": 16,
-            "description": "Code requested with purpose=bind_email."
+            "pattern": "^\\d{6}$",
+            "description": "6-digit code requested with purpose=bind_email.",
+            "example": "123456"
           }
         },
         "required": [
@@ -1291,6 +1333,7 @@
           },
           "reason": {
             "type": "string",
+            "minLength": 1,
             "maxLength": 1000,
             "description": "Why the content should be reviewed (trimmed, non-empty)."
           }
@@ -1365,6 +1408,7 @@
           },
           "reason": {
             "type": "string",
+            "minLength": 1,
             "maxLength": 1000,
             "description": "Why the removal should be reviewed (trimmed, non-empty)."
           }
@@ -2029,6 +2073,7 @@
         "properties": {
           "name": {
             "type": "string",
+            "minLength": 2,
             "maxLength": 40,
             "description": "Role name (trimmed, 2-40 chars, unique case-insensitively)."
           }
@@ -2349,7 +2394,8 @@
               }
             }
           }
-        }
+        },
+        "security": []
       }
     },
     "/api/v1/auth/csrf": {
@@ -2430,7 +2476,8 @@
               }
             }
           }
-        }
+        },
+        "security": []
       }
     },
     "/api/v1/auth/session": {
@@ -2511,7 +2558,8 @@
               }
             }
           }
-        }
+        },
+        "security": []
       }
     },
     "/api/v1/auth/register": {
@@ -2602,7 +2650,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "csrfToken": []
+          }
+        ]
       }
     },
     "/api/v1/auth/login": {
@@ -2693,7 +2746,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "csrfToken": []
+          }
+        ]
       }
     },
     "/api/v1/auth/logout": {
@@ -2774,7 +2832,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "csrfToken": []
+          }
+        ]
       }
     },
     "/api/v1/auth/verification/request": {
@@ -2865,7 +2928,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "csrfToken": []
+          }
+        ]
       }
     },
     "/api/v1/auth/email/login": {
@@ -2956,7 +3024,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "csrfToken": []
+          }
+        ]
       }
     },
     "/api/v1/auth/password/reset": {
@@ -3047,7 +3120,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "csrfToken": []
+          }
+        ]
       }
     },
     "/api/v1/auth/oauth/{provider}/start": {
@@ -3150,7 +3228,8 @@
               }
             }
           }
-        }
+        },
+        "security": []
       }
     },
     "/api/v1/auth/oauth/{provider}/callback": {
@@ -3267,7 +3346,8 @@
               }
             }
           }
-        }
+        },
+        "security": []
       }
     },
     "/api/v1/me": {
@@ -3348,7 +3428,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
       },
       "delete": {
         "tags": [
@@ -3437,7 +3522,13 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfToken": []
+          }
+        ]
       }
     },
     "/api/v1/me/profile": {
@@ -3528,7 +3619,13 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfToken": []
+          }
+        ]
       }
     },
     "/api/v1/me/avatar": {
@@ -3639,7 +3736,13 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfToken": []
+          }
+        ]
       }
     },
     "/api/v1/me/password": {
@@ -3730,7 +3833,13 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfToken": []
+          }
+        ]
       }
     },
     "/api/v1/me/email": {
@@ -3821,7 +3930,13 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfToken": []
+          }
+        ]
       }
     },
     "/api/v1/me/sessions": {
@@ -3902,7 +4017,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
       },
       "delete": {
         "tags": [
@@ -3981,7 +4101,13 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfToken": []
+          }
+        ]
       }
     },
     "/api/v1/me/sessions/{id}": {
@@ -4074,7 +4200,13 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfToken": []
+          }
+        ]
       }
     },
     "/api/v1/users/{username}": {
@@ -4083,7 +4215,7 @@
           "Users"
         ],
         "summary": "Get a public user profile",
-        "description": "Returns a public profile summary. 404 when accounts or public user pages are disabled, the user does not exist, or the deployment hides profile bios (bio is then null).",
+        "description": "Returns a public profile summary. 404 when accounts or public user pages are disabled, or the user does not exist. The bio is null when the deployment hides profile bios.",
         "parameters": [
           {
             "schema": {
@@ -4167,7 +4299,8 @@
               }
             }
           }
-        }
+        },
+        "security": []
       }
     },
     "/api/v1/users/{username}/posts": {
@@ -4288,7 +4421,8 @@
               }
             }
           }
-        }
+        },
+        "security": []
       }
     },
     "/api/v1/posts": {
@@ -4399,7 +4533,8 @@
               }
             }
           }
-        }
+        },
+        "security": []
       },
       "post": {
         "tags": [
@@ -4488,7 +4623,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "csrfToken": []
+          }
+        ]
       }
     },
     "/api/v1/posts/{id}": {
@@ -4581,7 +4721,8 @@
               }
             }
           }
-        }
+        },
+        "security": []
       },
       "patch": {
         "tags": [
@@ -4682,7 +4823,13 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfToken": []
+          }
+        ]
       },
       "delete": {
         "tags": [
@@ -4773,7 +4920,13 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfToken": []
+          }
+        ]
       }
     },
     "/api/v1/posts/{id}/comments": {
@@ -4866,7 +5019,8 @@
               }
             }
           }
-        }
+        },
+        "security": []
       },
       "post": {
         "tags": [
@@ -4967,7 +5121,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "csrfToken": []
+          }
+        ]
       }
     },
     "/api/v1/comments/{id}": {
@@ -5070,7 +5229,13 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfToken": []
+          }
+        ]
       },
       "delete": {
         "tags": [
@@ -5161,7 +5326,13 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfToken": []
+          }
+        ]
       }
     },
     "/api/v1/posts/{id}/like": {
@@ -5255,7 +5426,13 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfToken": []
+          }
+        ]
       },
       "delete": {
         "tags": [
@@ -5347,7 +5524,13 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfToken": []
+          }
+        ]
       }
     },
     "/api/v1/posts/{id}/bookmark": {
@@ -5441,7 +5624,13 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfToken": []
+          }
+        ]
       },
       "delete": {
         "tags": [
@@ -5533,7 +5722,13 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfToken": []
+          }
+        ]
       }
     },
     "/api/v1/posts/{id}/subscription": {
@@ -5627,7 +5822,13 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfToken": []
+          }
+        ]
       },
       "delete": {
         "tags": [
@@ -5719,7 +5920,13 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfToken": []
+          }
+        ]
       }
     },
     "/api/v1/me/bookmarks": {
@@ -5830,7 +6037,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
       }
     },
     "/api/v1/me/subscriptions": {
@@ -5941,7 +6153,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
       }
     },
     "/api/v1/search": {
@@ -5950,7 +6167,7 @@
           "Posts"
         ],
         "summary": "Search published posts",
-        "description": "Case-insensitive substring search over published post titles and bodies (title matches rank first, then newest). By default only the last 365 days are scanned; pass `all=true` to search all history. An empty `q` returns an empty page.",
+        "description": "ASCII case-insensitive substring search over published post titles and bodies (title matches rank first, then newest); non-ASCII characters match case-sensitively. By default only the last 365 days are scanned; pass `all=true` to search all history (subject to a per-account/IP read budget). An empty `q` returns an empty page.",
         "parameters": [
           {
             "schema": {
@@ -6077,7 +6294,8 @@
               }
             }
           }
-        }
+        },
+        "security": []
       }
     },
     "/api/v1/notifications": {
@@ -6188,7 +6406,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
       }
     },
     "/api/v1/notifications/read": {
@@ -6269,7 +6492,13 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfToken": []
+          }
+        ]
       }
     },
     "/api/v1/reports": {
@@ -6360,7 +6589,13 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfToken": []
+          }
+        ]
       }
     },
     "/api/v1/appeals": {
@@ -6451,7 +6686,13 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfToken": []
+          }
+        ]
       }
     },
     "/api/v1/moderation/posts": {
@@ -6532,7 +6773,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
       }
     },
     "/api/v1/moderation/posts/{id}/approve": {
@@ -6625,7 +6871,13 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfToken": []
+          }
+        ]
       }
     },
     "/api/v1/moderation/posts/{id}/reject": {
@@ -6718,7 +6970,13 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfToken": []
+          }
+        ]
       }
     },
     "/api/v1/moderation/reports": {
@@ -6799,7 +7057,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
       }
     },
     "/api/v1/moderation/reports/{id}/resolve": {
@@ -6892,7 +7155,13 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfToken": []
+          }
+        ]
       }
     },
     "/api/v1/moderation/reports/{id}/dismiss": {
@@ -6985,7 +7254,13 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfToken": []
+          }
+        ]
       }
     },
     "/api/v1/moderation/appeals": {
@@ -7066,7 +7341,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
       }
     },
     "/api/v1/moderation/appeals/{id}/approve": {
@@ -7159,7 +7439,13 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfToken": []
+          }
+        ]
       }
     },
     "/api/v1/moderation/appeals/{id}/reject": {
@@ -7252,7 +7538,13 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfToken": []
+          }
+        ]
       }
     },
     "/api/v1/analytics/views": {
@@ -7343,7 +7635,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "csrfToken": []
+          }
+        ]
       }
     },
     "/api/v1/admin": {
@@ -7424,7 +7721,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
       }
     },
     "/api/v1/admin/settings": {
@@ -7505,7 +7807,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
       },
       "patch": {
         "tags": [
@@ -7594,7 +7901,13 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfToken": []
+          }
+        ]
       }
     },
     "/api/v1/admin/permissions": {
@@ -7675,7 +7988,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
       }
     },
     "/api/v1/admin/roles": {
@@ -7756,7 +8074,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
       },
       "post": {
         "tags": [
@@ -7845,7 +8168,13 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfToken": []
+          }
+        ]
       }
     },
     "/api/v1/admin/roles/{id}": {
@@ -7938,7 +8267,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
       },
       "patch": {
         "tags": [
@@ -8039,7 +8373,13 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfToken": []
+          }
+        ]
       },
       "delete": {
         "tags": [
@@ -8130,7 +8470,13 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfToken": []
+          }
+        ]
       }
     },
     "/api/v1/admin/roles/{id}/permissions": {
@@ -8233,7 +8579,13 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfToken": []
+          }
+        ]
       }
     },
     "/api/v1/admin/roles/{id}/members": {
@@ -8336,7 +8688,13 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfToken": []
+          }
+        ]
       }
     },
     "/api/v1/admin/roles/{id}/members/{userId}": {
@@ -8437,7 +8795,13 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfToken": []
+          }
+        ]
       }
     },
     "/api/v1/admin/analytics": {
@@ -8534,7 +8898,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
       }
     },
     "/api/v1/admin/users": {
@@ -8656,13 +9025,13 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
       }
     }
-  },
-  "security": [
-    {
-      "sessionCookie": []
-    }
-  ]
+  }
 }

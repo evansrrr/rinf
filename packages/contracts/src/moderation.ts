@@ -8,7 +8,7 @@ export const createReportRequestSchema = z
   .object({
     targetType: reportTargetTypeSchema,
     targetId: z.string().min(1),
-    reason: z.string().max(1000).openapi({ description: "Why the content should be reviewed (trimmed, non-empty)." }),
+    reason: z.string().trim().min(1).max(1000).openapi({ description: "Why the content should be reviewed (trimmed, non-empty)." }),
   })
   .openapi("CreateReportRequest");
 
@@ -31,7 +31,7 @@ export const createAppealRequestSchema = z
   .object({
     targetType: appealTargetTypeSchema,
     targetId: z.string().min(1),
-    reason: z.string().max(1000).openapi({ description: "Why the removal should be reviewed (trimmed, non-empty)." }),
+    reason: z.string().trim().min(1).max(1000).openapi({ description: "Why the removal should be reviewed (trimmed, non-empty)." }),
   })
   .openapi("CreateAppealRequest");
 

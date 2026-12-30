@@ -20,7 +20,7 @@ import {
 
 async function postOrNotFound(c: ApiContext, id: string): Promise<Post> {
   const post = await new PostRepository(c.get("db")).get(id);
-  if (!post) throw notFound("Post not found.");
+  if (!post || post.status !== "published") throw notFound("Post not found.");
   return post;
 }
 
