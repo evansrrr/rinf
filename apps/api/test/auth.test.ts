@@ -6,6 +6,7 @@ import {
   jsonOf,
   login,
   registerUser,
+  setDbSetting,
   TestClient,
 } from "./helpers";
 
@@ -230,6 +231,23 @@ describe("auth and account API", () => {
     expect(missingCode.headers.get("Location")).toBe(
       `${FRONTEND_ORIGIN}/login?error=missing_code`
     );
+  });
+
+  it("rejects password login when password credentials are disabled", async () => {
+    db = createSqliteD1();
+    const env = createTestEnv(db);
+    const client = new TestClient(env);
+    await registerUser(client, "alice", "password123");
+    setDbSetting(db, "auth.credential.password", "false");
+
+    const site = await jsonOf(await client.request("GET", "/api/v1/site"));
+    expect(site.capabilities.auth.passwordLogin).toBe(false);
+
+    const attempt = await client.request("POST", "/api/v1/auth/login", {
+      json: { username: "alice", password: "password123" },
+    });
+    expect(attempt.status).toBe(403);
+    expect((await jsonOf(attempt)).error.code).toBe("feature_disabled");
   });
 
   it("rotates the deployer-managed super-admin password and revokes old sessions", async () => {

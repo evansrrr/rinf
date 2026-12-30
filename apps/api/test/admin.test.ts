@@ -148,6 +148,20 @@ describe("admin API", () => {
     });
     expect(users.pagination).toEqual({ page: 1, pageSize: 20, hasMore: false });
 
+    // LIKE metacharacters in the prefix filter must be matched literally.
+    const underscoreUser = new TestClient(env);
+    await registerUser(underscoreUser, "ali_e");
+    const literalUnderscore = await jsonOf(
+      await admin.request("GET", "/api/v1/admin/users?q=ali_")
+    );
+    expect(literalUnderscore.items.map((item: { username: string }) => item.username)).toEqual([
+      "ali_e",
+    ]);
+    const wildcard = await jsonOf(
+      await admin.request("GET", "/api/v1/admin/users?q=%25")
+    );
+    expect(wildcard.items).toHaveLength(0);
+
     const removed = await admin.request(
       "DELETE",
       `/api/v1/admin/roles/${role.id}/members/${withMember.members[0].id}`

@@ -62,4 +62,29 @@ describe("deployment modes", () => {
 
     expect((await anon.request("GET", "/api/v1/users/alice")).status).toBe(404);
   });
+
+  it("installs auth schema on first boot in anonymous mode so accounts can be enabled later", async () => {
+    db = createSqliteD1();
+    db.raw.exec(
+      "CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);" +
+        "INSERT INTO settings (key, value) VALUES ('auth.enabled', 'false');"
+    );
+    const env = createTestEnv(db);
+    const client = new TestClient(env);
+
+    const disabledSite = await jsonOf(await client.request("GET", "/api/v1/site"));
+    expect(disabledSite.capabilities.auth.enabled).toBe(false);
+    const blocked = await client.request("POST", "/api/v1/auth/register", {
+      json: { username: "alice", password: "password123" },
+    });
+    expect(blocked.status).toBe(403);
+
+    setDbSetting(db, "auth.enabled", "true");
+    const enabledSite = await jsonOf(await client.request("GET", "/api/v1/site"));
+    expect(enabledSite.capabilities.auth.enabled).toBe(true);
+    const registered = await client.request("POST", "/api/v1/auth/register", {
+      json: { username: "alice", password: "password123" },
+    });
+    expect(registered.status).toBe(201);
+  });
 });
