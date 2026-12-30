@@ -50,29 +50,64 @@ export class EngagementRepository {
     return this.toggle("post_subscriptions", postId, userId);
   }
 
+  // ---- idempotent setters (used by the REST API) ----
+
+  /**
+   * Adds a like. Returns true when the row was newly created, so callers only
+   * send a "liked your post" notification on the transition from absent to
+   * present — repeated PUTs are no-ops.
+   */
+  async like(postId: string, userId: string): Promise<boolean> {
+    return this.add("post_likes", postId, userId);
+  }
+
+  async unlike(postId: string, userId: string): Promise<void> {
+    await this.remove("post_likes", postId, userId);
+  }
+
+  /** Adds a bookmark. Returns true when newly created. */
+  async bookmark(postId: string, userId: string): Promise<boolean> {
+    return this.add("post_bookmarks", postId, userId);
+  }
+
+  async unbookmark(postId: string, userId: string): Promise<void> {
+    await this.remove("post_bookmarks", postId, userId);
+  }
+
+  /** Adds a subscription. Returns true when newly created. */
+  async subscribe(postId: string, userId: string): Promise<boolean> {
+    return this.add("post_subscriptions", postId, userId);
+  }
+
+  async unsubscribe(postId: string, userId: string): Promise<void> {
+    await this.remove("post_subscriptions", postId, userId);
+  }
+
   // ---- personal lists (newest first) ----
 
-  async listBookmarks(userId: string): Promise<PostBookmark[]> {
-    const result = await this.db
-      .prepare("SELECT * FROM post_bookmarks WHERE user_id = ? ORDER BY created_at DESC")
-      .bind(userId)
-      .all<PostBookmark>();
-    return result.results;
+  async listBookmarks(userId: string, limit = -1, offset = 0): Promise<PostBookmark[]> {
+    return this.listRelations<PostBookmark>("post_bookmarks", userId, limit, offset);
   }
 
-  async listSubscriptions(userId: string): Promise<PostSubscription[]> {
-    const result = await this.db
-      .prepare("SELECT * FROM post_subscriptions WHERE user_id = ? ORDER BY created_at DESC")
-      .bind(userId)
-      .all<PostSubscription>();
-    return result.results;
+  async listSubscriptions(userId: string, limit = -1, offset = 0): Promise<PostSubscription[]> {
+    return this.listRelations<PostSubscription>("post_subscriptions", userId, limit, offset);
   }
 
-  async listLikes(userId: string): Promise<PostLike[]> {
+  async listLikes(userId: string, limit = -1, offset = 0): Promise<PostLike[]> {
+    return this.listRelations<PostLike>("post_likes", userId, limit, offset);
+  }
+
+  /** Newest-first relations for a user. `limit = -1` means no limit (SQLite semantics). */
+  private async listRelations<T>(
+    table: string,
+    userId: string,
+    limit: number,
+    offset: number
+  ): Promise<T[]> {
     const result = await this.db
-      .prepare("SELECT * FROM post_likes WHERE user_id = ? ORDER BY created_at DESC")
-      .bind(userId)
-      .all<PostLike>();
+      .prepare(`SELECT * FROM ${table} WHERE user_id = ? ORDER BY created_at DESC LIMIT ? OFFSET ?`)
+      .bind(userId, limit, offset)
+      .all<T>();
     return result.results;
   }
 
@@ -97,6 +132,26 @@ export class EngagementRepository {
       .bind(userId, ...postIds)
       .all<{ post_id: string }>();
     return new Set(rows.results.map((row) => row.post_id));
+  }
+
+  /**
+   * Inserts the relation if absent. Uses `INSERT OR IGNORE` and reports whether
+   * a row was actually written, so concurrent requests cannot both count as a
+   * transition.
+   */
+  private async add(table: string, postId: string, userId: string): Promise<boolean> {
+    const result = (await this.db
+      .prepare(`INSERT OR IGNORE INTO ${table} (post_id, user_id, created_at) VALUES (?, ?, ?)`)
+      .bind(postId, userId, Date.now())
+      .run()) as { meta?: { changes?: number } } | undefined;
+    return (result?.meta?.changes ?? 0) > 0;
+  }
+
+  private async remove(table: string, postId: string, userId: string): Promise<void> {
+    await this.db
+      .prepare(`DELETE FROM ${table} WHERE post_id = ? AND user_id = ?`)
+      .bind(postId, userId)
+      .run();
   }
 
   /** Adds the relation if absent, removes it if present. Returns the new state. */

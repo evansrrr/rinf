@@ -191,6 +191,14 @@ export async function listUserRoleIds(db: D1DatabaseLike, userId: string): Promi
   return new RoleRepository(db).listUserRoleIds(userId);
 }
 
+/** Role-id lists for many users in one query (used by the admin user directory). */
+export async function listUserRoleIdsForUsers(
+  db: D1DatabaseLike,
+  userIds: string[]
+): Promise<Map<string, string[]>> {
+  return new RoleRepository(db).listUserRoleIdsForUsers(userIds);
+}
+
 export async function listRoleMemberIds(db: D1DatabaseLike, roleId: string): Promise<string[]> {
   return new RoleRepository(db).listMemberIds(roleId);
 }
@@ -274,6 +282,10 @@ export async function listPendingReports(db: D1DatabaseLike): Promise<Report[]> 
   return result.results;
 }
 
+export async function getReport(db: D1DatabaseLike, id: string): Promise<Report | null> {
+  return db.prepare("SELECT * FROM reports WHERE id = ?").bind(id).first<Report>();
+}
+
 export async function resolveReport(db: D1DatabaseLike, id: string): Promise<void> {
   await db.prepare("UPDATE reports SET status = 'resolved' WHERE id = ?").bind(id).run();
 }
@@ -336,6 +348,10 @@ export async function listPendingAppeals(db: D1DatabaseLike): Promise<Appeal[]> 
     .prepare("SELECT * FROM appeals WHERE status = 'pending' ORDER BY created_at ASC")
     .all<Appeal>();
   return result.results;
+}
+
+export async function getAppeal(db: D1DatabaseLike, id: string): Promise<Appeal | null> {
+  return db.prepare("SELECT * FROM appeals WHERE id = ?").bind(id).first<Appeal>();
 }
 
 export async function resolveAppeal(db: D1DatabaseLike, id: string): Promise<void> {

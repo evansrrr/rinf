@@ -1,0 +1,215 @@
+import { afterEach, describe, expect, it } from "vitest";
+import {
+  createSqliteD1,
+  createTestEnv,
+  FRONTEND_ORIGIN,
+  jsonOf,
+  login,
+  registerUser,
+  TestClient,
+} from "./helpers";
+
+describe("auth and account API", () => {
+  let db: ReturnType<typeof createSqliteD1>;
+  afterEach(() => db?.close());
+
+  it("registers, reports the session, signs out, and signs back in", async () => {
+    db = createSqliteD1();
+    const client = new TestClient(createTestEnv(db));
+
+    const user = await registerUser(client, "alice", "password123", {
+      displayName: "Alice",
+      bio: "Hello",
+    });
+    expect(user.username).toBe("alice");
+    expect(client.cookies.get("rinf_session")).toBeTruthy();
+
+    const session = await client.request("GET", "/api/v1/auth/session");
+    const sessionBody = await jsonOf(session);
+    expect(sessionBody.viewer.user.username).toBe("alice");
+    expect(sessionBody.viewer.user.displayName).toBe("Alice");
+    expect(sessionBody.viewer.permissions).toContain("post:create");
+    expect(sessionBody.viewer.isSuperAdmin).toBe(false);
+
+    const duplicate = await client.request("POST", "/api/v1/auth/register", {
+      json: { username: "Alice", password: "password123" },
+    });
+    expect(duplicate.status).toBe(409);
+    expect((await jsonOf(duplicate)).error.code).toBe("username_taken");
+
+    const logout = await client.request("POST", "/api/v1/auth/logout");
+    expect(logout.status).toBe(200);
+    expect(client.cookies.get("rinf_session")).toBeUndefined();
+
+    const afterLogout = await client.request("GET", "/api/v1/auth/session");
+    expect((await jsonOf(afterLogout)).viewer.user).toBeNull();
+
+    const wrong = await client.request("POST", "/api/v1/auth/login", {
+      json: { username: "alice", password: "not-the-password" },
+    });
+    expect(wrong.status).toBe(401);
+    expect((await jsonOf(wrong)).error.code).toBe("invalid_credentials");
+
+    const good = await login(client, "alice", "password123");
+    expect(good.viewer.user.username).toBe("alice");
+    expect(client.cookies.get("rinf_session")).toBeTruthy();
+  });
+
+  it("reads and updates the account profile", async () => {
+    db = createSqliteD1();
+    const client = new TestClient(createTestEnv(db));
+    await registerUser(client, "bob", "password123");
+
+    const me = await client.request("GET", "/api/v1/me");
+    expect(me.status).toBe(200);
+    const meBody = await jsonOf(me);
+    expect(meBody.user.username).toBe("bob");
+    expect(meBody.hasPassword).toBe(true);
+    expect(meBody.email).toBeNull();
+
+    const updated = await client.request("PATCH", "/api/v1/me/profile", {
+      json: { displayName: " Bobby ", bio: "Bio text" },
+    });
+    expect(updated.status).toBe(200);
+    const updatedBody = await jsonOf(updated);
+    expect(updatedBody.user.displayName).toBe("Bobby");
+    expect(updatedBody.bio).toBe("Bio text");
+
+    const profile = await client.request("GET", "/api/v1/users/bob");
+    expect(profile.status).toBe(200);
+    const profileBody = await jsonOf(profile);
+    expect(profileBody.user.displayName).toBe("Bobby");
+    expect(profileBody.isOwnProfile).toBe(true);
+
+    const cleared = await client.request("PATCH", "/api/v1/me/profile", {
+      json: { displayName: null, bio: "" },
+    });
+    const clearedBody = await jsonOf(cleared);
+    expect(clearedBody.user.displayName).toBe("bob");
+    expect(clearedBody.bio).toBeNull();
+
+    const missing = await client.request("GET", "/api/v1/users/nobody");
+    expect(missing.status).toBe(404);
+  });
+
+  it("changes passwords and manages sessions", async () => {
+    db = createSqliteD1();
+    const env = createTestEnv(db);
+    const first = new TestClient(env);
+    const second = new TestClient(env);
+    await registerUser(first, "carol", "password123");
+    await login(second, "carol", "password123");
+
+    const sessions = await first.request("GET", "/api/v1/me/sessions");
+    const sessionsBody = await jsonOf(sessions);
+    expect(sessionsBody.items).toHaveLength(2);
+    expect(sessionsBody.items.filter((s: { current: boolean }) => s.current)).toHaveLength(1);
+
+    const wrongCurrent = await first.request("POST", "/api/v1/me/password", {
+      json: { currentPassword: "wrong-password", newPassword: "newpassword123" },
+    });
+    expect(wrongCurrent.status).toBe(400);
+    expect((await jsonOf(wrongCurrent)).error.code).toBe("password_incorrect");
+
+    const changed = await first.request("POST", "/api/v1/me/password", {
+      json: { currentPassword: "password123", newPassword: "newpassword123" },
+    });
+    expect(changed.status).toBe(200);
+
+    // The caller's session is kept; the other session is revoked.
+    expect((await first.request("GET", "/api/v1/me")).status).toBe(200);
+    expect((await second.request("GET", "/api/v1/me")).status).toBe(401);
+
+    const other = new TestClient(env);
+    const oldLogin = await other.request("POST", "/api/v1/auth/login", {
+      json: { username: "carol", password: "password123" },
+    });
+    expect(oldLogin.status).toBe(401);
+    const newLogin = await other.request("POST", "/api/v1/auth/login", {
+      json: { username: "carol", password: "newpassword123" },
+    });
+    expect(newLogin.status).toBe(200);
+
+    const revoke = await first.request("DELETE", "/api/v1/me/sessions");
+    expect(revoke.status).toBe(200);
+    expect((await other.request("GET", "/api/v1/me")).status).toBe(401);
+  });
+
+  it("deletes an account only with an exact username confirmation", async () => {
+    db = createSqliteD1();
+    const client = new TestClient(createTestEnv(db));
+    await registerUser(client, "dave", "password123");
+
+    const mismatch = await client.request("DELETE", "/api/v1/me", {
+      json: { confirm: "Dave" },
+    });
+    expect(mismatch.status).toBe(400);
+    expect((await jsonOf(mismatch)).error.code).toBe("confirm_mismatch");
+
+    const deleted = await client.request("DELETE", "/api/v1/me", {
+      json: { confirm: "dave" },
+    });
+    expect(deleted.status).toBe(200);
+    expect(client.cookies.get("rinf_session")).toBeUndefined();
+    expect((await client.request("GET", "/api/v1/auth/session")).status).toBe(200);
+    const session = await client.request("GET", "/api/v1/auth/session");
+    expect((await jsonOf(session)).viewer.user).toBeNull();
+  });
+
+  it("validates OAuth returnTo destinations and redirects failures safely", async () => {
+    db = createSqliteD1();
+    const env = createTestEnv(db, {
+      RINF_ADMIN_USERNAME: "admin",
+      RINF_ADMIN_PASSWORD: "admin-password-123",
+      OAUTH_GITHUB_CLIENT_ID: "client-id",
+      OAUTH_GITHUB_CLIENT_SECRET: "client-secret",
+    });
+    const admin = new TestClient(env);
+    const adminLogin = await login(admin, "admin", "admin-password-123");
+    expect(adminLogin.viewer.isSuperAdmin).toBe(true);
+
+    const enable = await admin.request("PATCH", "/api/v1/admin/settings", {
+      json: { oauth: { github: true } },
+    });
+    expect(enable.status).toBe(200);
+
+    const client = new TestClient(env);
+    const evil = await client.request(
+      "GET",
+      "/api/v1/auth/oauth/github/start?returnTo=%2F%2Fevil.example%2Fsteal"
+    );
+    expect(evil.status).toBe(200);
+    const evilBody = await jsonOf(evil);
+    expect(evilBody.authorizeUrl).toMatch(/^https:\/\/github\.com\/login\/oauth\/authorize\?/);
+
+    const latest = db.raw
+      .prepare("SELECT redirect_to FROM oauth_states ORDER BY rowid DESC LIMIT 1")
+      .get() as { redirect_to: string };
+    expect(latest.redirect_to).toBe("/");
+
+    const allowed = await client.request(
+      "GET",
+      "/api/v1/auth/oauth/github/start?returnTo=https%3A%2F%2Ffrontend.test%2Fposts%2F1"
+    );
+    expect(allowed.status).toBe(200);
+    const allowedRow = db.raw
+      .prepare("SELECT redirect_to FROM oauth_states ORDER BY rowid DESC LIMIT 1")
+      .get() as { redirect_to: string };
+    expect(allowedRow.redirect_to).toBe(`${FRONTEND_ORIGIN}/posts/1`);
+
+    const callback = await client.request(
+      "GET",
+      "/api/v1/auth/oauth/github/callback?code=abc&state=not-valid"
+    );
+    expect(callback.status).toBe(302);
+    expect(callback.headers.get("Location")).toBe(
+      `${FRONTEND_ORIGIN}/login?error=invalid_state`
+    );
+
+    const missingCode = await client.request("GET", "/api/v1/auth/oauth/github/callback");
+    expect(missingCode.status).toBe(302);
+    expect(missingCode.headers.get("Location")).toBe(
+      `${FRONTEND_ORIGIN}/login?error=missing_code`
+    );
+  });
+});

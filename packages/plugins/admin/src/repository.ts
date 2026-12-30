@@ -104,4 +104,22 @@ export class RoleRepository {
       .all<{ user_id: string }>();
     return result.results.map((row) => row.user_id);
   }
+
+  /** Role ids for many users in one query, keyed by user id (users with no roles are omitted). */
+  async listUserRoleIdsForUsers(userIds: string[]): Promise<Map<string, string[]>> {
+    const unique = [...new Set(userIds)].filter(Boolean);
+    if (unique.length === 0) return new Map();
+    const placeholders = unique.map(() => "?").join(", ");
+    const result = await this.db
+      .prepare(`SELECT user_id, role_id FROM user_roles WHERE user_id IN (${placeholders})`)
+      .bind(...unique)
+      .all<{ user_id: string; role_id: string }>();
+    const map = new Map<string, string[]>();
+    for (const row of result.results) {
+      const roles = map.get(row.user_id);
+      if (roles) roles.push(row.role_id);
+      else map.set(row.user_id, [row.role_id]);
+    }
+    return map;
+  }
 }

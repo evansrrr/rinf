@@ -68,13 +68,22 @@ describe("NotificationRepository", () => {
     ]);
   });
 
-  it("binds user id and limit when listing", async () => {
+  it("binds user id, limit, and offset when listing", async () => {
+    const db = new FakeDb();
+    const repo = new NotificationRepository(db);
+
+    await repo.listByUser("u1", 30, 60);
+
+    expect(db.statement.values).toEqual(["u1", 30, 60]);
+  });
+
+  it("defaults the listing offset to zero", async () => {
     const db = new FakeDb();
     const repo = new NotificationRepository(db);
 
     await repo.listByUser("u1", 30);
 
-    expect(db.statement.values).toEqual(["u1", 30]);
+    expect(db.statement.values).toEqual(["u1", 30, 0]);
   });
 
   it("binds user id for the unread count", async () => {
