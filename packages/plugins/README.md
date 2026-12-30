@@ -20,7 +20,7 @@ Modules (workspace packages under `packages/plugins/`):
 | `engagement` | likes, bookmarks, subscriptions | `auth` | done |
 | `notifications` | in-app notifications | `auth` | done |
 | `qq` | official QQ open-platform bot | — | planned |
-| `analytics` | visit and engagement statistics | — | planned |
+| `analytics` | optional daily page/post view rollups | — | done |
 | `levels` | gamification / levels | `auth` | planned |
 
 ## auth
@@ -135,3 +135,23 @@ turned on in two steps:
 API routes: `GET /api/v1/auth/oauth/{provider}/start` returns the authorization
 URL; `GET /api/v1/auth/oauth/{provider}/callback` completes the flow and
 redirects back to the validated `returnTo`.
+
+## analytics
+
+Optional visit analytics built on pre-aggregated daily counters rather than raw
+event rows. It owns the `analytics_daily(day, metric, post_id, count)` table;
+`schema + repository + settings` only, with HTTP routes in the API layer.
+
+- **Disabled by default** — `analytics.enabled` gates the public recording
+  endpoint via `GET /api/v1/site` capability `analytics.enabled`.
+- **Recorded metrics** — `page_view` (site-wide, empty `post_id`) and
+  `post_view` (published post id). Recording is rate limited per user/IP using
+  the core write limiter (`analytics.record`, 60 events / 10 minutes).
+- **Single-statement rollups** — increments use
+  `INSERT ... ON CONFLICT DO UPDATE SET count = count + 1`, so storage grows
+  with days × posts, not traffic.
+- **Admin summary** — the super admin reads totals, a zero-filled daily series,
+  and the top ten viewed posts over 1–365 UTC days; post titles are resolved at
+  read time and are `null` for posts no longer published.
+- **Retention** — rollups are kept indefinitely for now; an automatic purge is
+  still a follow-up (`docs/TODO.md`).

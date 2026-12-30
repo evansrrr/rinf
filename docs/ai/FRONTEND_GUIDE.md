@@ -45,10 +45,12 @@ optional R2 bucket for avatars. It exposes a versioned JSON API under
   reports, and author appeals.
 - **Administration** — roles, a fixed permission catalog, role membership,
   user listing, site settings, and a dashboard summary for the super admin.
+- **Analytics** — optional server-side daily rollups of page and post views,
+  recorded by the frontend and summarized for the super admin.
 
 Feature modules (`auth`, `comments`, `admin`, `markdown`, `oauth`,
-`engagement`, `notifications`) are compiled into the backend; there is no
-runtime plugin discovery and no frontend code is served by the API.
+`engagement`, `notifications`, `analytics`) are compiled into the backend;
+there is no runtime plugin discovery and no frontend code is served by the API.
 
 ---
 
@@ -221,6 +223,7 @@ Call `GET /api/v1/site` once on boot and drive UI from
     "comments": { "allowAnonymous": false },
     "markdown": { "enabled": false },
     "moderation": { "prePublishReview": false },
+    "analytics": { "enabled": false },
     "uploads": { "avatarMaxBytes": 2097152 }
   }
 }
@@ -242,6 +245,9 @@ Rules:
   validate size against `uploads.avatarMaxBytes` (2 MB) before uploading.
 - If `prePublishReview` is true, explain to authors that new/edited posts wait
   for approval and show `status: "pending"` in their own post views.
+- If `analytics.enabled` is true, you may record views with
+  `POST /api/v1/analytics/views`; when false, skip recording entirely (the
+  endpoint returns `403 feature_disabled`).
 - Admin settings can change at runtime. Re-fetch `/site` on navigation/login
   and after an admin saves settings.
 
@@ -553,7 +559,7 @@ returns 404, show a "profile unavailable" state rather than a broken page.
 
 ---
 
-## 6. Posts, comments, engagement, notifications, search
+## 6. Posts, comments, engagement, notifications, analytics, search
 
 ### Posts
 
@@ -673,6 +679,22 @@ Optimistic updates are fine if you reconcile with the returned state object.
 - `PUT /api/v1/notifications/read` → `{ ok: true }`, marks all read
   idempotently. Use `unreadCount` for the badge; refresh after marking read.
 
+### Analytics (optional)
+
+Call `POST /api/v1/analytics/views` only when `capabilities.analytics.enabled`
+is true (from `/site`); otherwise it returns `403 feature_disabled`.
+
+- Body: `{ metric: "page_view" | "post_view", postId? }` → `200 { ok: true }`.
+  - `page_view` records a site-wide view; omit `postId` (`400` if present).
+  - `post_view` records a view of one published post; `postId` is required
+    (`400` without it, `404` if the post does not exist or is not published).
+- Recording is rate limited to 60 events per 10 minutes per signed-in user or
+  client IP (`429 rate_limited` with `Retry-After`). Send events best-effort
+  after navigation or post render and ignore failures so analytics never blocks
+  the UI.
+- It is a normal mutation: send the CSRF header through your `ApiClient` (a
+  bare `navigator.sendBeacon` call cannot attach the required header).
+
 ### Reporting and appeals
 
 - `POST /api/v1/reports`
@@ -731,7 +753,7 @@ after each action. Moderators can also see hidden/pending posts by direct
   emailDayMax,ipMinuteMax,ipHourMax}`, `login.{rateLimit,maxAttempts,
   windowMinutes}`, `deletion.{purgeContent}`),
   `comments.{allowAnonymous}`, `moderation.{prePublishReview}`,
-  `markdown.{enabled}`, `oauth.{github,google,oidc}`.
+  `markdown.{enabled}`, `oauth.{github,google,oidc}`, `analytics.{enabled}`.
   `auth.enabled` is deployment-level and is intentionally not exposed; UI-only
   settings (theme, avatar compression) are also not part of the API.
 - `PATCH /api/v1/admin/settings` → `200 Settings`. Partial update; send only
@@ -739,6 +761,11 @@ after each action. Moderators can also see hidden/pending posts by direct
   integers only. `auth.enabled` and unknown fields are ignored. After saving,
   re-fetch `/api/v1/site` (your client cache too) because effective
   capabilities may have changed.
+- `GET /api/v1/admin/analytics?days=30` →
+  `{ range: { from, to, days }, totals: { pageViews, postViews }, daily: [{ day, pageViews, postViews }], topPosts: [{ postId, title, views }] }`.
+  `days` is 1–365 (default 30) of UTC days ending today. `daily` has one
+  zero-filled entry per day, oldest first; `topPosts` lists up to ten posts by
+  views, with `title: null` when the post is no longer published.
 - `GET /api/v1/admin/permissions` → `{ items: [{ id, description, category }] }`
   with categories `posts`, `comments`, `moderation`. This catalog is fixed.
 - Roles:
@@ -806,7 +833,8 @@ meta-framework, etc.). The following structure maps cleanly onto the API:
 - **Admin** (`/admin`, only if `viewer.isSuperAdmin`) — summary, roles
   (create/rename/delete, permission checkboxes, member add/remove), users
   (search/paginate, show roles), settings form (load from `/admin/settings`,
-  PATCH only changed fields, then refresh `/site`).
+  PATCH only changed fields, then refresh `/site`), analytics dashboard from
+  `/admin/analytics` with a day-range selector.
 
 ### State and data fetching
 

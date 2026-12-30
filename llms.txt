@@ -9,8 +9,8 @@
 
 - [Frontend Integration Guide](docs/ai/FRONTEND_GUIDE.md): required reading for
   AI coding assistants and frontend developers. Covers origins/CORS, cookies
-  and CSRF, auth flows, posts/comments/engagement, moderation, admin,
-  error handling, and a reference TypeScript client.
+  and CSRF, auth flows, posts/comments/engagement, analytics, moderation,
+  admin, error handling, and a reference TypeScript client.
 - [OpenAPI 3.1 document](docs/api/openapi.json): authoritative paths, query
   parameters, request bodies, response schemas, and enums. Also served live at
   `GET /api/v1/openapi.json`.
@@ -31,8 +31,8 @@
   (defaults: `page=1`, `pageSize=20`, max `100`).
 - Capabilities: call `GET /api/v1/site` on boot and drive feature gating from
   `capabilities` (auth methods, OAuth providers, anonymous posting/commenting,
-  Markdown, pre-publication review, avatar uploads). Never hard-code admin
-  settings.
+  Markdown, pre-publication review, analytics, avatar uploads). Never
+  hard-code admin settings.
 - Sessions: HttpOnly `rinf_session` cookie (30 days), `credentials: "include"`
   on every request, no tokens in web storage.
 - CSRF: fetch `GET /api/v1/auth/csrf` (returns `{ csrfToken }` and sets the
@@ -56,9 +56,10 @@
 - Comments: `GET/POST /api/v1/posts/{id}/comments`, `PATCH/DELETE /api/v1/comments/{id}`
 - Engagement: `PUT/DELETE /api/v1/posts/{id}/{like,bookmark,subscription}`
 - Notifications: `GET /api/v1/notifications`, `PUT /api/v1/notifications/read`
+- Analytics: `POST /api/v1/analytics/views` (optional, CSRF + rate limited)
 - Reports & appeals: `POST /api/v1/reports`, `POST /api/v1/appeals`
 - Moderation: `/api/v1/moderation/posts`, `/api/v1/moderation/reports`, `/api/v1/moderation/appeals` (requires `post:moderate` or super admin)
-- Admin (super admin only): `/api/v1/admin`, `/api/v1/admin/{settings,permissions,roles,users}`
+- Admin (super admin only): `/api/v1/admin`, `/api/v1/admin/{settings,analytics,permissions,roles,users}`
 
 ## Rules for AI assistants
 

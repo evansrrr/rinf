@@ -253,6 +253,11 @@ Environment-dependent setup:
 - **Markdown** — enable `markdown.enabled` to render post and comment HTML as
   safe Markdown; disabled by default. The API returns both raw `content` and
   rendered `contentHtml`.
+- **Analytics** — enable `analytics.enabled` (default off) to let frontends
+  record `page_view` and `post_view` events via `POST /api/v1/analytics/views`.
+  Events are rate limited and aggregated into a daily rollup table
+  (`analytics_daily`). The super admin reads totals, a zero-filled daily series,
+  and top viewed posts from `GET /api/v1/admin/analytics?days=30`.
 - **Pre-publication review** — enable `moderation.prePublishReview` to hold new
   posts (and author edits) as `pending` until a moderator approves them.
 - **Anonymous mode** — `auth.enabled` is a deployment-level setting stored in

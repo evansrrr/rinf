@@ -5,8 +5,6 @@ file when items land or are dropped.
 
 ## Next phase — integrations
 
-- `analytics` — visit and engagement statistics (server-side event counters and
-  query endpoints; needs a retention/purge policy).
 - `levels` — gamification / trust levels built on `auth`.
 - `qq` — official QQ open-platform bot (webhook callback).
 
@@ -14,10 +12,18 @@ file when items land or are dropped.
 
 - **Report appeal flow** — let authors appeal a resolved report. Appeals
   currently cover hidden posts only, not reported-and-removed comments.
-- **Analytics retention policy** — decide rollup windows and a purge strategy
-  before shipping the analytics module.
+- **Analytics retention policy** — `analytics_daily` keeps daily rollups
+  indefinitely with no automatic purge; decide a retention window and cleanup
+  job before long-term production use.
 
 ## Done (for reference)
+
+- **Analytics module** (`@rinf/plugin-analytics`) — settings-gated
+  `POST /api/v1/analytics/views` recording `page_view`/`post_view` events into
+  daily rollups with per-client write rate limiting, super-admin
+  `GET /api/v1/admin/analytics?days=` summary (totals, zero-filled daily
+  series, top posts), `analytics.enabled` setting/capability, contract schemas,
+  integration tests, and OpenAPI/guide updates.
 
 - **Backend-only API v1** (Phase 7) — Hono Worker under `/api/v1`,
   `packages/contracts`, generated OpenAPI document, runtime
