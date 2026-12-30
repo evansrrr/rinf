@@ -104,12 +104,16 @@ The local Worker listens on the URL printed by Wrangler (default
 `http://localhost:8787`). Try `GET http://localhost:8787/api/v1/site` or
 `GET http://localhost:8787/api/v1/openapi.json`.
 
-For local secrets, create `apps/api/.dev.vars` (git-ignored), for example:
+For local secrets and configuration, copy the example to `apps/api/.dev.vars`
+(git-ignored) and adjust as needed:
 
-```dotenv
-RINF_PUBLIC_ORIGIN=http://localhost:8787
-RINF_ALLOWED_ORIGINS=http://localhost:5173
+```bash
+cp apps/api/.dev.vars.example apps/api/.dev.vars
 ```
+
+The example documents `RINF_PUBLIC_ORIGIN`, `RINF_ALLOWED_ORIGINS`,
+`RINF_COOKIE_SAMESITE`, super-admin credentials, Resend email delivery, and the
+optional OAuth/SSO providers.
 
 ## Configuration and deployment
 
