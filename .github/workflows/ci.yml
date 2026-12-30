@@ -63,12 +63,9 @@ jobs:
           fi
 
       - if: steps.credentials.outputs.ready == 'true'
-        run: pnpm build
-
-      - if: steps.credentials.outputs.ready == 'true'
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          workingDirectory: apps/web
+          workingDirectory: apps/api
           command: deploy
