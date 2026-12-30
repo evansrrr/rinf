@@ -30,6 +30,8 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
+      - run: pnpm openapi
+      - run: git diff --exit-code -- docs/api/openapi.json
       - run: pnpm build
 
   deploy:
