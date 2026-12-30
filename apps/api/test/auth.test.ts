@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   createSqliteD1,
   createTestEnv,
@@ -11,7 +11,10 @@ import {
 
 describe("auth and account API", () => {
   let db: ReturnType<typeof createSqliteD1>;
-  afterEach(() => db?.close());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    db?.close();
+  });
 
   it("registers, reports the session, signs out, and signs back in", async () => {
     db = createSqliteD1();
@@ -211,5 +214,146 @@ describe("auth and account API", () => {
     expect(missingCode.headers.get("Location")).toBe(
       `${FRONTEND_ORIGIN}/login?error=missing_code`
     );
+  });
+
+  it("rate limits repeated failed logins and blocks password login while limited", async () => {
+    db = createSqliteD1();
+    const env = createTestEnv(db);
+    await registerUser(new TestClient(env), "alice", "password123");
+    const attacker = new TestClient(env);
+
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      const response = await attacker.request("POST", "/api/v1/auth/login", {
+        json: { username: "alice", password: "wrong-password" },
+      });
+      expect(response.status).toBe(401);
+    }
+
+    const limited = await attacker.request("POST", "/api/v1/auth/login", {
+      json: { username: "alice", password: "wrong-password" },
+    });
+    expect(limited.status).toBe(429);
+    expect(limited.headers.get("Retry-After")).toBeTruthy();
+    const body = await jsonOf(limited);
+    expect(body.error.code).toBe("rate_limited");
+    expect(body.error.details.retryAfterSeconds).toBeGreaterThan(0);
+
+    // The limit applies before credentials are checked, even for the correct password.
+    const blocked = await attacker.request("POST", "/api/v1/auth/login", {
+      json: { username: "alice", password: "password123" },
+    });
+    expect(blocked.status).toBe(429);
+  });
+
+  it("completes OAuth sign-in, links repeat logins, and reports exchange failures", async () => {
+    db = createSqliteD1();
+    const env = createTestEnv(db, {
+      RINF_ADMIN_USERNAME: "admin",
+      RINF_ADMIN_PASSWORD: "admin-password-123",
+      OAUTH_GITHUB_CLIENT_ID: "client-id",
+      OAUTH_GITHUB_CLIENT_SECRET: "client-secret",
+    });
+    const admin = new TestClient(env);
+    await login(admin, "admin", "admin-password-123");
+    const enable = await admin.request("PATCH", "/api/v1/admin/settings", {
+      json: { oauth: { github: true } },
+    });
+    expect(enable.status).toBe(200);
+
+    const jsonResponse = (body: unknown) =>
+      new Response(JSON.stringify(body), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    const mockFetch = vi.fn(async (input: string | URL | Request) => {
+      const url = String(input);
+      if (url === "https://github.com/login/oauth/access_token") {
+        return jsonResponse({ access_token: "gho_test_token" });
+      }
+      if (url === "https://api.github.com/user") {
+        return jsonResponse({
+          id: 424242,
+          login: "octocat",
+          name: "The Octocat",
+          avatar_url: "https://avatars.example/octocat.png",
+        });
+      }
+      if (url === "https://api.github.com/user/emails") {
+        return jsonResponse([{ email: "octocat@example.com", primary: true, verified: true }]);
+      }
+      throw new Error(`Unexpected fetch: ${url}`);
+    });
+    vi.stubGlobal("fetch", mockFetch);
+
+    const browser = new TestClient(env);
+    const start = await browser.request(
+      "GET",
+      "/api/v1/auth/oauth/github/start?returnTo=%2Fposts%2F42"
+    );
+    expect(start.status).toBe(200);
+    const state = new URL((await jsonOf(start)).authorizeUrl).searchParams.get("state");
+    expect(state).toBeTruthy();
+
+    const callback = await browser.request(
+      "GET",
+      `/api/v1/auth/oauth/github/callback?code=valid-code&state=${state}`
+    );
+    expect(callback.status).toBe(302);
+    expect(callback.headers.get("Location")).toBe("/posts/42");
+    expect(browser.cookies.get("rinf_session")).toBeTruthy();
+
+    const session = await jsonOf(await browser.request("GET", "/api/v1/auth/session"));
+    expect(session.viewer.user).toMatchObject({
+      username: "octocat",
+      displayName: "The Octocat",
+      avatarUrl: "https://avatars.example/octocat.png",
+    });
+    const firstUserId = session.viewer.user.id;
+
+    const replay = await browser.request(
+      "GET",
+      `/api/v1/auth/oauth/github/callback?code=valid-code&state=${state}`
+    );
+    expect(replay.status).toBe(302);
+    expect(replay.headers.get("Location")).toBe(`${FRONTEND_ORIGIN}/login?error=invalid_state`);
+
+    // A second browser signs in with the same provider identity and lands on the same account.
+    const second = new TestClient(env);
+    const startAgain = await second.request(
+      "GET",
+      "/api/v1/auth/oauth/github/start?returnTo=%2Fgallery"
+    );
+    const secondState = new URL((await jsonOf(startAgain)).authorizeUrl).searchParams.get("state");
+    const secondCallback = await second.request(
+      "GET",
+      `/api/v1/auth/oauth/github/callback?code=valid-code&state=${secondState}`
+    );
+    expect(secondCallback.status).toBe(302);
+    expect(secondCallback.headers.get("Location")).toBe("/gallery");
+    const secondSession = await jsonOf(await second.request("GET", "/api/v1/auth/session"));
+    expect(secondSession.viewer.user.id).toBe(firstUserId);
+
+    // A failed token exchange redirects to the login error page without setting a session.
+    mockFetch.mockImplementation(async (input: string | URL | Request) => {
+      const url = String(input);
+      if (url === "https://github.com/login/oauth/access_token") {
+        return jsonResponse({ error: "bad_verification_code" });
+      }
+      throw new Error(`Unexpected fetch: ${url}`);
+    });
+    const failed = new TestClient(env);
+    const failedStart = await failed.request("GET", "/api/v1/auth/oauth/github/start");
+    const failedState = new URL((await jsonOf(failedStart)).authorizeUrl).searchParams.get(
+      "state"
+    );
+    const failedCallback = await failed.request(
+      "GET",
+      `/api/v1/auth/oauth/github/callback?code=bad-code&state=${failedState}`
+    );
+    expect(failedCallback.status).toBe(302);
+    expect(failedCallback.headers.get("Location")).toBe(
+      `${FRONTEND_ORIGIN}/login?error=exchange_failed`
+    );
+    expect(failed.cookies.get("rinf_session")).toBeUndefined();
   });
 });
