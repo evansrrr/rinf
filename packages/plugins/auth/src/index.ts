@@ -12,4 +12,3 @@ export * from "./settings";
 export * from "./superadmin";
 export * from "./types";
 export * from "./verification";
-export { UserNav } from "./components/UserNav";
