@@ -39,10 +39,12 @@ export class NotificationRepository {
   }
 
   /** A user's notifications, newest first. */
-  async listByUser(userId: string, limit = 30): Promise<Notification[]> {
+  async listByUser(userId: string, limit = 30, offset = 0): Promise<Notification[]> {
     const result = await this.db
-      .prepare("SELECT * FROM notifications WHERE user_id = ? ORDER BY created_at DESC LIMIT ?")
-      .bind(userId, limit)
+      .prepare(
+        "SELECT * FROM notifications WHERE user_id = ? ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?"
+      )
+      .bind(userId, limit, offset)
       .all<Notification>();
     return result.results;
   }

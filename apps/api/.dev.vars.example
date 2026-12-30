@@ -1,0 +1,29 @@
+# Copy this file to apps/api/.dev.vars for local development (git-ignored).
+# Wrangler loads it when running `pnpm dev` from the repository root.
+
+RINF_SITE_NAME=rinf
+RINF_PUBLIC_ORIGIN=http://localhost:8787
+# Exact frontend origin(s), comma or whitespace separated. No wildcards.
+RINF_ALLOWED_ORIGINS=http://localhost:5173
+# lax (default, same-site) or none (cross-site; requires HTTPS and Secure cookies).
+RINF_COOKIE_SAMESITE=lax
+
+# Deployer-managed super admin (optional locally).
+# RINF_ADMIN_USERNAME=admin
+# RINF_ADMIN_PASSWORD=change-me-to-a-strong-password
+
+# Optional Resend email delivery for verification codes. Without a key, codes
+# are printed in the Worker console for local testing.
+# RESEND_API_KEY=
+# RESEND_FROM=rinf <onboarding@resend.dev>
+
+# Optional OAuth / SSO providers. Enable them per provider via admin settings
+# after setting credentials, and register
+# ${RINF_PUBLIC_ORIGIN}/api/v1/auth/oauth/<provider>/callback with the provider.
+# OAUTH_GITHUB_CLIENT_ID=
+# OAUTH_GITHUB_CLIENT_SECRET=
+# OAUTH_GOOGLE_CLIENT_ID=
+# OAUTH_GOOGLE_CLIENT_SECRET=
+# OAUTH_OIDC_ISSUER=
+# OAUTH_OIDC_CLIENT_ID=
+# OAUTH_OIDC_CLIENT_SECRET=

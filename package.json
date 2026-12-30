@@ -5,13 +5,13 @@
   "type": "module",
   "packageManager": "pnpm@12.18.0",
   "engines": {
-    "node": ">=20"
+    "node": ">=22.5"
   },
   "scripts": {
-    "dev": "pnpm --filter @rinf/web dev",
-    "build": "pnpm --filter @rinf/web build",
-    "start": "pnpm --filter @rinf/web start",
-    "deploy": "pnpm --filter @rinf/web deploy",
+    "dev": "pnpm --filter @rinf/api dev",
+    "build": "pnpm --filter @rinf/api build",
+    "deploy": "pnpm --filter @rinf/api deploy",
+    "openapi": "pnpm --filter @rinf/api openapi",
     "lint": "eslint .",
     "typecheck": "pnpm -r --if-present typecheck",
     "test": "pnpm -r --if-present test"

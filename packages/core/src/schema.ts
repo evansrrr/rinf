@@ -31,6 +31,7 @@ CREATE TABLE IF NOT EXISTS rate_limit_events (
   created_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_rate_limit_lookup ON rate_limit_events (scope, subject, created_at);
+CREATE INDEX IF NOT EXISTS idx_rate_limit_expiry ON rate_limit_events (scope, created_at);
 `;
 
 const ALTER_TABLE_PATTERN = /^ALTER\s+TABLE\s+(\w+)\s+ADD\s+COLUMN\s+(\w+)/i;

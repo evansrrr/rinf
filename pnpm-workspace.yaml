@@ -6,3 +6,6 @@ packages:
 allowBuilds:
   esbuild: true
   workerd: true
+
+minimumReleaseAgeExclude:
+  - "@hono/zod-openapi@1.7.3"

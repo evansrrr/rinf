@@ -13,7 +13,6 @@ public/build/
 # cloudflare
 .wrangler/
 .dev.vars
-.react-router/
 
 # environment & secrets
 .env

@@ -1,0 +1,80 @@
+# rinf — Backend API for a Self-Hostable School Community
+
+> rinf is an open-source, self-hostable community backend (forum, bulletin
+> board, confession wall) that runs on the Cloudflare free tier. It exposes a
+> versioned JSON API and intentionally ships no frontend: build your own UI
+> against the API.
+
+## Start here
+
+- [Frontend Integration Guide](docs/ai/FRONTEND_GUIDE.md): required reading for
+  AI coding assistants and frontend developers. Covers origins/CORS, cookies
+  and CSRF, auth flows, posts/comments/engagement, analytics, moderation,
+  admin, error handling, and a reference TypeScript client.
+- [OpenAPI 3.1 document](docs/api/openapi.json): authoritative paths, query
+  parameters, request bodies, response schemas, and enums. Also served live at
+  `GET /api/v1/openapi.json`.
+- [README](README.md): backend setup, Cloudflare deployment, environment
+  variables, super-admin credentials, and optional capabilities.
+- [Project plan](docs/PLAN.md): architecture, module layout, and roadmap.
+- [Contracts package](packages/contracts/src): Zod schemas and DTO types used
+  by the API.
+
+## API at a glance
+
+- Base URL: `https://<api-origin>/api/v1`
+- Content type: JSON for request bodies except avatar uploads
+  (`POST /api/v1/me/avatar`, which requires `multipart/form-data` with a `file`
+  field); camelCase fields; ISO 8601 UTC timestamps; opaque string IDs.
+- Errors: `{ "error": { "code": "...", "message": "...", "details"?: ... } }`.
+  Branch on `error.code`.
+- Lists: paginated `{ items, pagination: { page, pageSize, hasMore } }`
+  (defaults: `page=1`, `pageSize=20`, max `100`).
+- Capabilities: call `GET /api/v1/site` on boot and drive feature gating from
+  `capabilities` (auth methods, OAuth providers, anonymous posting/commenting,
+  Markdown, pre-publication review, analytics, avatar uploads). Never
+  hard-code admin settings.
+- Sessions: HttpOnly `rinf_session` cookie (30 days), `credentials: "include"`
+  on every request, no tokens in web storage.
+- CSRF: fetch `GET /api/v1/auth/csrf` (returns `{ csrfToken }` and sets the
+  HttpOnly `rinf_csrf` cookie), then send `X-CSRF-Token` on every POST, PUT,
+  PATCH, and DELETE. Mutations also require an allowed `Origin`/`Referer`.
+- CORS: exact allowlist via `RINF_ALLOWED_ORIGINS`; credentials are enabled;
+  wildcards are never used. Same-site deployment is recommended; cross-site
+  mode uses `RINF_COOKIE_SAMESITE=none` (HTTPS required).
+- Content: posts and comments return raw `content` plus sanitized,
+  server-rendered `contentHtml`; render `contentHtml` for display.
+- Engagement: likes, bookmarks, and subscriptions use idempotent `PUT`/`DELETE`
+  endpoints and return `{ likeCount, liked, bookmarked, subscribed }`.
+
+## Main endpoint groups
+
+- Site: `GET /api/v1/site`
+- Auth: `/api/v1/auth/{csrf,session,register,login,logout,verification/request,email/login,password/reset,oauth/{provider}/start,oauth/{provider}/callback}`
+- Account: `/api/v1/me` plus `/me/{profile,avatar,password,email,sessions,bookmarks,subscriptions}`
+- Users: `GET /api/v1/users/{username}`, `GET /api/v1/users/{username}/posts`
+- Posts: `GET/POST /api/v1/posts`, `GET/PATCH/DELETE /api/v1/posts/{id}`, `GET /api/v1/search`
+- Comments: `GET/POST /api/v1/posts/{id}/comments`, `PATCH/DELETE /api/v1/comments/{id}`
+- Engagement: `PUT/DELETE /api/v1/posts/{id}/{like,bookmark,subscription}`
+- Notifications: `GET /api/v1/notifications`, `PUT /api/v1/notifications/read`
+- Analytics: `POST /api/v1/analytics/views` (optional, CSRF + rate limited)
+- Reports & appeals: `POST /api/v1/reports`, `POST /api/v1/appeals`
+- Moderation: `/api/v1/moderation/posts`, `/api/v1/moderation/reports`, `/api/v1/moderation/appeals` (requires `post:moderate` or super admin)
+- Admin (super admin only): `/api/v1/admin`, `/api/v1/admin/{settings,analytics,permissions,roles,users}`
+
+## Rules for AI assistants
+
+1. Read `docs/ai/FRONTEND_GUIDE.md` and `docs/api/openapi.json` before writing
+   frontend code.
+2. Do not modify the backend or invent endpoints/fields; generate types from
+   the OpenAPI document.
+3. Always send `credentials: "include"` and the CSRF header on mutations.
+4. Gate UI on `/site` capabilities and server-returned entity `capabilities`.
+5. Render `contentHtml` only for post/comment bodies; treat titles, excerpts,
+   names, and bios as plain text.
+6. Handle the error envelope: field errors from `details`, `429` retry hints,
+   `401` session expiry, `403 csrf_failed` refresh-and-retry once.
+
+## License
+
+GNU AGPL-3.0. See [LICENSE](LICENSE).

@@ -191,6 +191,14 @@ export async function listUserRoleIds(db: D1DatabaseLike, userId: string): Promi
   return new RoleRepository(db).listUserRoleIds(userId);
 }
 
+/** Role-id lists for many users in one query (used by the admin user directory). */
+export async function listUserRoleIdsForUsers(
+  db: D1DatabaseLike,
+  userIds: string[]
+): Promise<Map<string, string[]>> {
+  return new RoleRepository(db).listUserRoleIdsForUsers(userIds);
+}
+
 export async function listRoleMemberIds(db: D1DatabaseLike, roleId: string): Promise<string[]> {
   return new RoleRepository(db).listMemberIds(roleId);
 }
@@ -204,18 +212,41 @@ export async function listPendingPosts(db: D1DatabaseLike): Promise<Post[]> {
   return result.results;
 }
 
-export async function approvePost(db: D1DatabaseLike, id: string): Promise<void> {
-  await db
-    .prepare("UPDATE posts SET status = 'published', updated_at = ? WHERE id = ?")
-    .bind(Date.now(), id)
-    .run();
+/** Cheap queue-length lookup used by the admin dashboard. */
+export async function countPendingPosts(db: D1DatabaseLike): Promise<number> {
+  const row = await db
+    .prepare("SELECT COUNT(*) AS n FROM posts WHERE status = 'pending'")
+    .first<{ n: number }>();
+  return row?.n ?? 0;
 }
 
-export async function rejectPost(db: D1DatabaseLike, id: string): Promise<void> {
-  await db
-    .prepare("UPDATE posts SET status = 'hidden', updated_at = ? WHERE id = ?")
+interface D1RunResult {
+  meta?: { changes?: number };
+}
+
+function changed(result: unknown): boolean {
+  const changes = (result as D1RunResult | null)?.meta?.changes;
+  return typeof changes === "number" ? changes > 0 : true;
+}
+
+export async function approvePost(db: D1DatabaseLike, id: string): Promise<boolean> {
+  const result = await db
+    .prepare(
+      "UPDATE posts SET status = 'published', updated_at = ? WHERE id = ? AND status = 'pending'"
+    )
     .bind(Date.now(), id)
     .run();
+  return changed(result);
+}
+
+export async function rejectPost(db: D1DatabaseLike, id: string): Promise<boolean> {
+  const result = await db
+    .prepare(
+      "UPDATE posts SET status = 'hidden', updated_at = ? WHERE id = ? AND status = 'pending'"
+    )
+    .bind(Date.now(), id)
+    .run();
+  return changed(result);
 }
 
 // ---- Reports ----
@@ -274,12 +305,24 @@ export async function listPendingReports(db: D1DatabaseLike): Promise<Report[]> 
   return result.results;
 }
 
-export async function resolveReport(db: D1DatabaseLike, id: string): Promise<void> {
-  await db.prepare("UPDATE reports SET status = 'resolved' WHERE id = ?").bind(id).run();
+export async function getReport(db: D1DatabaseLike, id: string): Promise<Report | null> {
+  return db.prepare("SELECT * FROM reports WHERE id = ?").bind(id).first<Report>();
 }
 
-export async function dismissReport(db: D1DatabaseLike, id: string): Promise<void> {
-  await db.prepare("UPDATE reports SET status = 'dismissed' WHERE id = ?").bind(id).run();
+export async function resolveReport(db: D1DatabaseLike, id: string): Promise<boolean> {
+  const result = await db
+    .prepare("UPDATE reports SET status = 'resolved' WHERE id = ? AND status = 'pending'")
+    .bind(id)
+    .run();
+  return changed(result);
+}
+
+export async function dismissReport(db: D1DatabaseLike, id: string): Promise<boolean> {
+  const result = await db
+    .prepare("UPDATE reports SET status = 'dismissed' WHERE id = ? AND status = 'pending'")
+    .bind(id)
+    .run();
+  return changed(result);
 }
 
 // ---- Appeals (content-owner appeals of a moderation removal) ----
@@ -338,10 +381,22 @@ export async function listPendingAppeals(db: D1DatabaseLike): Promise<Appeal[]> 
   return result.results;
 }
 
-export async function resolveAppeal(db: D1DatabaseLike, id: string): Promise<void> {
-  await db.prepare("UPDATE appeals SET status = 'resolved' WHERE id = ?").bind(id).run();
+export async function getAppeal(db: D1DatabaseLike, id: string): Promise<Appeal | null> {
+  return db.prepare("SELECT * FROM appeals WHERE id = ?").bind(id).first<Appeal>();
 }
 
-export async function rejectAppeal(db: D1DatabaseLike, id: string): Promise<void> {
-  await db.prepare("UPDATE appeals SET status = 'rejected' WHERE id = ?").bind(id).run();
+export async function resolveAppeal(db: D1DatabaseLike, id: string): Promise<boolean> {
+  const result = await db
+    .prepare("UPDATE appeals SET status = 'resolved' WHERE id = ? AND status = 'pending'")
+    .bind(id)
+    .run();
+  return changed(result);
+}
+
+export async function rejectAppeal(db: D1DatabaseLike, id: string): Promise<boolean> {
+  const result = await db
+    .prepare("UPDATE appeals SET status = 'rejected' WHERE id = ? AND status = 'pending'")
+    .bind(id)
+    .run();
+  return changed(result);
 }

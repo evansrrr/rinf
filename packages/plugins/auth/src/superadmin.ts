@@ -1,5 +1,5 @@
 import type { D1DatabaseLike } from "@rinf/core";
-import { hashPassword } from "./password";
+import { hashPassword, verifyPassword } from "./password";
 import { UserRepository, type UserRow } from "./repository";
 
 /**
@@ -75,4 +75,43 @@ export async function reconcileSuperAdmin(
   }
 
   return ids.length;
+}
+
+/**
+ * Synchronizes the deployer-managed super-admin password with the database and
+ * revokes existing sessions when the environment secret has changed. Called on
+ * sign-in attempts for the configured admin username so rotating
+ * `RINF_ADMIN_PASSWORD` invalidates both the old password hash and old cookies.
+ * Returns true when the stored row was updated.
+ */
+export async function syncSuperAdminCredential(
+  db: D1DatabaseLike,
+  configuredUsername: string,
+  configuredPassword: string
+): Promise<boolean> {
+  const username = configuredUsername.trim();
+  if (!username || !configuredPassword) return false;
+  const existing = await new UserRepository(db).findByUsername(username);
+  if (!existing) return false;
+
+  const matches =
+    Boolean(existing.password_hash) &&
+    (await verifyPassword(configuredPassword, existing.password_hash ?? ""));
+  if (matches && existing.is_super_admin) return false;
+
+  const passwordHash = await hashPassword(configuredPassword);
+  const statements = [
+    db
+      .prepare(
+        "UPDATE users SET is_super_admin = 1, password_hash = ?, updated_at = ? WHERE id = ?"
+      )
+      .bind(passwordHash, Date.now(), existing.id),
+    db.prepare("DELETE FROM sessions WHERE user_id = ?").bind(existing.id),
+  ];
+  if (db.batch) {
+    await db.batch(statements);
+  } else {
+    for (const statement of statements) await statement.run();
+  }
+  return true;
 }
