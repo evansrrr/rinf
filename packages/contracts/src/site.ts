@@ -59,6 +59,12 @@ export const siteCapabilitiesSchema = z
         description: "When true, new posts (and author edits) wait in the moderation queue.",
       }),
     }),
+    analytics: z.object({
+      enabled: z.boolean().openapi({
+        description:
+          "When true, the public analytics recording endpoint accepts page_view and post_view events.",
+      }),
+    }),
     uploads: z.object({
       avatarMaxBytes: z.number().int().positive().openapi({ example: 2097152 }),
     }),

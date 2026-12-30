@@ -11,6 +11,7 @@ import { contextMiddleware } from "./middleware/context";
 import { securityMiddleware } from "./middleware/security";
 import { registerAccountRoutes } from "./routes/account";
 import { registerAdminRoutes } from "./routes/admin";
+import { registerAnalyticsRoutes } from "./routes/analytics";
 import { registerAuthRoutes } from "./routes/auth";
 import { registerCommentRoutes } from "./routes/comments";
 import { registerEngagementRoutes } from "./routes/engagement";
@@ -83,6 +84,7 @@ export function createApp(): ApiApp {
   registerSearchRoutes(api);
   registerNotificationRoutes(api);
   registerModerationRoutes(api);
+  registerAnalyticsRoutes(api);
   registerAdminRoutes(api);
 
   // Served from the assembled route table without touching the database.

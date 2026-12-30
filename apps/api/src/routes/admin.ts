@@ -1,6 +1,8 @@
 import { createRoute, z } from "@hono/zod-openapi";
-import type { D1DatabaseLike } from "@rinf/core";
+import { PostRepository, type D1DatabaseLike } from "@rinf/core";
 import {
+  adminAnalyticsQuerySchema,
+  adminAnalyticsResponseSchema,
   adminSettingsSchema,
   adminSummaryResponseSchema,
   adminUserListQuerySchema,
@@ -32,6 +34,7 @@ import {
   type RoleRow,
   type RoleSummary,
 } from "@rinf/plugin-admin";
+import { ANALYTICS_SETTING_KEYS, AnalyticsRepository } from "@rinf/plugin-analytics";
 import {
   AUTH_SETTING_KEYS,
   UserRepository,
@@ -45,6 +48,7 @@ import { requireSuperAdmin, type ApiContext } from "../guards";
 import { apiPath, jsonResponse, standardErrors, type ApiApp } from "../openapi";
 import { serializeUserSummary, toIso } from "../serializers";
 import {
+  analyticsSettings,
   authSettings,
   markdownSettings,
   moderationSettings,
@@ -95,12 +99,13 @@ async function roleDetailPayload(c: ApiContext, roleId: string) {
 }
 
 async function adminSettingsPayload(db: D1DatabaseLike) {
-  const [auth, comments, moderation, markdown, oauth] = await Promise.all([
+  const [auth, comments, moderation, markdown, oauth, analytics] = await Promise.all([
     authSettings(db),
     storedCommentSettings(db),
     moderationSettings(db),
     markdownSettings(db),
     oauthSettings(db),
+    analyticsSettings(db),
   ]);
   return {
     auth: {
@@ -133,6 +138,7 @@ async function adminSettingsPayload(db: D1DatabaseLike) {
     moderation: { prePublishReview: moderation.prePublishReview },
     markdown: { enabled: markdown.enabled },
     oauth: { github: oauth.github, google: oauth.google, oidc: oauth.oidc },
+    analytics: { enabled: analytics.enabled },
   };
 }
 
@@ -346,6 +352,20 @@ const removeRoleMemberRoute = createRoute({
   },
 });
 
+const analyticsRoute = createRoute({
+  method: "get",
+  path: apiPath("/admin/analytics"),
+  tags: ["Admin"],
+  summary: "Read visit analytics",
+  description:
+    "Super-admin only. Daily rollup totals for the last `days` UTC days (inclusive of today), zero-filled for days without events, plus up to ten most-viewed posts. Post titles are null when the post is no longer published.",
+  request: { query: adminAnalyticsQuerySchema },
+  responses: {
+    200: jsonResponse("Analytics summary.", adminAnalyticsResponseSchema),
+    ...standardErrors(),
+  },
+});
+
 const listUsersRoute = createRoute({
   method: "get",
   path: apiPath("/admin/users"),
@@ -485,6 +505,9 @@ export function registerAdminRoutes(api: ApiApp): void {
         updates.push([OAUTH_SETTING_KEYS.oidc, boolSetting(body.oauth.oidc)]);
       }
     }
+    if (body.analytics?.enabled !== undefined) {
+      updates.push([ANALYTICS_SETTING_KEYS.enabled, boolSetting(body.analytics.enabled)]);
+    }
 
     for (const [key, value] of updates) {
       await setSetting(db, key, value);
@@ -571,6 +594,31 @@ export function registerAdminRoutes(api: ApiApp): void {
     const detail = await roleDetailPayload(c, id);
     if (!detail) throw notFound("Role not found.");
     return c.json(detail, 200);
+  });
+
+  api.openapi(analyticsRoute, async (c) => {
+    requireSuperAdmin(c);
+    const db = c.get("db");
+    const { days } = c.req.valid("query");
+    const summary = await new AnalyticsRepository(db).summary(days);
+    const posts = await new PostRepository(db).listByIds(
+      summary.topPosts.map((post) => post.postId),
+      summary.topPosts.length
+    );
+    const titles = new Map(posts.map((post) => [post.id, post.title]));
+    return c.json(
+      {
+        range: summary.range,
+        totals: summary.totals,
+        daily: summary.daily,
+        topPosts: summary.topPosts.map((post) => ({
+          postId: post.postId,
+          title: titles.get(post.postId) ?? null,
+          views: post.views,
+        })),
+      },
+      200
+    );
   });
 
   api.openapi(listUsersRoute, async (c) => {

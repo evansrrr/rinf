@@ -11,6 +11,11 @@ import {
   type ModerationSettings,
 } from "@rinf/plugin-admin";
 import {
+  analyticsModule,
+  getAnalyticsSettings as readAnalyticsSettings,
+  type AnalyticsSettings,
+} from "@rinf/plugin-analytics";
+import {
   authModule,
   getAuthSettings as readAuthSettings,
   getPostAuthors as readPostAuthors,
@@ -79,6 +84,9 @@ export function boot(db: D1DatabaseLike): Promise<void> {
     // Comments owns its schema and falls back to anonymous authorship, so it
     // stays registered even when the account system is disabled.
     registry.register(commentsModule);
+    // Analytics aggregates do not reference users, so the module is always
+    // installed and gated at runtime by `analytics.enabled`.
+    registry.register(analyticsModule);
     await registry.init();
     await applySchema(db, registry.getSchema());
   })();
@@ -132,6 +140,11 @@ export async function moderationSettings(db: D1DatabaseLike): Promise<Moderation
 export async function oauthSettings(db: D1DatabaseLike): Promise<OAuthSettings> {
   await boot(db);
   return readOAuthSettings(new D1SettingsStore(db));
+}
+
+export async function analyticsSettings(db: D1DatabaseLike): Promise<AnalyticsSettings> {
+  await boot(db);
+  return readAnalyticsSettings(new D1SettingsStore(db));
 }
 
 export async function setSetting(db: D1DatabaseLike, key: string, value: string): Promise<void> {

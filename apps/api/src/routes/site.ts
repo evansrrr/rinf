@@ -5,6 +5,7 @@ import { listProviderStatuses } from "@rinf/plugin-oauth";
 import type { ApiApp } from "../openapi";
 import { apiPath, jsonResponse, standardErrors } from "../openapi";
 import {
+  analyticsSettings,
   authSettings,
   commentSettings,
   markdownSettings,
@@ -29,12 +30,13 @@ export function registerSiteRoutes(api: ApiApp): void {
   api.openapi(siteRoute, async (c) => {
     const db = c.get("db");
     const env = c.env;
-    const [auth, comments, markdown, moderation, oauth] = await Promise.all([
+    const [auth, comments, markdown, moderation, oauth, analytics] = await Promise.all([
       authSettings(db),
       commentSettings(db),
       markdownSettings(db),
       moderationSettings(db),
       oauthSettings(db),
+      analyticsSettings(db),
     ]);
 
     const authEnabled = auth.enabled;
@@ -82,6 +84,7 @@ export function registerSiteRoutes(api: ApiApp): void {
           comments: { allowAnonymous: comments.allowAnonymous },
           markdown: { enabled: markdown.enabled },
           moderation: { prePublishReview: moderation.prePublishReview },
+          analytics: { enabled: analytics.enabled },
           uploads: { avatarMaxBytes: MAX_AVATAR_BYTES },
         },
       },

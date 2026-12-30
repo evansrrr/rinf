@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   API_ERROR_CODES,
+  adminAnalyticsQuerySchema,
   apiErrorSchema,
   createCommentRequestSchema,
   createPostRequestSchema,
@@ -8,6 +9,7 @@ import {
   paginationSchema,
   permissionCategorySchema,
   postStatusSchema,
+  recordAnalyticsViewRequestSchema,
   roleNameRequestSchema,
   searchQuerySchema,
   siteResponseSchema,
@@ -87,6 +89,24 @@ describe("API contracts", () => {
     expect(() =>
       updateAdminSettingsRequestSchema.parse({ auth: { verification: { emailMinuteMax: -1 } } })
     ).toThrow();
+    expect(
+      updateAdminSettingsRequestSchema.parse({ analytics: { enabled: true } })
+    ).toEqual({ analytics: { enabled: true } });
+  });
+
+  it("validates analytics requests", () => {
+    expect(recordAnalyticsViewRequestSchema.parse({ metric: "page_view" })).toEqual({
+      metric: "page_view",
+    });
+    expect(
+      recordAnalyticsViewRequestSchema.parse({ metric: "post_view", postId: "p1" })
+    ).toEqual({ metric: "post_view", postId: "p1" });
+    expect(() => recordAnalyticsViewRequestSchema.parse({ metric: "click" })).toThrow();
+    expect(() => recordAnalyticsViewRequestSchema.parse({ metric: "post_view", postId: "" })).toThrow();
+    expect(adminAnalyticsQuerySchema.parse({})).toEqual({ days: 30 });
+    expect(adminAnalyticsQuerySchema.parse({ days: "7" })).toEqual({ days: 7 });
+    expect(() => adminAnalyticsQuerySchema.parse({ days: "0" })).toThrow();
+    expect(() => adminAnalyticsQuerySchema.parse({ days: "366" })).toThrow();
   });
 
   it("describes the site capability surface", () => {
@@ -111,6 +131,7 @@ describe("API contracts", () => {
         comments: { allowAnonymous: false },
         markdown: { enabled: false },
         moderation: { prePublishReview: false },
+        analytics: { enabled: false },
         uploads: { avatarMaxBytes: 2097152 },
       },
     });

@@ -157,6 +157,18 @@
               "prePublishReview"
             ]
           },
+          "analytics": {
+            "type": "object",
+            "properties": {
+              "enabled": {
+                "type": "boolean",
+                "description": "When true, the public analytics recording endpoint accepts page_view and post_view events."
+              }
+            },
+            "required": [
+              "enabled"
+            ]
+          },
           "uploads": {
             "type": "object",
             "properties": {
@@ -177,6 +189,7 @@
           "comments",
           "markdown",
           "moderation",
+          "analytics",
           "uploads"
         ]
       },
@@ -1534,6 +1547,32 @@
           }
         ]
       },
+      "RecordAnalyticsViewRequest": {
+        "type": "object",
+        "properties": {
+          "metric": {
+            "$ref": "#/components/schemas/AnalyticsMetric"
+          },
+          "postId": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Published post id. Required when metric is `post_view`; must be omitted for `page_view`.",
+            "example": "00000000-0000-0000-0000-000000000000"
+          }
+        },
+        "required": [
+          "metric"
+        ]
+      },
+      "AnalyticsMetric": {
+        "type": "string",
+        "enum": [
+          "page_view",
+          "post_view"
+        ],
+        "description": "Event kind to count. page_view is a site-wide view; post_view is a view of a single published post and requires postId.",
+        "example": "page_view"
+      },
       "AdminSummaryResponse": {
         "type": "object",
         "properties": {
@@ -1620,6 +1659,17 @@
               "google",
               "oidc"
             ]
+          },
+          "analytics": {
+            "type": "object",
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "enabled"
+            ]
           }
         },
         "required": [
@@ -1627,7 +1677,8 @@
           "comments",
           "moderation",
           "markdown",
-          "oauth"
+          "oauth",
+          "analytics"
         ]
       },
       "AdminAuthSettings": {
@@ -1787,6 +1838,14 @@
                 "type": "boolean"
               },
               "oidc": {
+                "type": "boolean"
+              }
+            }
+          },
+          "analytics": {
+            "type": "object",
+            "properties": {
+              "enabled": {
                 "type": "boolean"
               }
             }
@@ -2032,6 +2091,115 @@
         },
         "required": [
           "username"
+        ]
+      },
+      "AdminAnalyticsResponse": {
+        "type": "object",
+        "properties": {
+          "range": {
+            "type": "object",
+            "properties": {
+              "from": {
+                "type": "string",
+                "description": "First UTC day in the window (`YYYY-MM-DD`)."
+              },
+              "to": {
+                "type": "string",
+                "description": "Last UTC day in the window, today (`YYYY-MM-DD`)."
+              },
+              "days": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "required": [
+              "from",
+              "to",
+              "days"
+            ]
+          },
+          "totals": {
+            "type": "object",
+            "properties": {
+              "pageViews": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "postViews": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "pageViews",
+              "postViews"
+            ]
+          },
+          "daily": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminAnalyticsDailyPoint"
+            },
+            "description": "One entry per day in the range, oldest first, zero-filled."
+          },
+          "topPosts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminAnalyticsTopPost"
+            },
+            "description": "Up to ten most viewed posts in the range, highest first."
+          }
+        },
+        "required": [
+          "range",
+          "totals",
+          "daily",
+          "topPosts"
+        ]
+      },
+      "AdminAnalyticsDailyPoint": {
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "string",
+            "description": "UTC calendar day (`YYYY-MM-DD`).",
+            "example": "2026-01-01"
+          },
+          "pageViews": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "postViews": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "day",
+          "pageViews",
+          "postViews"
+        ]
+      },
+      "AdminAnalyticsTopPost": {
+        "type": "object",
+        "properties": {
+          "postId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string",
+            "nullable": true,
+            "description": "Current post title, or null if the post is no longer published or was deleted."
+          },
+          "views": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "postId",
+          "title",
+          "views"
         ]
       },
       "AdminUserListResponse": {
@@ -7087,6 +7255,97 @@
         }
       }
     },
+    "/api/v1/analytics/views": {
+      "post": {
+        "tags": [
+          "Analytics"
+        ],
+        "summary": "Record a page or post view",
+        "description": "Public. Increments a daily rollup counter: `page_view` is site-wide (omit `postId`), `post_view` targets a single published post (`postId` required). Returns 403 `feature_disabled` unless analytics is enabled, 404 for a missing or unpublished post, and 429 when the per-user/IP recording budget is exhausted. Uses the standard CSRF/Origin requirements for mutating endpoints.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordAnalyticsViewRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "View recorded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request (see error.details for validation issues).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden, origin/CSRF rejected, or feature disabled.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (e.g. a name or email is already taken).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (see the Retry-After header).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin": {
       "get": {
         "tags": [
@@ -8114,6 +8373,103 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RoleDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request (see error.details for validation issues).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden, origin/CSRF rejected, or feature disabled.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict (e.g. a name or email is already taken).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited (see the Retry-After header).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/analytics": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Read visit analytics",
+        "description": "Super-admin only. Daily rollup totals for the last `days` UTC days (inclusive of today), zero-filled for days without events, plus up to ten most-viewed posts. Post titles are null when the post is no longer published.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 365,
+              "default": 30,
+              "description": "Number of UTC days to include, ending today (1-365).",
+              "example": 30
+            },
+            "required": false,
+            "description": "Number of UTC days to include, ending today (1-365).",
+            "name": "days",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Analytics summary.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminAnalyticsResponse"
                 }
               }
             }

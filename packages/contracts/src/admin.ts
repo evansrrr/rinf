@@ -116,6 +116,7 @@ export const adminSettingsSchema = z
     moderation: z.object({ prePublishReview: z.boolean() }),
     markdown: z.object({ enabled: z.boolean() }),
     oauth: z.object({ github: z.boolean(), google: z.boolean(), oidc: z.boolean() }),
+    analytics: z.object({ enabled: z.boolean() }),
   })
   .openapi("AdminSettings");
 
@@ -173,5 +174,6 @@ export const updateAdminSettingsRequestSchema = z
         oidc: z.boolean().optional(),
       })
       .optional(),
+    analytics: z.object({ enabled: z.boolean().optional() }).optional(),
   })
   .openapi("UpdateAdminSettingsRequest");

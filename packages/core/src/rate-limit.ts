@@ -14,6 +14,7 @@ import type { D1DatabaseLike } from "./db";
 export const WRITE_LIMITS = {
   "post.create": { max: 5, windowMs: 10 * 60 * 1000 },
   "comment.create": { max: 20, windowMs: 10 * 60 * 1000 },
+  "analytics.record": { max: 60, windowMs: 10 * 60 * 1000 },
 } as const;
 
 export type WriteScope = keyof typeof WRITE_LIMITS;

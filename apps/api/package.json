@@ -16,6 +16,7 @@
     "@rinf/contracts": "workspace:*",
     "@rinf/core": "workspace:*",
     "@rinf/plugin-admin": "workspace:*",
+    "@rinf/plugin-analytics": "workspace:*",
     "@rinf/plugin-auth": "workspace:*",
     "@rinf/plugin-comments": "workspace:*",
     "@rinf/plugin-engagement": "workspace:*",
